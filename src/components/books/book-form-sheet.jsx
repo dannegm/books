@@ -555,10 +555,10 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                 <Input value={form.edition} onChange={event => set('edition', event.target.value)} placeholder='2.ª ed., bolsillo…' />
                             </FieldRow>
                             <FieldRow label='Año de la edición'>
-                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={2100} step={1} scrubSensitivity={0.5} value={form.edition_year === '' ? '' : Number(form.edition_year)} onChange={value => set('edition_year', value)} />
+                                <StepperInput className='h-9 w-full' min={0} max={2100} placeholder='—' initial={new Date().getFullYear()} value={form.edition_year === '' || form.edition_year == null ? null : Number(form.edition_year)} onChange={value => set('edition_year', value)} />
                             </FieldRow>
                             <FieldRow label='Año de publicación'>
-                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={-3000} max={2100} step={1} scrubSensitivity={0.5} value={form.published_year === '' ? '' : Number(form.published_year)} onChange={value => set('published_year', value)} />
+                                <StepperInput className='h-9 w-full' min={-3000} max={2100} placeholder='—' initial={new Date().getFullYear()} value={form.published_year === '' || form.published_year == null ? null : Number(form.published_year)} onChange={value => set('published_year', value)} />
                             </FieldRow>
                             <FieldRow label='Idioma' as='div'>
                                 <OptionSelect icon={TranslateIcon} value={form.language} options={languageOptions} onChange={value => set('language', value)} clearLabel='Sin idioma' placeholder='Elegir' />

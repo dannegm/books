@@ -48,7 +48,7 @@ export const normalizeSpineDesign = design => ({
     font_scale: design?.font_scale ?? 1,
     lines: design?.lines === 2 ? 2 : 1,
     orientation: design?.orientation === 'down' ? 'down' : 'up',
-    show_author: design?.show_author !== false,
+    show_author: design?.show_author === true, // off by default (an explicit true still shows it)
     decor: design?.decor ?? (design?.band ? 'bands' : 'none'),
     accent_color: design?.accent_color ?? '#d4af37',
     text_color: design?.text_color,

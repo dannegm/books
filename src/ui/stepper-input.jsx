@@ -4,7 +4,7 @@ import { cn } from '@/helpers/utils';
 
 // `[-| value |+]` — +/- buttons flanking a value display instead of a typed
 // number field, for values better nudged than typed (page counts, etc.).
-// `min`/`max` default to null (no clamp on that side). `mask` is a tiny
+// `initial`: value to start from when empty (default: 0 ± step). `min`/`max` default to null (no clamp on that side). `mask` is a tiny
 // `{{value}}` template (e.g. "Mostrar {{value}} etiquetas por página") — the
 // surrounding text renders muted, the value itself in the normal foreground
 // color, so it reads as one sentence instead of a bare number next to a
@@ -18,6 +18,7 @@ export const StepperInput = ({
     min = null,
     max = null,
     step = 1,
+    initial = null,
     placeholder,
     mask,
     className,
@@ -37,8 +38,10 @@ export const StepperInput = ({
         return clamped;
     };
 
-    const handleDecrement = () => onChange(clamp((value ?? 0) - step));
-    const handleIncrement = () => onChange(clamp((value ?? 0) + step));
+    // From an empty value, `initial` (e.g. the current year) is the first value either button lands on.
+    const stepBy = delta => onChange(clamp(value == null && initial != null ? initial : (value ?? 0) + delta));
+    const handleDecrement = () => stepBy(-step);
+    const handleIncrement = () => stepBy(step);
 
     const isDecrementDisabled = value != null && min != null && value <= min;
     const isIncrementDisabled = value != null && max != null && value >= max;
