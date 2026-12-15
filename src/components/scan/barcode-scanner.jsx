@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType, NotFoundException } from '@zxing/library';
-import { CameraSlashIcon } from '@phosphor-icons/react';
+import { CameraSlashIcon, FlipHorizontalIcon } from '@phosphor-icons/react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
+import { useSettings } from '@/hooks/use-settings';
+import { cn } from '@/helpers/utils';
 
 const REPEAT_GUARD_MS = 3000;
 
@@ -25,6 +28,8 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
     const $last = useRef({ code: null, at: 0 });
     const $onDetect = useRef(onDetect);
     const [error, setError] = useState(null);
+    // Desktop only (webcams read better mirrored, like a mirror); on phones the rear camera must stay as is. Display-only: decoding reads the raw frame.
+    const [mirror, setMirror] = useSettings('scanMirror', true);
 
     useEffect(() => {
         $onDetect.current = onDetect;
@@ -72,7 +77,7 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
 
     return (
         <div data-block='BarcodeScanner' className='relative overflow-hidden rounded-2xl bg-black'>
-            <video ref={$video} className='aspect-[4/3] w-full object-cover' muted playsInline />
+            <video ref={$video} className={cn('aspect-[4/3] w-full object-cover', { 'md:-scale-x-100': mirror })} muted playsInline />
             <div className='pointer-events-none absolute inset-0 flex items-center justify-center'>
                 <div className='relative h-2/5 w-4/5 shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]'>
                     <span className='absolute top-0 left-0 size-6 border-t-4 border-l-4 border-white' />
@@ -81,6 +86,22 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
                     <span className='absolute right-0 bottom-0 size-6 border-r-4 border-b-4 border-white' />
                 </div>
             </div>
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <button
+                            type='button'
+                            aria-label='Espejear cámara'
+                            aria-pressed={mirror}
+                            onClick={() => setMirror(!mirror)}
+                            className={cn('absolute top-2 right-2 z-10 flex size-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-colors hover:bg-black/70 max-md:hidden [&>svg]:size-5', { 'bg-brand/80 hover:bg-brand': mirror })}
+                        />
+                    }
+                >
+                    <FlipHorizontalIcon />
+                </TooltipTrigger>
+                <TooltipContent side='left'>{mirror ? 'Cámara espejeada' : 'Espejear cámara'}</TooltipContent>
+            </Tooltip>
             {error && (
                 <div className='absolute inset-x-0 bottom-0 flex items-center gap-2 bg-black/70 p-3 text-xs text-white [&>svg]:size-4'>
                     <CameraSlashIcon /> {error}
