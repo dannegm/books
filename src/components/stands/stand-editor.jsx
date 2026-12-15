@@ -22,7 +22,7 @@ import { Input } from '@/ui/input';
 import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
-import { shelfLabel } from '@/components/stands/stand-sections';
+import { BookSilhouettes, shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
 import { DIM_OTHERS, DropFeedbackProvider, ghostRoomStyle, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
@@ -197,7 +197,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                     </div>
                 ))}
                 {feedback.cross && feedback.index >= books.length && <DropGap inFlow={books.length === 0} />}
-                {books.length === 0 && !selecting && !feedback.cross && <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>}
+                {books.length === 0 && !selecting && !feedback.cross && (id === TRAY ? <BookSilhouettes mode={mode} /> : <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>)}
             </div>
         </SortableContext>
     );

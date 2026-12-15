@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { cn } from '@/helpers/utils';
 
 export const VIEW_LABEL = { books: 'Libros', authors: 'Autores', stands: 'Stands', series: 'Series', tags: 'Tags', publishers: 'Editoriales', translators: 'Traductores' };
-const MAIN_VIEWS = ['books', 'authors', 'stands'];
+const MAIN_VIEWS = ['stands', 'books', 'authors'];
 const MORE_VIEWS = ['series', 'tags', 'publishers', 'translators'];
 
 export const DISPLAY_MODES = [
@@ -32,8 +32,8 @@ const TabButton = ({ active, className, children, ...props }) => (
     </button>
 );
 
-// Tabs: Libros / Autores / Stands / + (Series, Tags). The "+" segment takes the label of
-// the chosen Series/Tags view.
+// Tabs: Stands / Libros / Autores / Más (Series, Tags, Editoriales, Traductores). "Más" takes the label of
+// the chosen view while one of them is active.
 export const ViewTabs = ({ view, onChange }) => {
     const isMore = MORE_VIEWS.includes(view);
     return (
@@ -45,8 +45,8 @@ export const ViewTabs = ({ view, onChange }) => {
             ))}
             <DropdownMenu>
                 <DropdownMenuTrigger render={<TabButton active={isMore} />}>
-                    {isMore ? VIEW_LABEL[view] : <PlusIcon weight='bold' />}
-                    {isMore && <CaretDownIcon className='ml-1 size-3' />}
+                    {isMore ? VIEW_LABEL[view] : 'Más'}
+                    <CaretDownIcon className='ml-1 size-3' />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
                     {MORE_VIEWS.map(value => (

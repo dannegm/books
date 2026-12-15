@@ -88,7 +88,23 @@ const DroppableScroller = ({ containerId, bookIds, className, label, children })
 
 // One repisa: a horizontally scrolling row of books (vertical scroll stays with the page) resting on a plank.
 // With `containerId` (shelf id, or '__tray' for "Sin ubicar") the books can be dragged inside a DndContext.
-export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false }) => {
+// Faint book outlines for an empty "Sin ubicar": a hint that books can be parked here while you decide where they go.
+export const BookSilhouettes = ({ mode, count = 6 }) => (
+    <div aria-hidden data-block='BookSilhouettes' className='pointer-events-none flex items-end gap-1.5 self-end'>
+        {Array.from({ length: count }, (_, index) => (
+            <span
+                key={index}
+                style={{ '--o': 0.9 - index * 0.13, '--h': `${8 + ((index * 7) % 5) * 0.6}rem` }}
+                className={cn('shrink-0 rounded-sm border-2 border-dashed border-muted-foreground/40 bg-muted/30 opacity-(--o)', {
+                    'aspect-book w-20': mode !== 'spine',
+                    'h-(--h) w-7': mode === 'spine',
+                })}
+            />
+        ))}
+    </div>
+);
+
+export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false, placeholders = false }) => {
     const skin = useStandSkin();
     const feedback = useDropFeedback(containerId);
     const emptyTarget = books.length === 0 && feedback.cross;
@@ -100,7 +116,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
     const Cell = containerId ? SortableCell : StaticCell;
     const cells = (
         <>
-            {books.length === 0 && !feedback.cross && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
+            {books.length === 0 && !feedback.cross && (placeholders ? <BookSilhouettes mode={mode} /> : <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>)}
             {books.map((book, position) => (
                 <Fragment key={book.id}>
                 {feedback.cross && feedback.index === position && <DropGap lift={!skin} />}
