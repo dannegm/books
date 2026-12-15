@@ -1,3 +1,4 @@
+import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -32,6 +33,7 @@ export const WishlistPage = () => {
 
     return (
         <div data-block='WishlistPage' className='mx-auto flex max-w-5xl flex-col gap-6 px-4 py-4'>
+            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Deseos' }]} />
             <header className='flex items-center justify-between gap-2'>
                 <h1 className='font-merriweather text-2xl'>Deseos</h1>
                 <div className='flex items-center gap-2'>

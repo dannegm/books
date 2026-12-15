@@ -49,6 +49,7 @@ const bookNewRoute = child('/book/new', BookNewPage, { validateSearch: search =>
 const bookEditRoute = child('/book/$id/edit', BookEditPage);
 const standRoute = child('/stand/$id', lazyRouteComponent(() => import('@/pages/stand'), 'StandPage'));
 const standEditRoute = child('/stand/$id/edit', lazyRouteComponent(() => import('@/pages/stand-edit'), 'StandEditPage'));
+const standDesignRoute = child('/stand/$id/design', lazyRouteComponent(() => import('@/pages/stand-design'), 'StandDesignPage'));
 const authorRoute = child('/author/$key', AuthorPage);
 const serieRoute = child('/serie/$key', SeriePage);
 const tagRoute = child('/tag/$id', TagPage);
@@ -67,7 +68,7 @@ const translatorRoute = child('/translator/$id', TranslatorPage);
 const routeTree = rootRoute.addChildren([
     loginRoute,
     inviteRoute,
-    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
+    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, standDesignRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
 ]);
 
 export const router = createRouter({ routeTree });

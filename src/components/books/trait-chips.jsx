@@ -26,7 +26,7 @@ export const TraitBadges = ({ book, className }) => {
         <div className={cn('flex flex-col gap-0.5', className)}>
             {traits.map(trait => (
                 <Tooltip key={trait.id}>
-                    <TooltipTrigger render={<span className='flex size-5 items-center justify-center rounded-full bg-background/90 text-brand shadow-sm [&>svg]:size-3' />}>
+                    <TooltipTrigger render={<span className='flex size-5 items-center justify-center rounded-full bg-background text-brand shadow-sm ring-1 shadow-black/30 ring-black/20 [&>svg]:size-3' />}>
                         <trait.icon weight='bold' />
                         <span className='sr-only'>{trait.label}</span>
                     </TooltipTrigger>

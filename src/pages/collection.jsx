@@ -10,6 +10,7 @@ import { AuthorAvatar } from '@/components/authors/author-avatar';
 import { BookGrid } from '@/components/library/book-grid';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { BookGridSkeleton } from '@/components/library/loading-states';
+import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { EntityNotes } from '@/components/library/entity-notes';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/ui/empty';
@@ -21,11 +22,11 @@ import { sortBooksByTitle } from '@/helpers/library';
 
 const OWNED = book => book.status === 'owned' || book.status === 'lent';
 
-const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoading, extra, actions }) => {
+const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoading, extra, actions, section }) => {
     usePageTitle(title);
     return (
         <div data-block='CollectionPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-6'>
-            <PageHeader title={title} subtitle={subtitle} leading={leading} actions={
+            <PageHeader trail={[HOME_CRUMB, homeTab(section.label, section.view), { label: title }]} title={title} subtitle={subtitle} leading={leading} actions={
                     <>
                         <DisplayModeToggle value={mode} onChange={setMode} />
                         {actions}
@@ -61,7 +62,7 @@ export const AuthorPage = () => {
         return { name, list };
     }, [books, key]);
 
-    return <CollectionPage title={name} subtitle={countLabel(list.length)} leading={<AuthorAvatar name={name} className='size-10' />} extra={<EntityNotes table='authors' entity={authorsByKey.get(key)} />} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
+    return <CollectionPage section={{ label: 'Autores', view: 'authors' }} title={name} subtitle={countLabel(list.length)} leading={<AuthorAvatar name={name} className='size-10' />} extra={<EntityNotes table='authors' entity={authorsByKey.get(key)} />} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
 };
 
 export const SeriePage = () => {
@@ -74,7 +75,7 @@ export const SeriePage = () => {
         return { name: list[0]?.series_name ?? key, list };
     }, [books, key]);
 
-    return <CollectionPage title={name} subtitle={countLabel(list.length)} extra={<EntityNotes table='series' entity={seriesByKey.get(key)} />} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
+    return <CollectionPage section={{ label: 'Series', view: 'series' }} title={name} subtitle={countLabel(list.length)} extra={<EntityNotes table='series' entity={seriesByKey.get(key)} />} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
 };
 
 export const TagPage = () => {
@@ -106,5 +107,5 @@ export const TagPage = () => {
             </Button>
         ) : null;
 
-    return <CollectionPage title={name} subtitle={countLabel(list.length)} books={list} mode={mode} setMode={setMode} isLoading={isLoading} actions={actions} />;
+    return <CollectionPage section={{ label: 'Etiquetas', view: 'tags' }} title={name} subtitle={countLabel(list.length)} books={list} mode={mode} setMode={setMode} isLoading={isLoading} actions={actions} />;
 };

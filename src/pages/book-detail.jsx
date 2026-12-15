@@ -6,6 +6,7 @@ import { CopyIcon, DotsThreeVerticalIcon, MapPinIcon, MinusIcon, PencilSimpleIco
 import { normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
 import { BookDetailSkeleton } from '@/components/library/loading-states';
+import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
 import { TraitList } from '@/components/books/trait-chips';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
@@ -121,6 +122,17 @@ export const BookDetailPage = () => {
     return (
         <div data-block='BookDetailPage' className='mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-10'>
             <PageHeader
+                trail={[
+                    HOME_CRUMB,
+                    ...(stand
+                        ? [
+                              homeTab('Stands', 'stands'),
+                              { label: stand.name, to: '/stand/$id', params: { id: stand.id } },
+                              { label: shelfLabel(shelf, shelfIndex), to: '/stand/$id', params: { id: stand.id } },
+                          ]
+                        : [{ label: 'Sin ubicar', to: '/', search: { view: 'stands' } }]),
+                    { label: book.title },
+                ]}
                 title={book.title}
                 actions={
                     <>

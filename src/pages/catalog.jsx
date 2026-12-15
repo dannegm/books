@@ -9,6 +9,7 @@ import { Textarea } from '@/ui/textarea';
 import { BookGrid } from '@/components/library/book-grid';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { averageRating } from '@/components/library/catalog-view';
+import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { deletePublisherMutation, deleteTranslatorMutation, updatePublisherMutation, updateTranslatorMutation } from '@/queries/catalogs';
 import { useLibraryData } from '@/providers/library-provider';
@@ -80,6 +81,7 @@ const CatalogEntryPage = ({ kind }) => {
     return (
         <div data-block='CatalogEntryPage' className='mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-6'>
             <PageHeader
+                trail={[HOME_CRUMB, homeTab(isPublisher ? 'Editoriales' : 'Traductores', isPublisher ? 'publishers' : 'translators'), { label: entry.name }]}
                 title={entry.name}
                 subtitle={`${list.length} ${list.length === 1 ? 'libro' : 'libros'}`}
                 actions={

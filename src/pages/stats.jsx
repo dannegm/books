@@ -1,3 +1,4 @@
+import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
 import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { PushPinIcon, StarIcon } from '@phosphor-icons/react';
@@ -146,6 +147,7 @@ export const StatsPage = () => {
 
     return (
         <div data-block='StatsPage' className='mx-auto flex w-full max-w-4xl flex-col gap-4 p-4'>
+            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Estadísticas' }]} />
             <h1 className='font-merriweather text-xl'>Estadísticas</h1>
 
             <Tiles>

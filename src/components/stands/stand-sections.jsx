@@ -45,7 +45,7 @@ const ScrollArrows = () => (
                 aria-label={direction < 0 ? 'Libro anterior' : 'Libro siguiente'}
                 onClick={event => scrollByBook(event.currentTarget.parentElement.querySelector('[data-scroller]'), direction)}
                 className={cn(
-                    'pointer-events-none absolute top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-md shadow-black/20 transition-opacity hover:bg-background max-md:hidden [&>svg]:size-4',
+                    'pointer-events-none absolute top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground opacity-0 shadow-md ring-1 shadow-black/30 ring-black/20 transition-opacity hover:bg-muted max-md:hidden [&>svg]:size-4',
                     {
                         'left-1 group-data-[can-left=true]/row:pointer-events-auto group-data-[can-left=true]/row:opacity-100': direction < 0,
                         'right-1 group-data-[can-right=true]/row:pointer-events-auto group-data-[can-right=true]/row:opacity-100': direction > 0,

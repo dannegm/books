@@ -25,7 +25,7 @@ const ReadingBadge = ({ status }) => {
     const info = READING_STATUS[status];
     if (!info) return null;
     return (
-        <span className='flex-center size-5 rounded-full bg-background/90 text-brand shadow-sm [&>svg]:size-3.5'>
+        <span className='flex-center size-5 rounded-full bg-background text-brand shadow-sm ring-1 shadow-black/30 ring-black/20 [&>svg]:size-3.5'>
             <info.icon weight='fill' />
         </span>
     );

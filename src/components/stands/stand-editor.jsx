@@ -96,27 +96,29 @@ const ShelfBlock = ({ shelf, children, header, collapsed, onToggleCollapse }) =>
             style={{ transform: CSS.Translate.toString(transform), transition }}
             className={cn('relative flex flex-col', { 'z-30 scale-[1.01] opacity-90 drop-shadow-2xl': isDragging })}
         >
-            <div className='flex items-center gap-1 px-2 pt-1'>
-                <button
-                    ref={setActivatorNodeRef}
-                    type='button'
-                    aria-label='Reordenar repisa'
-                    className='flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md bg-background/75 text-muted-foreground active:cursor-grabbing [&>svg]:size-5'
-                    {...attributes}
-                    {...listeners}
-                >
-                    <DotsSixVerticalIcon weight='bold' />
-                </button>
-                <button
-                    type='button'
-                    aria-label={collapsed ? 'Expandir repisa' : 'Colapsar repisa'}
-                    aria-expanded={!collapsed}
-                    onClick={onToggleCollapse}
-                    className='flex size-8 shrink-0 items-center justify-center rounded-md bg-background/75 text-muted-foreground hover:bg-background [&>svg]:size-5 [&>svg]:transition-transform'
-                >
-                    <CaretDownIcon weight='bold' className={cn({ '-rotate-90': collapsed })} />
-                </button>
-                {header}
+            <div className='px-3 pt-2 pb-1'>
+                <div className='flex items-center gap-0.5 rounded-xl bg-background/85 p-1 shadow-sm ring-1 ring-black/10 backdrop-blur-sm'>
+                    <button
+                        ref={setActivatorNodeRef}
+                        type='button'
+                        aria-label='Reordenar repisa'
+                        className='flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-foreground/60 transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing [&>svg]:size-4'
+                        {...attributes}
+                        {...listeners}
+                    >
+                        <DotsSixVerticalIcon weight='bold' />
+                    </button>
+                    <button
+                        type='button'
+                        aria-label={collapsed ? 'Expandir repisa' : 'Colapsar repisa'}
+                        aria-expanded={!collapsed}
+                        onClick={onToggleCollapse}
+                        className='flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground/60 transition-colors hover:bg-muted hover:text-foreground [&>svg]:size-4 [&>svg]:transition-transform'
+                    >
+                        <CaretDownIcon weight='bold' className={cn({ '-rotate-90': collapsed })} />
+                    </button>
+                    {header}
+                </div>
             </div>
             {children}
         </div>
@@ -156,15 +158,14 @@ const CollapsedShelf = ({ id, count, onExpand }) => {
             ref={setNodeRef}
             type='button'
             onClick={onExpand}
-            className={cn('mx-2 mb-1 flex h-8 items-center justify-between rounded-md border border-dashed bg-background/60 px-3 text-xs text-muted-foreground transition-colors duration-200', {
-                'border-brand bg-brand/15 text-brand': isOver || isTarget,
-                'border-border': !(isOver || isTarget),
+            className={cn('mx-3 mt-1 mb-2 flex h-9 items-center justify-between rounded-lg bg-background/80 px-3 text-xs text-foreground/80 ring-1 ring-black/10 transition-colors duration-200', {
+                'bg-brand/20 text-brand ring-2 ring-brand': isOver || isTarget,
             })}
         >
             <span>
                 {count} {count === 1 ? 'libro' : 'libros'} · oculta
             </span>
-            <span>Mostrar</span>
+            <span className='font-medium text-brand'>Mostrar</span>
         </button>
     );
 };
@@ -378,9 +379,9 @@ export const StandEditor = ({ stand, mode }) => {
                                                 const value = event.target.value.trim() || null;
                                                 if (value !== (shelf.name ?? null)) updateShelf.mutate({ id: shelf.id, patch: { name: value } }, { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shelves', workspaceId] }) });
                                             }}
-                                            className='h-8 border-transparent bg-background/75 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase shadow-none focus-visible:bg-background'
+                                            className='h-7 min-w-0 flex-1 border-transparent bg-transparent px-2 text-xs font-semibold tracking-wide text-foreground/80 uppercase shadow-none placeholder:text-foreground/60 focus-visible:bg-muted/60'
                                         />
-                                        <Button variant='ghost' size='icon-xs' aria-label='Eliminar repisa' onClick={() => handleDeleteShelf(shelf)}>
+                                        <Button variant='ghost' size='icon-xs' className='text-foreground/60 hover:text-destructive' aria-label='Eliminar repisa' onClick={() => handleDeleteShelf(shelf)}>
                                             <TrashIcon />
                                         </Button>
                                     </>

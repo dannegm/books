@@ -1,3 +1,4 @@
+import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -276,6 +277,7 @@ export const CollaboratorsPage = () => {
 
     return (
         <section data-block='CollaboratorsPage' className='mx-auto flex w-full max-w-lg flex-col gap-4 p-4'>
+            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Ajustes', to: '/settings' }, { label: 'Colaboradores' }]} />
             <div className='flex items-start justify-between gap-2'>
                 <div className='min-w-0'>
                     <p className='text-xs font-medium tracking-wide text-muted-foreground uppercase'>Colaboradores</p>
