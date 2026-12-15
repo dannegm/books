@@ -22,7 +22,7 @@ import { Input } from '@/ui/input';
 import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
-import { BookSilhouettes, shelfLabel } from '@/components/stands/stand-sections';
+import { BookSilhouettes, TraySection, shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
 import { DIM_OTHERS, DropFeedbackProvider, ghostRoomStyle, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
@@ -171,10 +171,11 @@ const CollapsedShelf = ({ id, count, onExpand }) => {
 };
 
 // One droppable repisa (or the tray): sortable books + optional "mover aquí" gaps for the tap fallback.
-const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, selecting }) => {
-    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${id}`, data: { type: 'container' } });
+const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, selecting, external = false }) => {
+    // `external`: a parent box (TraySection) is the drop target, so this one only lays out the books.
+    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${id}`, data: { type: 'container' }, disabled: external });
     const feedback = useDropFeedback(id);
-    const isOver = isOverContainer || feedback.isTarget;
+    const isOver = !external && (isOverContainer || feedback.isTarget);
     return (
         <SortableContext items={books.map(book => book.id)} strategy={wrap ? rectSortingStrategy : horizontalListSortingStrategy}>
             <div
@@ -185,7 +186,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                     'pt-8': !wrap && books.length === 0 && feedback.cross,
                     'flex-wrap overflow-y-auto': wrap,
                     'touch-pan-x overflow-x-auto overflow-y-hidden pb-0': !wrap,
-                    [TARGET_CLASS]: isOver, [DIM_OTHERS]: true, 'transition-[background-color,box-shadow] duration-200': true,
+                    [TARGET_CLASS]: isOver, [DIM_OTHERS]: true, 'opacity-100!': external && feedback.isTarget, 'transition-[background-color,box-shadow] duration-200': true,
                 })}
             >
                 {selecting && <GapButton onClick={() => onMoveHere(id, 0)} />}
@@ -409,35 +410,45 @@ export const StandEditor = ({ stand, mode }) => {
                     )}
                 </div>
 
-                {activeBook && otherStands.length > 0 && (
-                    <section data-block='OtherStands' className='flex flex-col gap-2 rounded-2xl border border-dashed border-brand/50 bg-brand/5 p-3'>
-                        <h2 className='font-merriweather text-sm'>Mover a otro librero</h2>
-                        {otherStands.map(other => (
-                            <div key={other.id} className='flex flex-col gap-1'>
-                                <p className='text-xs font-medium text-muted-foreground'>{other.name}</p>
-                                <div className='flex flex-wrap gap-1.5'>
-                                    {shelves
-                                        .filter(shelf => shelf.stand_id === other.id)
-                                        .sort((a, b) => a.sort_order - b.sort_order)
-                                        .map((shelf, index) => (
-                                            <ShelfTarget key={shelf.id} shelf={shelf} label={shelfLabel(shelf, index)} count={byContainer.get(shelf.id)?.length ?? 0} />
-                                        ))}
-                                </div>
+                <div className={cn('grid items-start gap-4', { 'md:grid-cols-2': otherStands.length > 0 })}>
+                    <TraySection containerId={TRAY} className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
+                        <div className='flex items-center justify-between gap-3'>
+                            <h2 className='font-merriweather text-sm'>Sin ubicar</h2>
+                            <div className='relative max-w-56 flex-1'>
+                                <MagnifyingGlassIcon className='pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground' />
+                                <Input value={trayQuery} onChange={event => setTrayQuery(event.target.value)} placeholder='Buscar…' className='h-8 pl-8' />
                             </div>
-                        ))}
-                    </section>
-                )}
-
-                <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
-                    <div className='flex items-center justify-between gap-3'>
-                        <h2 className='font-merriweather text-sm'>Sin ubicar</h2>
-                        <div className='relative max-w-56 flex-1'>
-                            <MagnifyingGlassIcon className='pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground' />
-                            <Input value={trayQuery} onChange={event => setTrayQuery(event.target.value)} placeholder='Buscar…' className='h-8 pl-8' />
                         </div>
-                    </div>
-                    <Container id={TRAY} wrap books={trayBooks} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
-                </section>
+                        <Container id={TRAY} external wrap books={trayBooks} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
+                    </TraySection>
+                    {otherStands.length > 0 && (
+                        <section
+                            data-block='OtherStands'
+                            className={cn('hidden flex-col gap-2 rounded-2xl border border-dashed p-3 transition-colors duration-200 md:flex', {
+                                'border-brand/50 bg-brand/5': activeBook,
+                                'border-border opacity-70': !activeBook,
+                            })}
+                        >
+                            <div>
+                                <h2 className='font-merriweather text-sm'>Mover a otro librero</h2>
+                                <p className='text-xs text-muted-foreground'>Suelta un libro en la repisa de otro librero</p>
+                            </div>
+                            {otherStands.map(other => (
+                                <div key={other.id} className='flex flex-col gap-1'>
+                                    <p className='text-xs font-medium text-muted-foreground'>{other.name}</p>
+                                    <div className='flex flex-wrap gap-1.5'>
+                                        {shelves
+                                            .filter(shelf => shelf.stand_id === other.id)
+                                            .sort((a, b) => a.sort_order - b.sort_order)
+                                            .map((shelf, index) => (
+                                                <ShelfTarget key={shelf.id} shelf={shelf} label={shelfLabel(shelf, index)} count={byContainer.get(shelf.id)?.length ?? 0} />
+                                            ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </section>
+                    )}
+                </div>
 
                 <DragOverlay dropAnimation={placedId ? null : DROP_ANIMATION}>{activeBook ? <LiftedBook book={activeBook} mode={mode} /> : null}</DragOverlay>
                 </PlacedProvider>

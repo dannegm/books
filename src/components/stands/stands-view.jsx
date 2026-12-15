@@ -4,7 +4,7 @@ import { CaretDownIcon, PlusIcon, StackIcon } from '@phosphor-icons/react';
 import { BookItem } from '@/components/books/book-item';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { ShelfRow, StandSection } from '@/components/stands/stand-sections';
+import { ShelfRow, StandSection, TraySection } from '@/components/stands/stand-sections';
 import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { useLibraryData } from '@/providers/library-provider';
 import { DropFeedbackProvider, PlacedProvider, bookDropCollision, dragClickGuard, useDropFeedbackState, usePlacedState } from '@/components/stands/drop-feedback';
@@ -94,9 +94,9 @@ export const StandsView = ({ books, mode }) => {
                 <StandSection key={stand.id} stand={stand} shelves={shelves.filter(shelf => shelf.stand_id === stand.id)} booksByShelf={booksByShelf} mode={mode} draggable collapsible />
             ))}
             {(unplaced.length > 0 || stands.length > 0) && (
-                <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
-                    <ShelfRow title='Sin ubicar' showCount placeholders books={sortByShelfOrder(unplaced)} mode={mode} containerId={TRAY} />
-                </section>
+                <TraySection containerId={TRAY} className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
+                    <ShelfRow title='Sin ubicar' showCount placeholders externalDrop books={sortByShelfOrder(unplaced)} mode={mode} containerId={TRAY} />
+                </TraySection>
             )}
             {stands.length > 0 && (
                 <div className='flex flex-wrap items-center gap-2'>

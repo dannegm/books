@@ -58,8 +58,20 @@ const ScrollArrows = () => (
     </>
 );
 
-const DroppableScroller = ({ containerId, bookIds, className, label, children }) => {
-    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
+// The whole "Sin ubicar" box (title, search, padding) is the drop target, not just the row of books inside it.
+// The scroller then skips registering its own droppable (`external`) and the box draws the highlight.
+export const TraySection = ({ containerId, className, children }) => {
+    const { setNodeRef, isOver } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
+    const feedback = useDropFeedback(containerId);
+    return (
+        <section ref={setNodeRef} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver || feedback.isTarget })}>
+            {children}
+        </section>
+    );
+};
+
+const DroppableScroller = ({ containerId, bookIds, className, label, external = false, children }) => {
+    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' }, disabled: external });
     const feedback = useDropFeedback(containerId);
     const isOver = isOverContainer || feedback.isTarget;
     return (
@@ -77,7 +89,7 @@ const DroppableScroller = ({ containerId, bookIds, className, label, children })
                     }}
                     data-scroller
                     aria-label={label}
-                    style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver })}>
+                    style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver && !external })}>
                     {children}
                 </div>
                 <ScrollArrows />
@@ -104,7 +116,7 @@ export const BookSilhouettes = ({ mode, count = 6 }) => (
     </div>
 );
 
-export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false, placeholders = false }) => {
+export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false, placeholders = false, externalDrop = false }) => {
     const skin = useStandSkin();
     const feedback = useDropFeedback(containerId);
     const emptyTarget = books.length === 0 && feedback.cross;
@@ -136,7 +148,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
         <div data-block='ShelfRow' className={cn('flex flex-col', { 'gap-1.5': !skin }, className)}>
             {title && !skin && <p className='px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>{title}{showCount && ` · ${books.length}`}</p>}
             {containerId ? (
-                <DroppableScroller containerId={containerId} bookIds={books.map(book => book.id)} label={title} className={scrollerClass}>
+                <DroppableScroller external={externalDrop} containerId={containerId} bookIds={books.map(book => book.id)} label={title} className={scrollerClass}>
                     {cells}
                 </DroppableScroller>
             ) : (
