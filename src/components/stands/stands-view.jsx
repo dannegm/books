@@ -95,7 +95,7 @@ export const StandsView = ({ books, mode }) => {
             ))}
             {(unplaced.length > 0 || stands.length > 0) && (
                 <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
-                    <ShelfRow title='Sin ubicar' books={sortByShelfOrder(unplaced)} mode={mode} containerId={TRAY} />
+                    <ShelfRow title='Sin ubicar' showCount books={sortByShelfOrder(unplaced)} mode={mode} containerId={TRAY} />
                 </section>
             )}
             {stands.length > 0 && (

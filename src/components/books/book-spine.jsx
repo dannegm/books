@@ -74,7 +74,7 @@ const Decor = ({ id }) => {
                 </>
             );
         case 'fade':
-            return <span aria-hidden className='absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-white/10' />;
+            return <span aria-hidden className='absolute inset-0 bg-linear-to-t from-black/35 via-transparent to-white/10' />;
         default:
             return null;
     }
@@ -122,14 +122,14 @@ export const BookSpine = ({ book, className }) => {
             <div className='absolute top-1/2 left-1/2 flex h-(--spine-w) w-(--spine-h) -translate-x-1/2 -translate-y-1/2 rotate-(--spine-rot) flex-col items-center justify-center px-[14%] text-center'>
                 <span
                     style={{ fontWeight: font.weight, WebkitLineClamp: design.lines }}
-                    className={cn('max-w-full overflow-hidden text-[length:var(--spine-title)] leading-tight text-ellipsis', {
+                    className={cn('max-w-full overflow-hidden text-(length:--spine-title) leading-tight text-ellipsis', {
                         'whitespace-nowrap': design.lines === 1,
                         '[display:-webkit-box] [-webkit-box-orient:vertical] text-balance': design.lines === 2,
                     })}
                 >
                     {book.title}
                 </span>
-                {author && <span className='max-w-full truncate text-[length:var(--spine-author)] leading-tight opacity-70'>{author}</span>}
+                {author && <span className='max-w-full truncate text-(length:--spine-author) leading-tight opacity-70'>{author}</span>}
             </div>
         </div>
     );

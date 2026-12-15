@@ -1,4 +1,4 @@
-import { ArchiveIcon, BandaidsIcon, BookBookmarkIcon, BookmarkSimpleIcon, GiftIcon, HeartIcon, MedalIcon, NotePencilIcon, PackageIcon, PaintBrushIcon, PenNibIcon, SealCheckIcon, ShieldIcon } from '@phosphor-icons/react';
+import { ArchiveIcon, BandaidsIcon, BookBookmarkIcon, BookmarkSimpleIcon, GiftIcon, HeartIcon, MedalIcon, NotePencilIcon, PackageIcon, PaintBrushIcon, PenNibIcon, SealCheckIcon, ShieldIcon, SkullIcon } from '@phosphor-icons/react';
 
 // Special traits of one physical copy (books.traits text[] holds the ids). `badge`: shown as a tiny icon on the
 // cover in grids, because it changes how you treat the copy; the rest only show in the detail page and the form.
@@ -15,6 +15,7 @@ export const BOOK_TRAITS = [
     { id: 'first_edition', label: 'Primera edición', icon: MedalIcon, badge: true },
     { id: 'limited', label: 'Edición limitada', icon: SealCheckIcon },
     { id: 'sprayed_edges', label: 'Cantos decorados', icon: PaintBrushIcon },
+    { id: 'pirated', label: 'Pirata', icon: SkullIcon, badge: true },
     { id: 'ribbon', label: 'Con cinta marcapáginas', icon: BookBookmarkIcon },
 ];
 

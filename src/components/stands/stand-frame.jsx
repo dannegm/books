@@ -39,7 +39,7 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
                 {extras.sunlight && (
                     <div
                         aria-hidden
-                        className='pointer-events-none absolute inset-0 z-30 opacity-70 mix-blend-soft-light [background:repeating-linear-gradient(112deg,rgb(255_240_200/0.55)_0,rgb(255_240_200/0.55)_2.2rem,transparent_2.2rem,transparent_6.5rem)] [mask-image:linear-gradient(to_bottom,#000,transparent_85%)]'
+                        className='pointer-events-none absolute inset-0 z-30 opacity-70 mix-blend-soft-light [background:repeating-linear-gradient(112deg,rgb(255_240_200/0.55)_0,rgb(255_240_200/0.55)_2.2rem,transparent_2.2rem,transparent_6.5rem)] mask-[linear-gradient(to_bottom,#000,transparent_85%)]'
                     />
                 )}
 
@@ -52,13 +52,13 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
                         {frame.arch && (
                             <div
                                 aria-hidden
-                                className='box-border h-[clamp(2.5rem,9vw,5.5rem)] border-solid border-(--top-color) [border-radius:50%_50%_0_0/100%_100%_0_0] [border-width:var(--frame-w)_var(--frame-w)_0_var(--frame-w)]'
+                                className='box-border h-[clamp(2.5rem,9vw,5.5rem)] border-solid border-(--top-color) rounded-[50%_50%_0_0/100%_100%_0_0] [border-width:var(--frame-w)_var(--frame-w)_0_var(--frame-w)]'
                             />
                         )}
                         {extras.crown && (
                             <div
                                 aria-hidden
-                                className='skin-top relative z-20 h-(--frame-w) [margin-inline:calc(var(--frame-w)*-0.5)] rounded-[2px] shadow-[0_0.45rem_0.7rem_-0.25rem_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.3)]'
+                                className='skin-top relative z-20 h-(--frame-w) mx-[calc(var(--frame-w)*-0.5)] rounded-[2px] shadow-[0_0.45rem_0.7rem_-0.25rem_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.3)]'
                             />
                         )}
                         {frame.visible && !frame.arch && (
@@ -73,7 +73,7 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
                                 {back.type === 'slats' && (
                                     <div
                                         aria-hidden
-                                        className='skin-back absolute inset-0 [-webkit-mask-image:repeating-linear-gradient(90deg,#000_0,#000_1.1rem,transparent_1.1rem,transparent_1.35rem)] [mask-image:repeating-linear-gradient(90deg,#000_0,#000_1.1rem,transparent_1.1rem,transparent_1.35rem)]'
+                                        className='skin-back absolute inset-0 [-webkit-mask-image:repeating-linear-gradient(90deg,#000_0,#000_1.1rem,transparent_1.1rem,transparent_1.35rem)] mask-[repeating-linear-gradient(90deg,#000_0,#000_1.1rem,transparent_1.1rem,transparent_1.35rem)]'
                                     />
                                 )}
                                 {extras.lighting && (

@@ -52,11 +52,11 @@ const DroppableScroller = ({ containerId, bookIds, className, label, children })
 
 // One repisa: a horizontally scrolling row of books (vertical scroll stays with the page) resting on a plank.
 // With `containerId` (shelf id, or '__tray' for "Sin ubicar") the books can be dragged inside a DndContext.
-export const ShelfRow = ({ title, books, mode, className, containerId }) => {
+export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false }) => {
     const skin = useStandSkin();
     const feedback = useDropFeedback(containerId);
     const emptyTarget = books.length === 0 && feedback.cross;
-    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', {
+    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 scrollbar-none', {
         'min-h-28 px-3 pt-5': skin,
         'min-h-44': containerId && books.length === 0,
         'pt-8': emptyTarget,
@@ -82,7 +82,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
     );
     return (
         <div data-block='ShelfRow' className={cn('flex flex-col', { 'gap-1.5': !skin }, className)}>
-            {title && !skin && <p className='px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>{title}</p>}
+            {title && !skin && <p className='px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>{title}{showCount && ` · ${books.length}`}</p>}
             {containerId ? (
                 <DroppableScroller containerId={containerId} bookIds={books.map(book => book.id)} label={title} className={scrollerClass}>
                     {cells}
