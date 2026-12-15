@@ -172,7 +172,7 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
             </div>
             {canFocus === false && (
                 <p className='pointer-events-none absolute top-2 left-2 z-10 max-w-[60%] rounded-full bg-black/55 px-3 py-1 text-xs text-white backdrop-blur-sm'>
-                    Esta cámara no tiene autoenfoque: aleja el código unos 25 cm
+                    Aleja el código unos 25 cm
                 </p>
             )}
             {canFocus && (

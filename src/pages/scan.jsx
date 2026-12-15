@@ -17,7 +17,7 @@ import { resolveIsbn } from '@/services/resolve-isbn';
 import { useLibraryData } from '@/providers/library-provider';
 import { useSettings } from '@/hooks/use-settings';
 import { usePageTitle } from '@/hooks/use-page-title';
-import { parseIsbn } from '@/helpers/isbn';
+import { cleanIsbn, parseIsbn } from '@/helpers/isbn';
 import { IsbnInput } from '@/components/books/isbn-input';
 
 export const ScanPage = () => {
@@ -94,7 +94,8 @@ export const ScanPage = () => {
             <Breadcrumbs trail={[{ label: 'Escanear' }]} />
             <h1 className='font-merriweather text-2xl'>{wishlist ? 'Escanear deseo' : 'Escanear libro'}</h1>
 
-            <BarcodeScanner onDetect={handleCode} paused={Boolean(draft || duplicate)} />
+            {/* The reader only fills the ISBN field; the search runs when you submit it (arrow / Enter). */}
+            <BarcodeScanner onDetect={code => setManual(cleanIsbn(code))} paused={Boolean(draft || duplicate)} />
             {isResolving && (
                 <p className='flex items-center justify-center gap-2 text-sm text-muted-foreground'>
                     <Spinner /> Buscando datos del libro…
