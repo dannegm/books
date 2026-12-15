@@ -9,6 +9,8 @@ import { Button } from '@/ui/button';
 import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { attachScrollFade, scrollByBook } from '@/helpers/scroll-fade';
 import { DIM_OTHERS, ghostRoomStyle, preventNativeDrag, useIsPlaced, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/helpers/utils';
@@ -34,17 +36,52 @@ const SortableCell = ({ id, className, style, shift, children }) => {
     );
 };
 
+// Jump-one-book arrows; visible (desktop) only on the side that still has books to scroll to.
+const ScrollArrows = () => (
+    <>
+        {[-1, 1].map(direction => (
+            <button
+                key={direction}
+                type='button'
+                aria-label={direction < 0 ? 'Libro anterior' : 'Libro siguiente'}
+                onClick={event => scrollByBook(event.currentTarget.parentElement.querySelector('[data-scroller]'), direction)}
+                className={cn(
+                    'pointer-events-none absolute top-1/2 z-20 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-md shadow-black/20 transition-opacity hover:bg-background max-md:hidden [&>svg]:size-4',
+                    {
+                        'left-1 group-data-[can-left=true]/row:pointer-events-auto group-data-[can-left=true]/row:opacity-100': direction < 0,
+                        'right-1 group-data-[can-right=true]/row:pointer-events-auto group-data-[can-right=true]/row:opacity-100': direction > 0,
+                    },
+                )}
+            >
+                {direction < 0 ? <CaretLeftIcon weight='bold' /> : <CaretRightIcon weight='bold' />}
+            </button>
+        ))}
+    </>
+);
+
 const DroppableScroller = ({ containerId, bookIds, className, label, children }) => {
     const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
     const feedback = useDropFeedback(containerId);
     const isOver = isOverContainer || feedback.isTarget;
     return (
         <SortableContext items={bookIds} strategy={horizontalListSortingStrategy}>
-            <div className={cn('relative', DIM_OTHERS, { 'opacity-100!': isOver })}>
+            <div className={cn('group/row relative', DIM_OTHERS, { 'opacity-100!': isOver })}>
                 {isOver && <DropLabel>{label || 'esta repisa'}</DropLabel>}
-                <div ref={setNodeRef} aria-label={label} style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver })}>
+                <div
+                    ref={node => {
+                        setNodeRef(node);
+                        const detach = attachScrollFade(node);
+                        return () => {
+                            detach?.();
+                            setNodeRef(null);
+                        };
+                    }}
+                    data-scroller
+                    aria-label={label}
+                    style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver })}>
                     {children}
                 </div>
+                <ScrollArrows />
             </div>
         </SortableContext>
     );
@@ -56,7 +93,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
     const skin = useStandSkin();
     const feedback = useDropFeedback(containerId);
     const emptyTarget = books.length === 0 && feedback.cross;
-    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 scrollbar-none', {
+    const scrollerClass = cn('scroll-fade flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 scrollbar-none', {
         'min-h-28 px-3 pt-5': skin,
         'min-h-44': containerId && books.length === 0,
         'pt-8': emptyTarget,
@@ -88,8 +125,11 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
                     {cells}
                 </DroppableScroller>
             ) : (
-                <div aria-label={title} className={scrollerClass}>
-                    {cells}
+                <div className='group/row relative'>
+                    <div ref={attachScrollFade} data-scroller aria-label={title} className={scrollerClass}>
+                        {cells}
+                    </div>
+                    <ScrollArrows />
                 </div>
             )}
             <Plank />

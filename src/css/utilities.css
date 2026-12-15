@@ -101,3 +101,23 @@
     animation: book-place 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     filter: drop-shadow(0 0.5rem 0.6rem rgb(0 0 0 / 0.3));
 }
+
+/* Scroll hint: the row fades out at an edge only while there is more to scroll to (vars set by attachScrollFade). */
+@property --fade-l {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --fade-r {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@utility scroll-fade {
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+    transition:
+        --fade-l 200ms,
+        --fade-r 200ms;
+}
