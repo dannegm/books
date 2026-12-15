@@ -27,6 +27,10 @@ export default defineConfig({
                 navigateFallback: '/index.html',
                 navigateFallbackDenylist: [/^\/api\//],
                 globPatterns: ['**/*.{js,css,html,svg,woff,woff2}'],
+                // The main bundle is ~3 MB (workbox's default precache cap is 2 MiB and fails the build).
+                maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+                // Precache only the latin font subsets; the rest still load on demand from the network.
+                globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,devanagari,symbols,math}-*'],
                 runtimeCaching: [
                     {
                         // Covers/photos: hotlinked Open Library covers, bookworms sprite sheets, R2 photo proxy.
