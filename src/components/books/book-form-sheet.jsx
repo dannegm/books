@@ -42,7 +42,7 @@ import { Spinner } from '@/ui/spinner';
 import { NumberScrubber } from '@/ui/number-scrubber';
 import { DatePicker } from '@/ui/date-picker';
 import { StepperInput } from '@/ui/stepper-input';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/ui/input-group';
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/ui/input-group';
 import { PageHeader } from '@/components/layout/page-header';
 import { TraitPicker } from '@/components/books/trait-chips';
 import { CoverExtractorDialog } from '@/components/covers/cover-extractor-dialog';
@@ -595,7 +595,15 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                 <OptionSelect value={form.condition} options={optionsFor('condition')} onChange={value => set('condition', value)} clearLabel='Sin definir' placeholder='Elegir' />
                             </FieldRow>
                             <FieldRow label='Precio'>
-                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={1000000} step={0.5} scrubSensitivity={1} value={form.purchase_price === '' ? '' : Number(form.purchase_price)} onChange={value => set('purchase_price', value)} />
+                                <InputGroup>
+                                    <InputGroupAddon>
+                                        <InputGroupText>$</InputGroupText>
+                                    </InputGroupAddon>
+                                    <InputGroupInput type='number' inputMode='decimal' min={0} step='0.01' className='[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' value={form.purchase_price} onChange={event => set('purchase_price', event.target.value)} placeholder='Opcional' />
+                                    <InputGroupAddon align='inline-end'>
+                                        <InputGroupText>mxn</InputGroupText>
+                                    </InputGroupAddon>
+                                </InputGroup>
                             </FieldRow>
                             <FieldRow label='Adquirido' as='div'>
                                 <DatePicker clearable value={form.acquired_at} onChange={value => set('acquired_at', value)} max={new Date().toISOString().slice(0, 10)} />
