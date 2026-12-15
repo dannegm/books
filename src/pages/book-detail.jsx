@@ -5,8 +5,8 @@ import { toast } from 'sonner';
 import { CopyIcon, DotsThreeVerticalIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon, StarIcon, TrashIcon } from '@phosphor-icons/react';
 import { normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
+import { BookDetailSkeleton } from '@/components/library/loading-states';
 import { TraitList } from '@/components/books/trait-chips';
-import { Skeleton } from '@/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
 import { LocationPicker } from '@/components/books/location-picker';
@@ -63,14 +63,7 @@ export const BookDetailPage = () => {
         await refreshBooks();
     };
 
-    if (isLoading) {
-        return (
-            <div className='mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-6'>
-                <Skeleton className='aspect-book w-40 rounded-lg' />
-                <Skeleton className='h-8 w-64' />
-            </div>
-        );
-    }
+    if (isLoading) return <BookDetailSkeleton />;
     if (!book) {
         return (
             <div className='mx-auto max-w-3xl px-4 pt-6'>

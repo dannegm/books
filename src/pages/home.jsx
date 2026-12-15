@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 import { BooksIcon, GearSixIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
-import { Skeleton } from '@/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { useNavigate } from '@tanstack/react-router';
 import { LibraryView } from '@/components/library/library-view';
 import { StatsPanel } from '@/components/library/stats-panel';
 import { CatalogView } from '@/components/library/catalog-view';
 import { TagsManagerDialog } from '@/components/settings/tags-manager-dialog';
+import { LibraryLoading } from '@/components/library/loading-states';
 import { StandsView } from '@/components/stands/stands-view';
 import { AddBookMenu, DisplayModeToggle, SearchBox, TagFilterBar, ViewTabs } from '@/components/library/library-header';
 import { useLibraryData } from '@/providers/library-provider';
@@ -18,14 +18,6 @@ import { buildBookSearch } from '@/helpers/library';
 
 const VIEWS = ['books', 'authors', 'stands', 'series', 'tags', 'publishers', 'translators'];
 const HEADER_OFFSET = 206; // sticky global header (3.5rem) + the home's own header
-
-const LoadingGrid = () => (
-    <div className='grid grid-cols-3 gap-3 pt-4'>
-        {Array.from({ length: 12 }, (_, index) => (
-            <Skeleton key={index} className='aspect-book rounded-lg' />
-        ))}
-    </div>
-);
 
 export const HomePage = () => {
     const [manageTagsOpen, setManageTagsOpen] = useState(false);
@@ -50,7 +42,7 @@ export const HomePage = () => {
     const hasAnyBooks = books.some(book => book.status === 'owned' || book.status === 'lent');
 
     const renderBody = () => {
-        if (isLoading) return <LoadingGrid />;
+        if (isLoading) return <LibraryLoading view={view} />;
         if (isError) {
             return (
                 <Empty className='mt-6 border'>

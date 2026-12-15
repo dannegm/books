@@ -9,6 +9,7 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { AuthorAvatar } from '@/components/authors/author-avatar';
 import { BookGrid } from '@/components/library/book-grid';
 import { DisplayModeToggle } from '@/components/library/library-header';
+import { BookGridSkeleton } from '@/components/library/loading-states';
 import { PageHeader } from '@/components/layout/page-header';
 import { EntityNotes } from '@/components/library/entity-notes';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/ui/empty';
@@ -32,7 +33,9 @@ const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoad
                 }
             />
             {extra}
-            {!isLoading && books.length === 0 ? (
+            {isLoading ? (
+                <BookGridSkeleton />
+            ) : books.length === 0 ? (
                 <Empty className='border'>
                     <EmptyHeader>
                         <EmptyTitle>No hay libros aquí</EmptyTitle>
