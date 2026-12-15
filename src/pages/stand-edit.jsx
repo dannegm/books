@@ -1,7 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { CheckIcon, PaletteIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
-import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
+import { homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { StandEditor } from '@/components/stands/stand-editor';
@@ -28,7 +28,7 @@ export const StandEditPage = () => {
     return (
         <div data-block='StandEditPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-10'>
             <PageHeader
-                trail={[HOME_CRUMB, homeTab('Stands', 'stands'), { label: stand.name, to: '/stand/$id', params: { id: stand.id } }, { label: 'Acomodar' }]}
+                trail={[homeTab('Stands', 'stands'), { label: stand.name, to: '/stand/$id', params: { id: stand.id } }, { label: 'Acomodar' }]}
                 title={`Acomodar · ${stand.name}`}
                 subtitle='Arrastra los libros entre repisas, o tócalos para seleccionarlos y moverlos'
                 actions={

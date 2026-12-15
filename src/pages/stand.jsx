@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { DotsThreeVerticalIcon, PaletteIcon, PencilSimpleIcon, SlidersHorizontalIcon, TrashIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
-import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
+import { homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { StandSection } from '@/components/stands/stand-sections';
@@ -60,7 +60,7 @@ export const StandPage = () => {
     return (
         <div data-block='StandPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-10'>
             <PageHeader
-                trail={[HOME_CRUMB, homeTab('Stands', 'stands'), { label: stand.name }]}
+                trail={[homeTab('Stands', 'stands'), { label: stand.name }]}
                 title={stand.name}
                 subtitle={stand.description}
                 actions={

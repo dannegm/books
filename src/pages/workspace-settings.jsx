@@ -1,4 +1,4 @@
-import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
+import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -190,7 +190,7 @@ export const WorkspaceSettingsPage = () => {
 
     return (
         <section data-block='WorkspaceSettingsPage' className='mx-auto flex w-full max-w-lg flex-col gap-4 p-4'>
-            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Ajustes', to: '/settings' }, { label: 'Biblioteca' }]} />
+            <Breadcrumbs trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Biblioteca' }]} />
             <div>
                 <p className='text-xs font-medium tracking-wide text-muted-foreground uppercase'>Ajustes de la biblioteca</p>
                 <h1 className='truncate font-merriweather text-2xl'>{workspace.name}</h1>

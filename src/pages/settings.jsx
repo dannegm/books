@@ -1,4 +1,4 @@
-import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
+import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -82,7 +82,7 @@ export const SettingsPage = () => {
 
     return (
         <section data-block='SettingsPage' className='mx-auto flex max-w-2xl flex-col gap-4 px-4 py-4'>
-            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Ajustes' }]} />
+            <Breadcrumbs trail={[{ label: 'Ajustes' }]} />
             <h1 className='font-merriweather text-2xl'>Ajustes</h1>
 
             <div className='flex items-center gap-4 rounded-2xl bg-muted/25 p-4'>

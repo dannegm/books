@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
+import { homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { StandDesigner } from '@/components/stands/stand-designer';
 import { useLibraryData } from '@/providers/library-provider';
@@ -26,7 +26,7 @@ export const StandDesignPage = () => {
     return (
         <div data-block='StandDesignPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-10'>
             <PageHeader
-                trail={[HOME_CRUMB, homeTab('Stands', 'stands'), { label: stand.name, to: '/stand/$id', params: { id } }, { label: 'Diseño' }]}
+                trail={[homeTab('Stands', 'stands'), { label: stand.name, to: '/stand/$id', params: { id } }, { label: 'Diseño' }]}
                 title={`Diseñar · ${stand.name}`}
                 subtitle='Los cambios se ven en la vista previa; se aplican al guardar'
             />

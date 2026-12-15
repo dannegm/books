@@ -21,7 +21,7 @@ const HEADER_OFFSET = 206; // sticky global header (3.5rem) + the home's own hea
 
 export const HomePage = () => {
     const [manageTagsOpen, setManageTagsOpen] = useState(false);
-    usePageTitle('Estantería');
+    usePageTitle('Libros');
     const { books, tags, tagsById, isLoading, isError, refetch } = useLibraryData();
     const [view, setView] = useQueryState('view', parseAsStringLiteral(VIEWS).withDefault('stands'));
     const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions({ throttleMs: 150 }));

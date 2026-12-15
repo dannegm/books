@@ -1,4 +1,4 @@
-import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
+import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -57,7 +57,7 @@ export const AdminLayout = () => {
 
     return (
         <div data-block='AdminLayout' className='mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4'>
-            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Ajustes', to: '/settings' }, { label: 'Modo admin' }]} />
+            <Breadcrumbs trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Modo admin' }]} />
             <div className='flex items-center gap-3 rounded-2xl bg-muted/25 p-4'>
                 <span className='flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand [&>svg]:size-5'>
                     <ShieldCheckIcon weight='fill' />

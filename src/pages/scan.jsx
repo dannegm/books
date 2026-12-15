@@ -1,4 +1,4 @@
-import { Breadcrumbs, HOME_CRUMB } from '@/components/layout/breadcrumbs';
+import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -90,7 +90,7 @@ export const ScanPage = () => {
 
     return (
         <div data-block='ScanPage' className='mx-auto flex max-w-xl flex-col gap-4 px-4 py-4'>
-            <Breadcrumbs trail={[HOME_CRUMB, { label: 'Escanear' }]} />
+            <Breadcrumbs trail={[{ label: 'Escanear' }]} />
             <h1 className='font-merriweather text-2xl'>{wishlist ? 'Escanear deseo' : 'Escanear libro'}</h1>
 
             <BarcodeScanner onDetect={handleCode} paused={Boolean(draft || duplicate)} />

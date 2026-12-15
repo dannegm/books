@@ -1,12 +1,12 @@
 import { BooksIcon, BarcodeIcon, CardsIcon, ChartBarIcon, GearIcon, HeartIcon, ShieldCheckIcon, TagIcon, UsersIcon, BuildingsIcon } from '@phosphor-icons/react';
 
 // `match(pathname, view)` decides the active row. `view` = the home's ?view= value, so
-// "Etiquetas" (home, view=tags) and "Estantería" (home, any other view) don't light up together.
+// "Etiquetas" (home, view=tags) and "Libros" (home, any other view) don't light up together.
 const onHome = (pathname, view) => pathname === '/' && view !== 'tags';
 
 // Sidebar (desktop), same grouping idea as stuffbox: primary links, then library tools, then admin.
 export const SIDEBAR_MAIN = [
-    { to: '/', label: 'Estantería', icon: BooksIcon, match: onHome },
+    { to: '/', label: 'Libros', icon: BooksIcon, match: onHome },
     { to: '/scan', label: 'Escanear', icon: BarcodeIcon, match: pathname => pathname.startsWith('/scan') },
     { to: '/deck', label: 'Calificar', icon: CardsIcon, match: pathname => pathname.startsWith('/deck') },
     { to: '/wishlist', label: 'Deseos', icon: HeartIcon, match: pathname => pathname.startsWith('/wishlist') },
@@ -27,7 +27,7 @@ export const SIDEBAR_ADMIN = [
 
 // Mobile bottom nav has room for 5.
 export const BOTTOM_NAV_ITEMS = [
-    { to: '/', label: 'Estantería', icon: BooksIcon, exact: true },
+    { to: '/', label: 'Libros', icon: BooksIcon, exact: true },
     { to: '/scan', label: 'Escanear', icon: BarcodeIcon },
     { to: '/deck', label: 'Calificar', icon: CardsIcon },
     { to: '/wishlist', label: 'Deseos', icon: HeartIcon },

@@ -10,7 +10,7 @@ import { AuthorAvatar } from '@/components/authors/author-avatar';
 import { BookGrid } from '@/components/library/book-grid';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { BookGridSkeleton } from '@/components/library/loading-states';
-import { HOME_CRUMB, homeTab } from '@/components/layout/breadcrumbs';
+import { homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { EntityNotes } from '@/components/library/entity-notes';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/ui/empty';
@@ -26,7 +26,7 @@ const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoad
     usePageTitle(title);
     return (
         <div data-block='CollectionPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-6'>
-            <PageHeader trail={[HOME_CRUMB, homeTab(section.label, section.view), { label: title }]} title={title} subtitle={subtitle} leading={leading} actions={
+            <PageHeader trail={[homeTab(section.label, section.view), { label: title }]} title={title} subtitle={subtitle} leading={leading} actions={
                     <>
                         <DisplayModeToggle value={mode} onChange={setMode} />
                         {actions}
