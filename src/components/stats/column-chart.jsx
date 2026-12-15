@@ -19,7 +19,7 @@ export const ColumnChart = ({ rows, empty, tick = () => true, title = label => l
     const peak = rows.findIndex(row => row[1] === max);
 
     return (
-        <div ref={$scroll} data-block='ColumnChart' className='-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]'>
+        <div ref={$scroll} data-block='ColumnChart' className='-mx-1 overflow-x-auto px-1 pb-1 scrollbar-thin'>
             <div className='flex h-40 min-w-full items-end gap-1 border-b border-border/70' style={{ minWidth: `${rows.length * 1.75}rem` }}>
                 {rows.map(([label, value], index) => (
                     <Tooltip key={label}>

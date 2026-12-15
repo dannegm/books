@@ -28,7 +28,7 @@ export const StatsPage = () => {
                 <StatsHero stats={stats} />
                 <TimelineCard stats={stats} />
                 {/* Masonry: CSS columns flow cards top-to-bottom per column, so cards that render nothing leave no empty cells. */}
-                <div data-block='StatsFlow' className='columns-1 gap-4 lg:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid'>
+                <div data-block='StatsFlow' className='columns-1 gap-4 lg:columns-2 *:mb-4 *:break-inside-avoid'>
                     <ReadingCard stats={stats} />
                     <RankingCard stats={stats} />
                     <CompositionCard stats={stats} />

@@ -63,7 +63,7 @@ export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, style, chil
 
     if (standard) {
         return (
-            <div data-block='BookCover' style={style} className={cn('relative aspect-book w-full overflow-hidden rounded-(--cover-radius,var(--radius-lg)) bg-muted shadow-[var(--cover-shadow,0_1px_3px_rgb(0_0_0/0.1))]', className)}>
+            <div data-block='BookCover' style={style} className={cn('relative aspect-book w-full overflow-hidden rounded-(--cover-radius,var(--radius-lg)) bg-muted shadow-(--cover-shadow,0_1px_3px_rgb(0_0_0/0.1))', className)}>
                 {body}
             </div>
         );
@@ -74,7 +74,7 @@ export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, style, chil
         <div data-block='BookCover' style={style} className={cn('flex aspect-book w-full items-end justify-center', className)}>
             <div
                 style={{ '--cover-aspect': aspect }}
-                className={cn('relative aspect-(--cover-aspect) overflow-hidden rounded-(--cover-radius,var(--radius-lg)) bg-muted shadow-[var(--cover-shadow,0_1px_3px_rgb(0_0_0/0.1))]', {
+                className={cn('relative aspect-(--cover-aspect) overflow-hidden rounded-(--cover-radius,var(--radius-lg)) bg-muted shadow-(--cover-shadow,0_1px_3px_rgb(0_0_0/0.1))', {
                     'w-full': aspect >= DEFAULT_ASPECT,
                     'h-full': aspect < DEFAULT_ASPECT,
                 })}

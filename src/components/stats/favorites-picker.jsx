@@ -27,10 +27,10 @@ export const FavoritesPicker = ({ stats }) => {
                 <span className='text-xs text-muted-foreground'>
                     {favorites.length}/{MAX_FAVORITE_STATS}
                 </span>
-                <CaretDownIcon className='ml-auto text-muted-foreground transition-transform group-data-[panel-open]/trigger:rotate-180' />
+                <CaretDownIcon className='ml-auto text-muted-foreground transition-transform group-data-panel-open/trigger:rotate-180' />
             </CollapsibleTrigger>
             {favorites.length > 0 && (
-                <div className='flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]'>
+                <div className='flex gap-2 overflow-x-auto px-4 pb-3 scrollbar-none'>
                     {favorites.map(key => resolveStat(key, stats)).filter(Boolean).map(tile => (
                         <span key={tile.key} className='flex shrink-0 items-baseline gap-1.5 rounded-full border border-border px-3 py-1 text-xs'>
                             <span className='font-merriweather text-brand'>{tile.value}</span>

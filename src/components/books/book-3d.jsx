@@ -13,7 +13,7 @@ export const Book3D = ({ book, coverBook, size, children }) => {
     const color = book.spine_color ?? fallbackSpineColor(book.title);
 
     return (
-        <div data-block='Book3D' style={{ '--cover-radius': '0.125rem' }} className='relative z-10 [container-type:inline-size]'>
+        <div data-block='Book3D' style={{ '--cover-radius': '0.125rem' }} className='relative z-10 @container'>
             <button
                 type='button'
                 aria-pressed={flipped}
@@ -24,7 +24,7 @@ export const Book3D = ({ book, coverBook, size, children }) => {
             >
                 <div
                     style={{ transformStyle: 'preserve-3d' }}
-                    className={cn('relative transition-transform duration-700 ease-out group-hover/book:[transform:rotateY(58deg)] group-focus-visible/book:[transform:rotateY(58deg)]', { '[transform:rotateY(58deg)]': flipped })}
+                    className={cn('relative transition-transform duration-700 ease-out group-hover/book:transform-[rotateY(58deg)] group-focus-visible/book:transform-[rotateY(58deg)]', { 'transform-[rotateY(58deg)]': flipped })}
                 >
                     <div style={{ transform: 'translateZ(calc(var(--d) / 2))' }} className='relative'>
                         <BookCover book={coverBook} size={size}>

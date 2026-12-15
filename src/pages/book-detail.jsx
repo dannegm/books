@@ -386,7 +386,7 @@ export const BookDetailPage = () => {
                 </Section>
 
                 <aside data-block='BookAside' className='flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1'>
-                    <Section title='Ejemplar' icon={StackIcon} className='gap-0 divide-y divide-border/60 [&>*]:py-3 [&>:nth-child(2)]:pt-3 [&>:last-child]:pb-0'>
+                    <Section title='Ejemplar' icon={StackIcon} className='gap-0 divide-y divide-border/60 *:py-3 [&>:nth-child(2)]:pt-3 *:last:pb-0'>
                         <div className='flex flex-col gap-2'>
                             <h3 className='text-xs font-medium text-muted-foreground'>Ubicación</h3>
                             <LocationPicker value={book.shelf_id} onChange={handleMove} />
