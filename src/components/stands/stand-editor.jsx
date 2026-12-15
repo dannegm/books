@@ -24,7 +24,7 @@ import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
-import { DIM_OTHERS, DropFeedbackProvider, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, DropFeedbackProvider, ghostRoomStyle, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -178,7 +178,9 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
         <SortableContext items={books.map(book => book.id)} strategy={wrap ? rectSortingStrategy : horizontalListSortingStrategy}>
             <div
                 ref={setNodeRef}
+                style={ghostRoomStyle(feedback)}
                 className={cn('flex min-h-24 items-end gap-1.5 px-1 pt-2', {
+                    'min-h-40': !wrap && books.length === 0,
                     'flex-wrap overflow-y-auto': wrap,
                     'touch-pan-x overflow-x-auto overflow-y-hidden pb-0': !wrap,
                     [TARGET_CLASS]: isOver, [DIM_OTHERS]: true, 'transition-[background-color,box-shadow] duration-200': true,

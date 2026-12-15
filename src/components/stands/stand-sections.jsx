@@ -9,7 +9,7 @@ import { Button } from '@/ui/button';
 import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
-import { DIM_OTHERS, preventNativeDrag, useIsPlaced, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, ghostRoomStyle, preventNativeDrag, useIsPlaced, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/helpers/utils';
 
@@ -36,13 +36,13 @@ const SortableCell = ({ id, className, style, shift, children }) => {
 
 const DroppableScroller = ({ containerId, bookIds, className, label, children }) => {
     const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
-    const { isTarget } = useDropFeedback(containerId);
-    const isOver = isOverContainer || isTarget;
+    const feedback = useDropFeedback(containerId);
+    const isOver = isOverContainer || feedback.isTarget;
     return (
         <SortableContext items={bookIds} strategy={horizontalListSortingStrategy}>
             <div className={cn('relative', DIM_OTHERS, { 'opacity-100!': isOver })}>
                 {isOver && <DropLabel>{label || 'esta repisa'}</DropLabel>}
-                <div ref={setNodeRef} aria-label={label} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver })}>
+                <div ref={setNodeRef} aria-label={label} style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver })}>
                     {children}
                 </div>
             </div>
@@ -54,7 +54,7 @@ const DroppableScroller = ({ containerId, bookIds, className, label, children })
 // With `containerId` (shelf id, or '__tray' for "Sin ubicar") the books can be dragged inside a DndContext.
 export const ShelfRow = ({ title, books, mode, className, containerId }) => {
     const skin = useStandSkin();
-    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', { 'min-h-28 px-3 pt-5': skin });
+    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', { 'min-h-28 px-3 pt-5': skin, 'min-h-44': containerId && books.length === 0 });
     const Cell = containerId ? SortableCell : StaticCell;
     const feedback = useDropFeedback(containerId);
     const cells = (

@@ -40,6 +40,10 @@ export const DropGap = ({ lift = false }) => {
     );
 };
 
+// Room the row needs so the ghost (book width x 1.5 tall) never touches the top edge: the ghost height plus air.
+// Standard books fit inside the rows' normal minimum, so rows only grow for unusually tall (big) books.
+export const ghostRoomStyle = feedback => (feedback.cross ? { minHeight: `calc(${feedback.widthCss} * 1.5 + 2.5rem)` } : undefined);
+
 // Names the repisa that will receive the book (only on the target).
 export const DropLabel = ({ children }) => (
     <span className='pointer-events-none absolute top-1.5 left-1/2 z-20 max-w-[85%] -translate-x-1/2 truncate rounded-full bg-brand px-3 py-1 text-xs font-semibold text-brand-foreground shadow-lg'>↓ Soltar en {children}</span>
