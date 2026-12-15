@@ -62,7 +62,15 @@ export const DropLabel = ({ children }) => (
 
 // While a book is dragged, every repisa fades except the target: put `group/dnd` + data-dragging on the root.
 export const DIM_OTHERS = 'transition-opacity duration-200 group-data-[dragging=true]/dnd:opacity-50';
-export const TARGET_CLASS = 'rounded-lg bg-brand/20 opacity-100! shadow-[inset_0_0_0_3px_var(--color-brand)]';
+// No outline: the target "lights up" (warm wash from above + a soft inner glow). No rounding of its own, so it
+// takes the shape of whatever it is applied to.
+const GLOW = 'bg-linear-to-b from-amber-200/25 via-amber-100/8 to-amber-200/12 shadow-[inset_0_0_2.5rem_0.25rem_rgb(255_210_130/0.3)]';
+export const TARGET_CLASS = `${GLOW} opacity-100!`;
+
+// Light overlay covering a repisa (name bar and books) but not the plank it rests on. Put it inside a `relative` repisa wrapper.
+export const ShelfGlow = ({ active }) => (
+    <span aria-hidden data-block='ShelfGlow' className={cn('pointer-events-none absolute inset-x-0 top-0 bottom-(--plank-h,0.25rem) z-20 opacity-0 transition-opacity duration-200', GLOW, { 'opacity-100': active })} />
+);
 
 // What the pointer is actually over wins. Books beat the repisa that holds them (precise index), and a repisa
 // beats nothing: with plain closestCorners an EMPTY repisa lost to a book of the neighbouring one, so it

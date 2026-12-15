@@ -14,6 +14,7 @@ import { AdminOverviewPage } from '@/pages/admin-overview';
 import { StatsPage } from '@/pages/stats';
 import { BookEditPage, BookNewPage } from '@/pages/book-edit';
 import { WishlistPage } from '@/pages/wishlist';
+import { SearchPage } from '@/pages/search';
 import { BookDetailPage } from '@/pages/book-detail';
 import { AuthorPage, SeriePage, TagPage } from '@/pages/collection';
 import { PublisherPage, TranslatorPage } from '@/pages/catalog';
@@ -47,6 +48,7 @@ const scanRoute = child('/scan', lazyRouteComponent(() => import('@/pages/scan')
     validateSearch: search => ({ status: search.status === 'wishlist' ? 'wishlist' : undefined }),
 });
 const wishlistRoute = child('/wishlist', WishlistPage);
+const searchRoute = child('/search', SearchPage);
 const deckRoute = child('/deck', lazyRouteComponent(() => import('@/pages/deck'), 'DeckPage'));
 const settingsRoute = child('/settings', SettingsPage);
 const settingsDeviceRoute = child('/settings/device', SettingsDevicePage);
@@ -79,7 +81,7 @@ const translatorRoute = child('/translator/$id', TranslatorPage);
 const routeTree = rootRoute.addChildren([
     loginRoute,
     inviteRoute,
-    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, settingsDeviceRoute, profileRoute, workspacesRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, standDesignRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, workspaceNewRoute, workspaceDetailRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
+    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, searchRoute, deckRoute, settingsRoute, settingsDeviceRoute, profileRoute, workspacesRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, standDesignRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, workspaceNewRoute, workspaceDetailRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
 ]);
 
 export const router = createRouter({ routeTree });

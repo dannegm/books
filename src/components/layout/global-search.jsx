@@ -1,12 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { BuildingsIcon, MagnifyingGlassIcon, TagIcon, TranslateIcon, UserIcon, BooksIcon } from '@phosphor-icons/react';
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { ArrowRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog';
 import { Highlight } from '@/ui/highlight';
+import { Kbd, KbdGroup } from '@/ui/kbd';
 import { BookCover } from '@/components/books/book-cover';
-import { useLibraryData } from '@/providers/library-provider';
-import { buildBookSearch } from '@/helpers/library';
-import { keyCase, normalizeText } from '@/helpers/strings';
+import { ENTITY_KINDS, useLibrarySearch } from '@/hooks/use-library-search';
 import { cn } from '@/helpers/utils';
 
 const SearchContext = createContext({ open: () => {} });
@@ -15,16 +14,21 @@ export const useGlobalSearch = () => useContext(SearchContext);
 const STATUS_HINT = { wishlist: 'Deseos', lent: 'Prestado', sold: 'Vendido', lost: 'Perdido' };
 const MAX_BOOKS = 8;
 const MAX_ENTITIES = 3;
+const IS_MAC = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? navigator.userAgent);
+const MOD = IS_MAC ? '⌘' : 'Ctrl';
 
 // Search that works from any page: books (same weighted fuzzy index as the home, ISBN included)
 // plus authors, series, tags, publishers and translators. Opens with Ctrl/Cmd+K or "/".
+// The first row ("Ver todos los resultados" → /search?q=) is selected by default, so ↵ goes to the full results;
+// the quick results below are only reached with the arrows. ⌘/Ctrl+↵ (or ⌘/Ctrl+click) opens the selection in a new tab.
 export const GlobalSearchProvider = ({ children }) => {
     const navigate = useNavigate();
-    const { books, tagsById, authors, seriesList, tags, publishers, translators } = useLibraryData();
+    const router = useRouter();
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
     const $list = useRef(null);
+    const found = useLibrarySearch(query, { maxBooks: MAX_BOOKS, maxEntities: MAX_ENTITIES });
 
     useEffect(() => {
         const handleKey = event => {
@@ -38,31 +42,22 @@ export const GlobalSearchProvider = ({ children }) => {
         return () => window.removeEventListener('keydown', handleKey);
     }, []);
 
-    const runBooks = useMemo(() => buildBookSearch(books, tagsById), [books, tagsById]);
-
+    // Every row has a real href (so ⌘-click / middle-click / "open in new tab" work) and a `to` for in-app navigation.
     const results = useMemo(() => {
-        const text = query.trim();
-        if (!text) return [];
-        const list = [];
-        (runBooks(text) ?? []).slice(0, MAX_BOOKS).forEach(book => list.push({ kind: 'book', key: `b-${book.id}`, book, go: () => navigate({ to: '/book/$id', params: { id: book.id } }) }));
-        const entities = [
-            ['author', 'Autores', authors, item => ({ to: '/author/$key', params: { key: keyCase(item.name) } })],
-            ['series', 'Series', seriesList, item => ({ to: '/serie/$key', params: { key: keyCase(item.name) } })],
-            ['tag', 'Etiquetas', tags, item => ({ to: '/tag/$id', params: { id: item.id } })],
-            ['publisher', 'Editoriales', publishers, item => ({ to: '/publisher/$id', params: { id: item.id } })],
-            ['translator', 'Traductores', translators, item => ({ to: '/translator/$id', params: { id: item.id } })],
-        ];
-        const needle = normalizeText(text);
-        entities.forEach(([kind, , items, target]) => {
-            // Entities use a plain contains-match (short names, so fuzzy would only add noise).
-            items
-                .filter(item => normalizeText(item.name).includes(needle))
-                .slice(0, MAX_ENTITIES)
-                .forEach(item => list.push({ kind, key: `${kind}-${item.id}`, item, go: () => navigate(target(item)) }));
+        if (!found.text) return [];
+        const withHref = row => ({ ...row, href: router.buildLocation({ to: row.to, params: row.params, search: row.search }).href });
+        const total = found.totalBooks + Object.values(found.entities).reduce((sum, entry) => sum + entry.total, 0);
+        // Always first, and the default selection: the full results page. The quick results below are only picked with the arrows.
+        const list = [withHref({ kind: 'all', key: 'all', total, to: '/search', search: { q: found.text } })];
+        found.books.forEach(book => list.push(withHref({ kind: 'book', key: `b-${book.id}`, book, to: '/book/$id', params: { id: book.id } })));
+        Object.entries(found.entities).forEach(([kind, { items }]) => {
+            items.forEach(item => list.push(withHref({ kind, key: `${kind}-${item.id}`, item, ...ENTITY_KINDS[kind].target(item) })));
         });
         return list;
-    }, [query, runBooks, authors, seriesList, tags, publishers, translators, navigate]);
+    }, [found, router]);
 
+    // Hover only selects on a real pointer move: the browser also fires synthetic mousemoves when rows appear under a
+    // resting cursor, which used to steal the selection (landing on the last row) before you touched anything.
     useEffect(() => setActive(0), [query]);
     useEffect(() => {
         $list.current?.querySelector('[data-active=true]')?.scrollIntoView({ block: 'nearest' });
@@ -73,9 +68,11 @@ export const GlobalSearchProvider = ({ children }) => {
         setQuery('');
     };
     const choose = result => {
+        if (!result) return;
         close();
-        result?.go();
+        navigate({ to: result.to, params: result.params, search: result.search });
     };
+    const openInNewTab = result => result && window.open(result.href, '_blank', 'noopener');
 
     const handleKeyDown = event => {
         if (event.key === 'ArrowDown') {
@@ -86,8 +83,20 @@ export const GlobalSearchProvider = ({ children }) => {
             setActive(index => Math.max(index - 1, 0));
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            choose(results[active]);
+            if (!found.text) return;
+            if (event.shiftKey) return choose(results[0]);
+            // The results-page row is index 0 and selected by default, so a bare Enter always goes to the full results.
+            const target = results[active] ?? results[0];
+            if (event.metaKey || event.ctrlKey) openInNewTab(target);
+            else choose(target);
         }
+    };
+
+    // Plain click navigates in-app; modified clicks (⌘/Ctrl/Shift, middle button) are left to the browser (new tab / window).
+    const handleClick = (event, result) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        choose(result);
     };
 
     return (
@@ -108,23 +117,46 @@ export const GlobalSearchProvider = ({ children }) => {
                             enterKeyHint='search'
                             className='h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground'
                         />
-                        <kbd className='hidden rounded border px-1.5 py-0.5 text-[0.65rem] text-muted-foreground sm:block'>Esc</kbd>
+                        <Kbd className='max-sm:hidden'>esc</Kbd>
                     </div>
                     <div ref={$list} className='flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5'>
-                        {!query.trim() && <p className='px-3 py-8 text-center text-sm text-muted-foreground'>Escribe para buscar en toda tu biblioteca.</p>}
-                        {query.trim() && results.length === 0 && <p className='px-3 py-8 text-center text-sm text-muted-foreground'>Sin resultados para “{query.trim()}”.</p>}
+                        {!found.text && <p className='px-3 py-8 text-center text-sm text-muted-foreground'>Escribe para buscar en toda tu biblioteca.</p>}
                         {results.map((result, index) => (
-                            <button
+                            <a
                                 key={result.key}
-                                type='button'
+                                href={result.href}
                                 data-active={index === active}
-                                onMouseMove={() => setActive(index)}
-                                onClick={() => choose(result)}
-                                className={cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm', { 'bg-brand/10 text-foreground': index === active })}
+                                onMouseMove={event => (event.movementX || event.movementY) && active !== index && setActive(index)}
+                                onClick={event => handleClick(event, result)}
+                                className={cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm outline-none', {
+                                    'bg-brand/15 text-foreground ring-1 ring-brand/30': index === active,
+                                    'mb-1 border-b border-border/60 pb-3': result.kind === 'all' && results.length > 1,
+                                })}
                             >
                                 <ResultRow result={result} query={query} />
-                            </button>
+                                {index === active && <Kbd className='ml-auto shrink-0 max-sm:hidden'>↵</Kbd>}
+                            </a>
                         ))}
+                    </div>
+                    <div className='flex items-center gap-4 border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground max-sm:hidden'>
+                        <KbdGroup>
+                            <Kbd>↑</Kbd>
+                            <Kbd>↓</Kbd> navegar
+                        </KbdGroup>
+                        <KbdGroup>
+                            <Kbd>↵</Kbd> abrir selección
+                        </KbdGroup>
+                        <KbdGroup>
+                            <Kbd>{MOD}</Kbd>
+                            <Kbd>↵</Kbd> nueva pestaña
+                        </KbdGroup>
+                        <KbdGroup>
+                            <Kbd>⇧</Kbd>
+                            <Kbd>↵</Kbd> todos los resultados
+                        </KbdGroup>
+                        <KbdGroup className='ml-auto'>
+                            <Kbd>esc</Kbd> cerrar
+                        </KbdGroup>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -132,15 +164,20 @@ export const GlobalSearchProvider = ({ children }) => {
     );
 };
 
-const ENTITY = {
-    author: { label: 'Autor', icon: UserIcon },
-    series: { label: 'Serie', icon: BooksIcon },
-    tag: { label: 'Etiqueta', icon: TagIcon },
-    publisher: { label: 'Editorial', icon: BuildingsIcon },
-    translator: { label: 'Traductor', icon: TranslateIcon },
-};
-
-const ResultRow = ({ result, query }) => {
+export const ResultRow = ({ result, query }) => {
+    if (result.kind === 'all') {
+        return (
+            <>
+                <span className='flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&>svg]:size-4'>
+                    <ArrowRightIcon />
+                </span>
+                <p className='min-w-0 flex-1 truncate'>
+                    Ver todos los resultados para “{query.trim()}”
+                    {result.total > 0 && <span className='text-muted-foreground'> · {result.total}</span>}
+                </p>
+            </>
+        );
+    }
     if (result.kind === 'book') {
         const { book } = result;
         return (
@@ -158,7 +195,7 @@ const ResultRow = ({ result, query }) => {
             </>
         );
     }
-    const meta = ENTITY[result.kind];
+    const meta = ENTITY_KINDS[result.kind];
     return (
         <>
             <span className='flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand [&>svg]:size-4'>

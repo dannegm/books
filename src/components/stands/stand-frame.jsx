@@ -1,4 +1,6 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useMemo, useRef } from 'react';
+import { EyeIcon, EyeSlashIcon, MagnifyingGlassIcon, RowsIcon, XIcon } from '@phosphor-icons/react';
+import { Input } from '@/ui/input';
 import { buildSkinVars, resolveStyle } from '@/helpers/stand-style';
 import { cn } from '@/helpers/utils';
 
@@ -19,13 +21,60 @@ export const Plank = () => {
     );
 };
 
+// Round icon button living inside the search field.
+const FieldButton = ({ className, ...props }) => (
+    <button
+        type='button'
+        className={cn('flex size-6 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 disabled:pointer-events-none disabled:opacity-40 [&>svg]:size-4', className)}
+        {...props}
+    />
+);
+
+// Search field that sits on the wall above the furniture (glass, so it reads on any wall color).
+// Right side, left to right: eye (all books / only matches), repisas (all / only those with matches), clear (always there, disabled when empty).
+export const StandSearch = ({ value, onChange, name, showAll, onToggleShowAll, showShelves, onToggleShelves }) => {
+    const $input = useRef(null);
+    return (
+    <div data-block='StandSearch' className='relative'>
+        <MagnifyingGlassIcon className='pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-white/80' />
+        <Input
+            type='search'
+            value={value}
+            onChange={event => onChange(event.target.value)}
+            placeholder={`Buscar en ${name}…`}
+            aria-label={`Buscar libros en ${name}`}
+            ref={$input}
+            // Focus selects the whole text (next frame, so the click's own caret placement doesn't undo it).
+            onFocus={() => requestAnimationFrame(() => $input.current?.select())}
+            className='h-10 rounded-xl border-white/20 bg-black/25 pr-28 pl-9 text-white shadow-sm shadow-black/20 backdrop-blur-sm placeholder:text-white/70 focus-visible:border-white/50 focus-visible:ring-white/25 dark:bg-black/30 [&::-webkit-search-cancel-button]:hidden'
+        />
+        <div className='absolute top-1/2 right-2 z-10 flex -translate-y-1/2 items-center gap-0.5'>
+            <FieldButton aria-label={showAll ? 'Mostrar solo coincidencias' : 'Mostrar todos los libros'} aria-pressed={showAll} onClick={onToggleShowAll}>
+                {showAll ? <EyeIcon /> : <EyeSlashIcon />}
+            </FieldButton>
+            <FieldButton
+                aria-label={showShelves ? 'Ocultar repisas sin resultados' : 'Mostrar todas las repisas'}
+                aria-pressed={showShelves}
+                onClick={onToggleShelves}
+                className={cn({ 'bg-white/20': showShelves })}
+            >
+                <RowsIcon weight={showShelves ? 'fill' : 'regular'} />
+            </FieldButton>
+            <FieldButton aria-label='Limpiar búsqueda' disabled={!value} onClick={() => onChange('')}>
+                <XIcon />
+            </FieldButton>
+        </div>
+    </div>
+    );
+};
+
 const PANEL_SIDE = 'skin-side z-10 w-(--frame-w) shrink-0 shadow-[inset_1px_0_0_rgb(255_255_255/0.22),inset_-1px_0_0_rgb(0_0_0/0.3)]';
 const TUBE_SIDE = 'skin-side z-10 w-(--frame-w) shrink-0 rounded-[1px] shadow-[inset_0.15rem_0_0.15rem_-0.1rem_rgb(255_255_255/0.4),inset_-0.15rem_0_0.15rem_-0.1rem_rgb(0_0_0/0.45)]';
 
 // Furniture + wall (+ optional floor) around the shelves of one stand. Skeuomorphic but minimal:
 // everything is CSS (gradients + SVG grain) driven by variables, so it scales with the viewport.
 // style = raw stands.style; compact = tiny thumbnails in the design dialog.
-export const StandFrame = ({ style, compact = false, children, className }) => {
+export const StandFrame = ({ style, compact = false, header, children, className }) => {
     const resolved = useMemo(() => resolveStyle(style), [style]);
     const vars = useMemo(() => buildSkinVars(resolved, { compact }), [resolved, compact]);
     const { frame, back, extras, floor } = resolved;
@@ -36,7 +85,7 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
 
     return (
         <SkinContext.Provider value={resolved}>
-            <div data-block='StandFrame' style={vars} className={cn('skin-wall relative flex flex-col overflow-hidden rounded-2xl', className)}>
+            <div data-block='StandFrame' style={vars} className={cn('skin-wall relative flex flex-col overflow-clip rounded-2xl', className)}>
                 {extras.sunlight && (
                     <div
                         aria-hidden
@@ -48,6 +97,8 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
                     {hasFloor && floor.baseboard && (
                         <div aria-hidden className='absolute inset-x-0 bottom-0 h-[0.7rem] bg-(--baseboard-color) shadow-[0_-1px_0_rgb(0_0_0/0.12),inset_0_1px_0_rgb(255_255_255/0.5)]' />
                     )}
+
+                    {header && <div className='sticky top-[calc(var(--sticky-below,var(--app-header-h))+0.5rem)] z-20 mx-auto mb-3 max-w-4xl sm:mb-5'>{header}</div>}
 
                     <div className={cn('relative z-10 mx-auto flex max-w-4xl flex-col', { 'mb-[calc(var(--floor-h)*-0.45)]': hasFloor })}>
                         {extras.crown && (

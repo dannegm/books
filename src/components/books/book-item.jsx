@@ -3,6 +3,7 @@ import { BookmarkSimpleIcon, BookOpenTextIcon, CheckCircleIcon } from '@phosphor
 import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
 import { Highlight } from '@/ui/highlight';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { useLibraryData } from '@/providers/library-provider';
 import { TraitBadges } from '@/components/books/trait-chips';
 import { cn } from '@/helpers/utils';
@@ -19,6 +20,22 @@ export const QuantityBadge = ({ quantity, className }) =>
         <span className={cn('rounded-full bg-foreground/80 px-1.5 py-0.5 text-[0.65rem] leading-none font-bold text-background', className)}>
             ×{quantity}
         </span>
+    ) : null;
+
+// Volume number for books that belong to a series; hovering it names the series.
+export const VolumeBadge = ({ book, className }) =>
+    book.series_index && (book.series_name || book.series_id) ? (
+        <Tooltip>
+            <TooltipTrigger
+                render={<span className={cn('rounded-md bg-brand px-1.5 py-0.5 text-[0.65rem] leading-none font-bold text-brand-foreground shadow-sm ring-1 shadow-black/30 ring-black/20', className)} />}
+            >
+                {book.series_index}
+                <span className='sr-only'>, volumen de {book.series_name ?? 'la serie'}</span>
+            </TooltipTrigger>
+            <TooltipContent side='bottom'>
+                {book.series_name ?? 'Serie'} · vol. {book.series_index}
+            </TooltipContent>
+        </Tooltip>
     ) : null;
 
 const ReadingBadge = ({ status }) => {
@@ -80,7 +97,8 @@ export const BookItem = ({ book, mode = 'cover', query, className }) => {
         <Link to='/book/$id' params={{ id: book.id }} aria-label={book.title} className={cn('group block', className)}>
             <BookCover book={book} className='transition-[translate,scale] duration-200 group-hover:-translate-y-1 group-hover:scale-[1.03] group-active:scale-[0.97]'>
                 <QuantityBadge quantity={book.quantity} className='absolute top-1 right-1' />
-                <TraitBadges book={book} className='absolute top-1 left-1' />
+                <VolumeBadge book={book} className='absolute top-2 left-2' />
+                <TraitBadges book={book} className='absolute right-1 bottom-1' />
                 {status && (
                     <span className='absolute bottom-1 left-1'>
                         <ReadingBadge status={status} />

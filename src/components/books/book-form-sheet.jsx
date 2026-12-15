@@ -526,7 +526,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         <FieldRow label='Autores' as='div'>
                             <NameListInput value={form.authors} onChange={value => set('authors', value)} icon={UserIcon} entries={authorEntries} placeholder='Autor, Autor…' />
                         </FieldRow>
-                        <div className='grid grid-cols-[minmax(0,1fr)_7rem] gap-3'>
+                        <div className='grid grid-cols-[minmax(0,1fr)_9rem] gap-3'>
                             <FieldRow label='Serie'>
                                 <Input list='series-options' value={form.series_name} onChange={event => set('series_name', event.target.value)} />
                                 <datalist id='series-options'>
@@ -535,8 +535,8 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                     ))}
                                 </datalist>
                             </FieldRow>
-                            <FieldRow label='Número'>
-                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={999} step={1} scrubSensitivity={0.5} value={form.series_index === '' ? '' : Number(form.series_index)} onChange={value => set('series_index', value)} />
+                            <FieldRow label='Volumen'>
+                                <StepperInput className='h-9 w-full' min={0} max={999} placeholder='—' value={form.series_index === '' || form.series_index == null ? null : Number(form.series_index)} onChange={value => set('series_index', value)} />
                             </FieldRow>
                         </div>
                     </FormCard>

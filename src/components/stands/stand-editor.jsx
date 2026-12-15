@@ -19,19 +19,21 @@ import { toast } from 'sonner';
 import { CaretDownIcon, CheckIcon, DotsSixVerticalIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
+import { ScrollArea } from '@/ui/scroll-area';
 import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
-import { QuantityBadge } from '@/components/books/book-item';
-import { BookSilhouettes, TraySection, shelfLabel } from '@/components/stands/stand-sections';
-import { Plank, StandFrame } from '@/components/stands/stand-frame';
-import { DIM_OTHERS, DropFeedbackProvider, ghostRoomStyle, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { QuantityBadge, VolumeBadge } from '@/components/books/book-item';
+import { BookSilhouettes, ScrollArrows, TraySection, shelfLabel } from '@/components/stands/stand-sections';
+import { Plank, StandFrame, StandSearch } from '@/components/stands/stand-frame';
+import { DIM_OTHERS, DropFeedbackProvider, ghostRoomStyle, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, ShelfGlow, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useEdgeAutoScroll } from '@/hooks/use-edge-autoscroll';
 import { TRAY, containerOf, useBookMoves } from '@/hooks/use-book-moves';
-import { sortByShelfOrder } from '@/helpers/library';
+import { buildBookSearch, sortByShelfOrder } from '@/helpers/library';
 import { normalizeText } from '@/helpers/strings';
+import { attachScrollFade } from '@/helpers/scroll-fade';
 import { cn } from '@/helpers/utils';
 
 const SORT_TRANSITION = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
@@ -49,13 +51,14 @@ const LiftedBook = ({ book, mode }) => (
     </div>
 );
 
-const EditBook = ({ book, mode, selected, dragging }) => (
-    <div className={cn('relative shrink-0 rounded-xs [--cover-radius:0.125rem] transition-[box-shadow,opacity,transform] duration-200', { 'w-20': mode !== 'spine', 'scale-95': selected, 'opacity-40': dragging })}>
+const EditBook = ({ book, mode, selected, dragging, dimmed }) => (
+    <div className={cn('relative shrink-0 rounded-xs [--cover-radius:0.125rem] transition-[box-shadow,opacity,transform] duration-200', { 'w-20': mode !== 'spine', 'scale-95': selected, 'opacity-40': dragging, 'opacity-25 grayscale': dimmed && !dragging })}>
         {mode === 'spine' ? (
             <BookSpine book={book} />
         ) : (
             <BookCover book={book}>
                 <QuantityBadge quantity={book.quantity} className='absolute top-1 right-1' />
+                <VolumeBadge book={book} className='absolute top-2 left-2' />
             </BookCover>
         )}
         {selected && (
@@ -70,7 +73,7 @@ const EditBook = ({ book, mode, selected, dragging }) => (
     </div>
 );
 
-const SortableBook = ({ book, mode, selected, onToggle, shift }) => {
+const SortableBook = ({ book, mode, selected, onToggle, shift, dimmed }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id, data: { type: 'book' }, transition: SORT_TRANSITION });
     const placed = useIsPlaced(book.id);
     return (
@@ -82,13 +85,14 @@ const SortableBook = ({ book, mode, selected, onToggle, shift }) => {
             {...attributes}
             {...listeners}
         >
-            <EditBook book={book} mode={mode} selected={selected} dragging={isDragging} />
+            <EditBook book={book} mode={mode} selected={selected} dragging={isDragging} dimmed={dimmed} />
         </div>
     );
 };
 
 // A repisa that can be reordered by its handle (drag, or keyboard via the handle's focus).
 const ShelfBlock = ({ shelf, children, header, collapsed, onToggleCollapse }) => {
+    const { isTarget } = useDropFeedback(shelf.id);
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
         id: `shelf:${shelf.id}`,
         data: { type: 'shelf' },
@@ -100,7 +104,8 @@ const ShelfBlock = ({ shelf, children, header, collapsed, onToggleCollapse }) =>
             style={{ transform: CSS.Translate.toString(transform), transition }}
             className={cn('relative flex flex-col', { 'z-30 scale-[1.01] opacity-90 drop-shadow-2xl': isDragging })}
         >
-            <div className='px-3 pt-2 pb-1'>
+            <ShelfGlow active={isTarget} />
+            <div className='relative z-30 px-3 pt-2 pb-1'>
                 <div className='flex items-center gap-0.5 rounded-xl bg-background/85 p-1 shadow-sm ring-1 ring-black/10 backdrop-blur-sm'>
                     <button
                         ref={setActivatorNodeRef}
@@ -128,6 +133,22 @@ const ShelfBlock = ({ shelf, children, header, collapsed, onToggleCollapse }) =>
         </div>
     );
 };
+
+// Replaces the search field (same slot, same height) while books are selected.
+const SelectionBar = ({ count, onCancel }) => (
+    <div data-block='SelectionBar' className='flex h-10 items-center justify-between gap-2 rounded-xl bg-brand pr-1.5 pl-3 text-sm text-brand-foreground shadow-sm shadow-black/20 ring-1 ring-white/20'>
+        <span className='flex min-w-0 items-center gap-2'>
+            <CheckIcon weight='bold' className='size-4 shrink-0' />
+            <span className='truncate'>
+                <strong className='font-semibold'>{count}</strong> {count === 1 ? 'seleccionado' : 'seleccionados'}
+                <span className='max-sm:hidden'> · toca un “+” para moverlos ahí</span>
+            </span>
+        </span>
+        <Button size='xs' variant='secondary' onClick={onCancel}>
+            <XIcon /> Cancelar
+        </Button>
+    </div>
+);
 
 const GapButton = ({ onClick }) => (
     <button type='button' onClick={onClick} className='flex h-16 w-5 shrink-0 items-center justify-center self-center rounded-md border border-dashed border-brand/60 bg-brand/10 text-brand [&>svg]:size-3' aria-label='Mover aquí'>
@@ -157,34 +178,51 @@ const CollapsedShelf = ({ id, count, onExpand }) => {
 };
 
 // One droppable repisa (or the tray): sortable books + optional "mover aquí" gaps for the tap fallback.
-const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, selecting, external = false }) => {
+const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, selecting, external = false, matchedIds = null, filtered = false }) => {
     // `external`: a parent box (TraySection) is the drop target, so this one only lays out the books.
-    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${id}`, data: { type: 'container' }, disabled: external });
+    const { setNodeRef, isOver } = useDroppable({ id: `drop:${id}`, data: { type: 'container' }, disabled: external });
     const feedback = useDropFeedback(id);
-    const isOver = !external && (isOverContainer || feedback.isTarget);
+    const content = (
+        <>
+            {selecting && <GapButton onClick={() => onMoveHere(id, 0)} />}
+            {books.map((book, index) => (
+                <div key={book.id} className='flex items-end gap-1.5'>
+                    {feedback.cross && feedback.index === index && <DropGap />}
+                    <SortableBook book={book} mode={mode} selected={selection.has(book.id)} onToggle={onToggle} shift={gapShiftStyle(feedback, index)} dimmed={Boolean(matchedIds) && !matchedIds.has(book.id)} />
+                    {selecting && <GapButton onClick={() => onMoveHere(id, index + 1)} />}
+                </div>
+            ))}
+            {feedback.cross && feedback.index >= books.length && <DropGap inFlow={books.length === 0} />}
+            {books.length === 0 && !selecting && !feedback.cross && (id === TRAY ? <BookSilhouettes mode={mode} /> : <p className='mx-auto self-center rounded-full bg-black/25 px-3 py-1.5 text-sm font-medium text-white/90 shadow-sm ring-1 shadow-black/20 ring-white/15 backdrop-blur-sm'>{filtered ? 'Sin coincidencias' : 'Arrastra libros aquí'}</p>)}
+        </>
+    );
+    const feedbackClass = { [DIM_OTHERS]: true, 'opacity-100!': isOver || feedback.isTarget, 'transition-[background-color,box-shadow] duration-200': true };
     return (
         <SortableContext items={books.map(book => book.id)} strategy={wrap ? rectSortingStrategy : horizontalListSortingStrategy}>
-            <div
-                ref={setNodeRef}
-                style={ghostRoomStyle(feedback)}
-                className={cn('flex min-h-32 items-end gap-1.5 px-1 pt-2', {
-                    'pt-8': !wrap && books.length === 0 && feedback.cross,
-                    'flex-wrap overflow-y-auto': wrap,
-                    'touch-pan-x overflow-x-auto overflow-y-hidden pb-0': !wrap,
-                    [TARGET_CLASS]: isOver, [DIM_OTHERS]: true, 'opacity-100!': external && feedback.isTarget, 'transition-[background-color,box-shadow] duration-200': true,
-                })}
-            >
-                {selecting && <GapButton onClick={() => onMoveHere(id, 0)} />}
-                {books.map((book, index) => (
-                    <div key={book.id} className='flex items-end gap-1.5'>
-                        {feedback.cross && feedback.index === index && <DropGap />}
-                        <SortableBook book={book} mode={mode} selected={selection.has(book.id)} onToggle={onToggle} shift={gapShiftStyle(feedback, index)} />
-                        {selecting && <GapButton onClick={() => onMoveHere(id, index + 1)} />}
-                    </div>
-                ))}
-                {feedback.cross && feedback.index >= books.length && <DropGap inFlow={books.length === 0} />}
-                {books.length === 0 && !selecting && !feedback.cross && (id === TRAY ? <BookSilhouettes mode={mode} /> : <p className='self-center rounded-full bg-background/90 px-3 py-1.5 text-sm text-foreground/75 italic ring-1 ring-black/10'>Arrastra libros aquí</p>)}
-            </div>
+            {wrap ? (
+                <div ref={setNodeRef} style={ghostRoomStyle(feedback)} className={cn('flex min-h-32 flex-wrap items-end gap-1.5 overflow-y-auto px-1 pt-2', feedbackClass)}>
+                    {content}
+                </div>
+            ) : (
+                // Horizontal repisa: shadcn ScrollArea (overlay thumb) + edge fade + jump arrows; the ScrollArea is the droppable.
+                <div data-scroll-host className='group/row relative'>
+                    <ScrollArea ref={setNodeRef} horizontal thumbClassName='bg-black/40' viewportClassName='scroll-fade' style={ghostRoomStyle(feedback)} className={cn('touch-pan-x', feedbackClass)}>
+                        <div
+                            ref={node => {
+                                const viewport = node?.closest('[data-slot="scroll-area-viewport"]');
+                                if (!viewport) return;
+                                viewport.dataset.scroller = '';
+                                viewport.dataset.scrollItems = '';
+                                return attachScrollFade(viewport);
+                            }}
+                            className={cn('flex min-h-32 w-max min-w-full items-end gap-1.5 px-3 pt-2', { 'pt-8': books.length === 0 && feedback.cross })}
+                        >
+                            {content}
+                        </div>
+                    </ScrollArea>
+                    <ScrollArrows />
+                </div>
+            )}
         </SortableContext>
     );
 };
@@ -193,12 +231,15 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
 // Touch uses a ~250 ms long-press so scrolling still works; mobile fallback: tap to select
 // (multi) then tap a "mover aquí" gap. Optimistic via TanStack Query with rollback.
 export const StandEditor = ({ stand, mode, toolbarEnd }) => {
-    const { workspaceId, books, shelves } = useLibraryData();
+    const { workspaceId, books, shelves, tagsById } = useLibraryData();
     const queryClient = useQueryClient();
     const confirm = useConfirm();
     const [activeId, setActiveId] = useState(null);
     const [selection, setSelection] = useState(new Set());
     const [trayQuery, setTrayQuery] = useState('');
+    const [query, setQuery] = useState('');
+    const [showAll, setShowAll] = useState(true);
+    const [showShelves, setShowShelves] = useState(true);
     const [collapsed, setCollapsed] = useState(new Set());
     const toggleCollapsed = id =>
         setCollapsed(current => {
@@ -316,6 +357,17 @@ export const StandEditor = ({ stand, mode, toolbarEnd }) => {
         queryClient.invalidateQueries({ queryKey: refreshKey });
     };
 
+    // Fuzzy search over this stand's books: matches stay lit, the rest are dimmed (never hidden, so drag indexes stay correct).
+    const standBooks = useMemo(() => standShelves.flatMap(shelf => byContainer.get(shelf.id) ?? []), [standShelves, byContainer]);
+    const runSearch = useMemo(() => buildBookSearch(standBooks, tagsById), [standBooks, tagsById]);
+    const matchedIds = useMemo(() => {
+        const found = runSearch(query);
+        return found ? new Set(found.map(book => book.id)) : null;
+    }, [runSearch, query]);
+
+    // With repisas off, shelves without a match are not rendered (dragging between the visible ones still works).
+    const visibleShelves = showShelves || !matchedIds ? standShelves : standShelves.filter(shelf => (byContainer.get(shelf.id) ?? []).some(book => matchedIds.has(book.id)));
+
     const trayBooks = (byContainer.get(TRAY) ?? []).filter(book => {
         const q = normalizeText(trayQuery.trim());
         return !q || normalizeText(`${book.title} ${(book.authors ?? []).join(' ')}`).includes(q);
@@ -338,16 +390,6 @@ export const StandEditor = ({ stand, mode, toolbarEnd }) => {
                 )}
                 {toolbarEnd && <div className='ml-auto'>{toolbarEnd}</div>}
             </div>
-            {selecting && (
-                <div className='sticky top-[calc(var(--app-header-h)+3.5rem)] z-20 flex items-center justify-between gap-2 rounded-xl bg-brand px-3 py-2 text-sm text-brand-foreground'>
-                    <span>
-                        {selection.size} {selection.size === 1 ? 'seleccionado' : 'seleccionados'} · toca un “+” para moverlos ahí
-                    </span>
-                    <Button size='xs' variant='secondary' onClick={() => setSelection(new Set())}>
-                        <XIcon /> Cancelar
-                    </Button>
-                </div>
-            )}
             <DndContext autoScroll={false} sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => {
                     dragClickGuard.start();
                     setActiveId(String(active.id));
@@ -358,9 +400,9 @@ export const StandEditor = ({ stand, mode, toolbarEnd }) => {
                 }}>
                 <DropFeedbackProvider value={feedback}>
                 <PlacedProvider value={placedId}>
-                <StandFrame style={stand.style}>
-                    <SortableContext items={standShelves.map(shelf => `shelf:${shelf.id}`)} strategy={verticalListSortingStrategy}>
-                        {standShelves.map((shelf, index) => (
+                <StandFrame style={stand.style} header={selecting ? <SelectionBar count={selection.size} onCancel={() => setSelection(new Set())} /> : <StandSearch value={query} onChange={setQuery} name={stand.name} showAll={showAll} onToggleShowAll={() => setShowAll(value => !value)} showShelves={showShelves} onToggleShelves={() => setShowShelves(value => !value)} />}>
+                    <SortableContext items={visibleShelves.map(shelf => `shelf:${shelf.id}`)} strategy={verticalListSortingStrategy}>
+                        {visibleShelves.map(shelf => (
                             <ShelfBlock
                                 key={shelf.id}
                                 shelf={shelf}
@@ -370,7 +412,7 @@ export const StandEditor = ({ stand, mode, toolbarEnd }) => {
                                     <>
                                         <Input
                                             defaultValue={shelf.name ?? ''}
-                                            placeholder={shelfLabel(shelf, index)}
+                                            placeholder={shelfLabel(shelf, standShelves.indexOf(shelf))}
                                             onBlur={event => {
                                                 const value = event.target.value.trim() || null;
                                                 if (value !== (shelf.name ?? null)) updateShelf.mutate({ id: shelf.id, patch: { name: value } }, { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shelves', workspaceId] }) });
@@ -386,7 +428,7 @@ export const StandEditor = ({ stand, mode, toolbarEnd }) => {
                                 {collapsed.has(shelf.id) ? (
                                     <CollapsedShelf id={shelf.id} count={byContainer.get(shelf.id)?.length ?? 0} onExpand={() => toggleCollapsed(shelf.id)} />
                                 ) : (
-                                    <Container id={shelf.id} books={byContainer.get(shelf.id) ?? []} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
+                                    <Container id={shelf.id} books={(byContainer.get(shelf.id) ?? []).filter(book => showAll || !matchedIds || matchedIds.has(book.id))} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} matchedIds={showAll ? matchedIds : null} filtered={Boolean(matchedIds) && !showAll} />
                                 )}
                                 <Plank />
                             </ShelfBlock>

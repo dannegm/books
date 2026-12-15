@@ -47,9 +47,9 @@ const materialSkin = (material, orient, tone) => {
         const g = material.grain ?? 1;
         return toSkin(ok(l, c, hue), [
             { image: `linear-gradient(${toward}, ${ok(l + 0.08, c, hue, 0.5)}, transparent 40%, ${ok(l - 0.08, c, hue, 0.4)})` },
-            { ...noise({ fx: horizontal ? 0.008 : 0.35, fy: horizontal ? 0.35 : 0.008, alpha: 0.22 * g, octaves: 2, size: 480 }) },
-            { image: `repeating-linear-gradient(${angle}deg, ${ok(l - 0.04, c, hue, 0.07 * g)} 0 1px, transparent 1px 0.3rem)` },
-            { image: `repeating-linear-gradient(${angle}deg, transparent 0 0.5rem, ${ok(l + 0.03, c, hue, 0.06 * g)} 0.5rem calc(0.5rem + 1px), transparent calc(0.5rem + 1px) 0.83rem)` },
+            { ...noise({ fx: horizontal ? 0.008 : 0.22, fy: horizontal ? 0.22 : 0.008, alpha: 0.15 * g, octaves: 1, size: 480 }) },
+            { image: `repeating-linear-gradient(${angle}deg, ${ok(l - 0.04, c, hue, 0.03 * g)} 0, transparent 2px 0.3rem)` },
+            { image: `repeating-linear-gradient(${angle}deg, transparent 0 0.5rem, ${ok(l + 0.03, c, hue, 0.03 * g)} 0.5rem, transparent calc(0.5rem + 2px) 0.83rem)` },
             ...(material.distress
                 ? [noise({ fx: horizontal ? 0.02 : 0.07, fy: horizontal ? 0.07 : 0.02, alpha: 0.9 * material.distress, octaves: 4, size: 320, seed: 9 })]
                 : []),
@@ -372,13 +372,18 @@ export const FLOORS = {
     'tile-checker': floorOption('Azulejo ajedrez', { kind: 'tile', pattern: 'checker', color: '#f1efea', color2: '#2b2a29', grout: 'rgb(0 0 0 / 0.2)' }),
 };
 
-const sameMaterial = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// Key-order independent: Postgres jsonb reorders object keys, so a saved floor never stringifies like the preset it came from.
+const canonical = value => (value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value);
+const sameMaterial = (a, b) => JSON.stringify(canonical(a ?? null)) === JSON.stringify(canonical(b ?? null));
 
 export const floorId = floor => {
     if (!floor?.material) return 'none';
     const found = Object.entries(FLOORS).find(([, item]) => sameMaterial(item.value.material, floor.material));
     if (found) return found[0];
     if (floor.material.kind === 'concrete-floor') return 'concrete';
+    // Tiles / microcement with a custom value: the closest preset of the same kind (same color first).
+    const sameKind = Object.entries(FLOORS).filter(([, item]) => item.value.material?.kind === floor.material.kind);
+    if (sameKind.length) return (sameKind.find(([, item]) => item.value.material.color === floor.material.color) ?? sameKind[0])[0];
     return (floor.material.lightness ?? 0.7) > 0.55 ? 'light' : 'dark';
 };
 

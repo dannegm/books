@@ -14,7 +14,7 @@ const Chip = ({ icon: Icon, children }) => (
     </span>
 );
 
-// Grid of the user's libraries with live counts; each card opens its detail page.
+// List of the user's libraries (one full-width row each) with live counts; each card opens its detail page.
 export const WorkspacesOverview = ({ workspaces, activeId, userId }) => {
     const { data: stats, isPending } = useQuery(workspaceStatsQuery(workspaces.map(item => item.id)));
 
@@ -38,7 +38,7 @@ export const WorkspacesOverview = ({ workspaces, activeId, userId }) => {
     }
 
     return (
-        <div data-block='WorkspacesOverview' className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+        <div data-block='WorkspacesOverview' className='flex flex-col gap-3'>
             {workspaces.map(workspace => {
                 const counts = stats?.[workspace.id];
                 const isActive = workspace.id === activeId;

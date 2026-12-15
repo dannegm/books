@@ -108,6 +108,7 @@ export const StepperInput = ({
                     ref={$input}
                     type='number'
                     inputMode='decimal'
+                    step='any'
                     value={draft}
                     onChange={event => setDraft(event.target.value)}
                     onBlur={commitEditing}

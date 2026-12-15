@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -6,11 +6,12 @@ import { CSS } from '@dnd-kit/utilities';
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { BookItem } from '@/components/books/book-item';
 import { Button } from '@/ui/button';
-import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
+import { Plank, StandFrame, StandSearch, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
-import { sortByShelfOrder } from '@/helpers/library';
+import { buildBookSearch, sortByShelfOrder } from '@/helpers/library';
+import { useLibraryData } from '@/providers/library-provider';
 import { attachScrollFade, scrollByBook } from '@/helpers/scroll-fade';
-import { DIM_OTHERS, ghostRoomStyle, preventNativeDrag, useIsPlaced, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, ShelfGlow, ghostRoomStyle, preventNativeDrag, useIsPlaced, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/helpers/utils';
 
@@ -36,7 +37,7 @@ const SortableCell = ({ id, className, style, shift, children }) => {
 };
 
 // Jump-one-book arrows; visible (desktop) only on the side that still has books to scroll to.
-const ScrollArrows = () => (
+export const ScrollArrows = () => (
     <>
         {[-1, 1].map(direction => (
             <button
@@ -89,7 +90,7 @@ const DroppableScroller = ({ containerId, bookIds, className, label, external = 
                     }}
                     data-scroller
                     aria-label={label}
-                    style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver && !external })}>
+                    style={ghostRoomStyle(feedback)} className={cn(className, 'transition-[background-color,box-shadow] duration-200', {})}>
                     {children}
                 </div>
                 <ScrollArrows />
@@ -116,7 +117,7 @@ export const BookSilhouettes = ({ mode, count = 6 }) => (
     </div>
 );
 
-export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false, placeholders = false, externalDrop = false }) => {
+export const ShelfRow = ({ title, books, mode, className, containerId, showCount = false, placeholders = false, externalDrop = false, matchedIds = null, filtered = false }) => {
     const skin = useStandSkin();
     const feedback = useDropFeedback(containerId);
     const emptyTarget = books.length === 0 && feedback.cross;
@@ -127,14 +128,14 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
     const Cell = containerId ? SortableCell : StaticCell;
     const cells = (
         <>
-            {books.length === 0 && !feedback.cross && (placeholders ? <BookSilhouettes mode={mode} /> : <p className='self-center rounded-full bg-background/90 px-3 py-1.5 text-xs text-foreground/75 italic ring-1 ring-black/10'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>)}
+            {books.length === 0 && !feedback.cross && (placeholders ? <BookSilhouettes mode={mode} /> : <p className='mx-auto self-center rounded-full bg-black/25 px-3 py-1.5 text-sm font-medium text-white/90 shadow-sm ring-1 shadow-black/20 ring-white/15 backdrop-blur-sm'>{filtered ? 'Sin coincidencias' : containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>)}
             {books.map((book, position) => (
                 <Fragment key={book.id}>
                 {feedback.cross && feedback.index === position && <DropGap lift={!skin} />}
                 <Cell
                     {...(containerId ? { id: book.id, shift: gapShiftStyle(feedback, position) } : {})}
                     style={{ '--book-w': `${5 * getBookScale(book)}rem` }}
-                    className={cn('shrink-0 [--cover-radius:0.125rem]', { 'w-(--book-w)': mode !== 'spine', 'pb-2': mode !== 'spine' && !skin, '[--cover-shadow:0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}
+                    className={cn('shrink-0 [--cover-radius:0.125rem]', { 'w-(--book-w)': mode !== 'spine', 'opacity-25 grayscale': Boolean(matchedIds) && !matchedIds.has(book.id), 'pb-2': mode !== 'spine' && !skin, '[--cover-shadow:0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}
                 >
                     <BookItem book={book} mode={mode === 'spine' ? 'spine' : 'cover'} />
                 </Cell>
@@ -144,7 +145,8 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
         </>
     );
     return (
-        <div data-block='ShelfRow' className={cn('flex flex-col', { 'gap-1.5': !skin }, className)}>
+        <div data-block='ShelfRow' className={cn('relative flex flex-col', { 'gap-1.5': !skin }, className)}>
+            {containerId && <ShelfGlow active={feedback.isTarget} />}
             {title && !skin && <p className='px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>{title}{showCount && ` · ${books.length}`}</p>}
             {containerId ? (
                 <DroppableScroller external={externalDrop} containerId={containerId} bookIds={books.map(book => book.id)} label={title} className={scrollerClass}>
@@ -170,6 +172,22 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
     const isCollapsed = collapsible && collapsedIds.includes(stand.id);
     const toggleCollapsed = () => setCollapsedIds(isCollapsed ? collapsedIds.filter(id => id !== stand.id) : [...collapsedIds, stand.id]);
     const total = shelves.reduce((sum, shelf) => sum + (booksByShelf.get(shelf.id)?.length ?? 0), 0);
+
+    // Per-stand fuzzy filter: only searches the books resting on this stand's shelves.
+    const { tagsById } = useLibraryData();
+    const [query, setQuery] = useState('');
+    const [showAll, setShowAll] = useState(true);
+    const [showShelves, setShowShelves] = useState(true);
+    const standBooks = useMemo(() => shelves.flatMap(shelf => booksByShelf.get(shelf.id) ?? []), [shelves, booksByShelf]);
+    const runSearch = useMemo(() => buildBookSearch(standBooks, tagsById), [standBooks, tagsById]);
+    const matchedIds = useMemo(() => {
+        const found = runSearch(query);
+        return found ? new Set(found.map(book => book.id)) : null;
+    }, [runSearch, query]);
+    const visibleBooks = shelfId => {
+        const list = booksByShelf.get(shelfId) ?? [];
+        return matchedIds && !showAll ? list.filter(book => matchedIds.has(book.id)) : list;
+    };
     return (
         <section data-block='StandSection' className='flex flex-col gap-2'>
             {showHeader && (
@@ -192,11 +210,18 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
             </header>
             )}
             {(!isCollapsed || !showHeader) && (
-            <StandFrame style={stand.style}>
-                {shelves.map((shelf, index) => (
-                    <ShelfRow key={shelf.id} title={shelfLabel(shelf, index)} books={sortByShelfOrder(booksByShelf.get(shelf.id) ?? [])} mode={mode} containerId={draggable ? shelf.id : undefined} />
-                ))}
+            <>
+            <StandFrame style={stand.style} header={
+                <>
+                    <StandSearch value={query} onChange={setQuery} name={stand.name} showAll={showAll} onToggleShowAll={() => setShowAll(value => !value)} showShelves={showShelves} onToggleShelves={() => setShowShelves(value => !value)} />
+                    {matchedIds && matchedIds.size === 0 && <p className='mt-2 w-fit rounded-full bg-black/25 px-3 py-1 text-sm text-white/90 backdrop-blur-sm'>Sin coincidencias para “{query.trim()}”</p>}
+                </>
+            }>
+                {shelves.map((shelf, index) => (!showShelves && matchedIds && !(booksByShelf.get(shelf.id) ?? []).some(book => matchedIds.has(book.id)) ? null : (
+                    <ShelfRow key={shelf.id} title={shelfLabel(shelf, index)} books={sortByShelfOrder(visibleBooks(shelf.id))} mode={mode} containerId={draggable ? shelf.id : undefined} matchedIds={showAll ? matchedIds : null} filtered={Boolean(matchedIds) && !showAll} />
+                )))}
             </StandFrame>
+            </>
             )}
         </section>
     );

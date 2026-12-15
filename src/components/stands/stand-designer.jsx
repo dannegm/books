@@ -93,7 +93,7 @@ const ColorInput = ({ value, onChange, label }) => (
 
 const SliderRow = ({ label, value, min, max, step, onChange }) => (
     <Row label={label}>
-        <Slider className='w-36 sm:w-48' value={value} min={min} max={max} step={step} onValueChange={next => onChange(Array.isArray(next) ? next[0] : next)} />
+        <Slider className='data-[orientation=horizontal]:w-36 sm:data-[orientation=horizontal]:w-48' value={value} min={min} max={max} step={step} onValueChange={next => onChange(Array.isArray(next) ? next[0] : next)} />
     </Row>
 );
 

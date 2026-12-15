@@ -28,6 +28,8 @@ function ScrollArea({
     children,
     nav = false,
     horizontal = false,
+    thumbClassName,
+    viewportClassName,
     onScrollBottom,
     bottomThreshold = 400,
     onScroll,
@@ -112,12 +114,12 @@ function ScrollArea({
                 ref={$viewport}
                 onScroll={nav || onScrollBottom || onScroll ? handleScroll : undefined}
                 data-slot='scroll-area-viewport'
-                className='min-h-0 w-full flex-1 rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1'
+                className={cn('min-h-0 w-full flex-1 rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1', viewportClassName)}
             >
                 {children}
             </ScrollAreaPrimitive.Viewport>
-            <ScrollBar />
-            {horizontal && <ScrollBar orientation='horizontal' />}
+            <ScrollBar thumbClassName={thumbClassName} />
+            {horizontal && <ScrollBar orientation='horizontal' thumbClassName={thumbClassName} />}
             <ScrollAreaPrimitive.Corner />
             {nav && canScrollDown && (
                 <button
@@ -137,7 +139,7 @@ function ScrollArea({
 // the scroll area or a scroll is actually happening (Base UI's own
 // `data-hovering`/`data-scrolling`, set on this element) — so it never sits
 // on screen as a permanent bar when the content isn't being scrolled.
-function ScrollBar({ className, orientation = 'vertical', ...props }) {
+function ScrollBar({ className, thumbClassName, orientation = 'vertical', ...props }) {
     return (
         <ScrollAreaPrimitive.Scrollbar
             data-slot='scroll-area-scrollbar'
@@ -151,7 +153,7 @@ function ScrollBar({ className, orientation = 'vertical', ...props }) {
         >
             <ScrollAreaPrimitive.Thumb
                 data-slot='scroll-area-thumb'
-                className='relative flex-1 rounded-full bg-border'
+                className={cn('relative flex-1 rounded-full bg-border', thumbClassName)}
             />
         </ScrollAreaPrimitive.Scrollbar>
     );
