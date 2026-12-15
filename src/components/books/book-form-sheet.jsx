@@ -39,6 +39,7 @@ import { useAuth } from '@/providers/auth-provider';
 import { computeSpineColor } from '@/helpers/spine';
 import { endOrder } from '@/helpers/library';
 import { parseIsbn } from '@/helpers/isbn';
+import { IsbnInput } from '@/components/books/isbn-input';
 import { SpineDesigner } from '@/components/books/spine-designer';
 import { ContentsEditor } from '@/components/books/contents-editor';
 import { OpenLibraryCoverSearchDialog } from '@/components/covers/openlibrary-cover-search-dialog';
@@ -557,7 +558,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             </div>
                             <FormRow label='ISBN'>
                                 <div className='flex gap-2'>
-                                    <Input inputMode='numeric' value={form.isbn13} onChange={event => set('isbn13', event.target.value)} placeholder='978…' />
+                                    <IsbnInput value={form.isbn13} onChange={value => set('isbn13', value)} placeholder='978 …' />
                                     <Button type='button' variant='outline' size='icon' aria-label='Escanear código de barras' onClick={() => setIsbnScanOpen(true)}>
                                         <BarcodeIcon />
                                     </Button>

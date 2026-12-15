@@ -7,6 +7,7 @@ import { normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
 import { BookDetailSkeleton } from '@/components/library/loading-states';
 import { homeTab } from '@/components/layout/breadcrumbs';
+import { IsbnText } from '@/components/books/isbn-input';
 import { TraitList } from '@/components/books/trait-chips';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
@@ -233,7 +234,7 @@ export const BookDetailPage = () => {
                                         className='flex items-center gap-1.5 rounded-lg bg-muted/40 px-2 py-1 text-xs transition-colors hover:bg-muted/70 [&>svg]:size-3'
                                     >
                                         <span className='text-muted-foreground'>{label}</span>
-                                        <span className='font-mono tabular-nums'>{value}</span>
+                                        <IsbnText value={value} className='font-mono tabular-nums' />
                                         <CopyIcon />
                                     </button>
                                 ))}

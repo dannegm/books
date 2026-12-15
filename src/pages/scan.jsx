@@ -18,6 +18,7 @@ import { useLibraryData } from '@/providers/library-provider';
 import { useSettings } from '@/hooks/use-settings';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { parseIsbn } from '@/helpers/isbn';
+import { IsbnInput } from '@/components/books/isbn-input';
 
 export const ScanPage = () => {
     const search = useSearch({ strict: false });
@@ -108,7 +109,7 @@ export const ScanPage = () => {
                 }}
                 className='flex gap-2'
             >
-                <Input inputMode='numeric' placeholder='O escribe el ISBN' value={manual} onChange={event => setManual(event.target.value)} />
+                <IsbnInput placeholder='O escribe el ISBN' value={manual} onChange={setManual} />
                 <Button type='submit' size='icon' aria-label='Buscar ISBN' disabled={!manual.trim()}>
                     <ArrowRightIcon />
                 </Button>
