@@ -54,6 +54,7 @@ create table if not exists books.profiles (
   avatar_seed     text not null,
   color           text not null default '#b4531a',
   is_super_admin  boolean not null default false,       -- app-wide admin, DB-only editable
+  favorite_stats  text[] not null default '{}',         -- stat keys pinned to the home page (max 4, app-enforced)
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );

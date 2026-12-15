@@ -29,6 +29,13 @@ export const myProfileQuery = (userId, opts) => ({
     ...opts,
 });
 
+export const updateFavoriteStatsMutation = () => ({
+    mutationFn: async ({ userId, keys }) => {
+        const { error } = await supabase().from('profiles').update({ favorite_stats: keys }).eq('uuid', userId);
+        if (error) throw error;
+    },
+});
+
 export const createWorkspaceMutation = () => ({
     mutationFn: async ({ name, userId }) => {
         const client = supabase();

@@ -54,7 +54,7 @@ export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, children })
                     className='absolute inset-0 size-full object-cover'
                 />
             )}
-            {source === 'upload' && book.cover_r2_key && <CroppedPhoto src={getUploadedCoverUrl(book.cover_r2_key, size)} photo={book.cover_crop} />}
+            {source === 'upload' && book.cover_r2_key && <CroppedPhoto src={getUploadedCoverUrl(book.cover_r2_key, size)} photo={book.cover_crop} fit='cover' />}
             {(source === 'none' || (!book.cover_ref && !book.cover_r2_key)) && <Placeholder book={book} />}
             {book.cover_treatment === 'ai' && source === 'upload' && <AiBadge reviewed={book.cover_ai_reviewed} />}
             {children}

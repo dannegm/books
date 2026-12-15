@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Link } from '@tanstack/react-router';
-import { CopyIcon, GearSixIcon, LinkSimpleIcon, UsersIcon, PlusIcon, SignOutIcon, TrashIcon, BroomIcon } from '@phosphor-icons/react';
+import { ChartBarIcon, CopyIcon, GearSixIcon, LinkSimpleIcon, UsersIcon, PlusIcon, SignOutIcon, TrashIcon, BroomIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Spinner } from '@/ui/spinner';
@@ -144,6 +144,9 @@ export const SettingsPage = () => {
                     </Button>
                     <Button variant='outline' size='sm' onClick={() => setCreating(true)}>
                         <PlusIcon /> Nueva biblioteca
+                    </Button>
+                    <Button variant='outline' size='sm' render={<Link to='/stats' />} nativeButton={false}>
+                        <ChartBarIcon /> Estadísticas
                     </Button>
                     <Button variant='outline' size='sm' render={<Link to='/collaborators' />} nativeButton={false}>
                         <UsersIcon /> Colaboradores

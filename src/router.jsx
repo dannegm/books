@@ -5,6 +5,7 @@ import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
 import { InvitePage } from '@/pages/invite';
 import { SettingsPage } from '@/pages/settings';
+import { StatsPage } from '@/pages/stats';
 import { WishlistPage } from '@/pages/wishlist';
 import { BookDetailPage } from '@/pages/book-detail';
 import { AuthorPage, SeriePage, TagPage } from '@/pages/collection';
@@ -39,6 +40,7 @@ const scanRoute = child('/scan', lazyRouteComponent(() => import('@/pages/scan')
 const wishlistRoute = child('/wishlist', WishlistPage);
 const deckRoute = child('/deck', lazyRouteComponent(() => import('@/pages/deck'), 'DeckPage'));
 const settingsRoute = child('/settings', SettingsPage);
+const statsRoute = child('/stats', StatsPage);
 const bookRoute = child('/book/$id', BookDetailPage);
 const standRoute = child('/stand/$id', lazyRouteComponent(() => import('@/pages/stand'), 'StandPage'), {
     validateSearch: search => ({ edit: search.edit ? 1 : undefined }),
@@ -56,7 +58,7 @@ const translatorRoute = child('/translator/$id', TranslatorPage);
 const routeTree = rootRoute.addChildren([
     loginRoute,
     inviteRoute,
-    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, bookRoute, standRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminUsersRoute, adminWorkspacesRoute]),
+    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, statsRoute, bookRoute, standRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminUsersRoute, adminWorkspacesRoute]),
 ]);
 
 export const router = createRouter({ routeTree });

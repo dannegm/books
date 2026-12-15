@@ -6,6 +6,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { BookFormSheet } from '@/components/books/book-form-sheet';
 import { LibraryView } from '@/components/library/library-view';
+import { StatsPanel } from '@/components/library/stats-panel';
 import { CatalogView } from '@/components/library/catalog-view';
 import { StandsView } from '@/components/stands/stands-view';
 import { AddBookMenu, DisplayModeToggle, SearchBox, TagFilterBar, ViewTabs } from '@/components/library/library-header';
@@ -88,6 +89,7 @@ export const HomePage = () => {
 
     return (
         <div data-block='HomePage' className='mx-auto flex max-w-5xl flex-col px-4'>
+            {!query && <StatsPanel />}
             <header className='sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-background/95 px-4 pt-3 pb-2 backdrop-blur'>
                 <div className='flex items-center gap-2'>
                     <SearchBox value={query} onChange={value => setQuery(value || null)} />

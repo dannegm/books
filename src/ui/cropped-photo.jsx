@@ -1,4 +1,5 @@
 import { getPhotoCropStyle, getPhotoFlipStyle } from '@/helpers/photo-crop';
+import { cn } from '@/helpers/utils';
 
 // Renders a photo panned/zoomed per crop_x/crop_y/zoom, clipped to whatever
 // shape the parent gives it — the parent must be `relative overflow-hidden`
@@ -20,7 +21,10 @@ import { getPhotoCropStyle, getPhotoFlipStyle } from '@/helpers/photo-crop';
 // Panning/zooming the (always-square) stage then reveals real,
 // previously-invisible edges of a rectangular photo, instead of being stuck
 // wherever object-fit:cover happened to crop it.
-export const CroppedPhoto = ({ src, photo }) => (
+//
+// fit='cover' (covers): the image is exactly the stage's size with object-fit: cover, so it is
+// always contained in its box instead of rendering at its natural pixel size.
+export const CroppedPhoto = ({ src, photo, fit = 'natural' }) => (
     // Flip is its own outer layer, wrapping the pan/zoom/rotate stage rather
     // than being folded into its transform — see getPhotoCropStyle's comment
     // for why the ordering has to match PhotoCropDialog's editor preview
@@ -40,7 +44,10 @@ export const CroppedPhoto = ({ src, photo }) => (
                 draggable={false}
                 loading='lazy'
                 decoding='async'
-                className='absolute top-1/2 left-1/2 h-auto min-h-full w-auto min-w-full -translate-x-1/2 -translate-y-1/2'
+                className={cn({
+                    'absolute top-1/2 left-1/2 h-auto min-h-full w-auto min-w-full -translate-x-1/2 -translate-y-1/2': fit === 'natural',
+                    'absolute inset-0 size-full object-cover': fit === 'cover',
+                })}
             />
         </div>
     </div>
