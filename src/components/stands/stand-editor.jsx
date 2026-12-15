@@ -24,7 +24,7 @@ import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
-import { DIM_OTHERS, DropFeedbackProvider, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, DropFeedbackProvider, PlacedProvider, useIsPlaced, usePlacedState, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -68,11 +68,12 @@ const EditBook = ({ book, mode, selected, dragging }) => (
 
 const SortableBook = ({ book, mode, selected, onToggle, shift }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id, data: { type: 'book' }, transition: SORT_TRANSITION });
+    const placed = useIsPlaced(book.id);
     return (
         <div
             ref={setNodeRef}
             style={{ ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
-            className='shrink-0 cursor-grab touch-manipulation select-none active:cursor-grabbing'
+            className={cn('shrink-0 cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'animate-book-place': placed })}
             onClick={() => onToggle(book.id)}
             {...attributes}
             {...listeners}
@@ -244,6 +245,7 @@ export const StandEditor = ({ stand, mode }) => {
 
     const { moveTo, resolveDrop } = useBookMoves(byContainer);
     useEdgeAutoScroll(Boolean(activeId));
+    const { placedId, markPlaced } = usePlacedState();
     const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned, mode, fixedRem: 5 });
     const { stands } = useLibraryData();
     const otherStands = stands.filter(other => other.id !== stand.id);
@@ -302,6 +304,7 @@ export const StandEditor = ({ stand, mode }) => {
         const drop = resolveDrop(active, over, movedIds, owned);
         if (!drop) return;
         const { containerId, index } = drop;
+        markPlaced(String(active.id));
         moveTo(movedIds, containerId, index);
         setSelection(new Set());
     };
@@ -354,6 +357,7 @@ export const StandEditor = ({ stand, mode }) => {
                     clear();
                 }}>
                 <DropFeedbackProvider value={feedback}>
+                <PlacedProvider value={placedId}>
                 <StandFrame style={stand.style}>
                     <SortableContext items={standShelves.map(shelf => `shelf:${shelf.id}`)} strategy={verticalListSortingStrategy}>
                         {standShelves.map((shelf, index) => (
@@ -431,7 +435,8 @@ export const StandEditor = ({ stand, mode }) => {
                     <Container id={TRAY} wrap books={trayBooks} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
                 </section>
 
-                <DragOverlay dropAnimation={DROP_ANIMATION}>{activeBook ? <LiftedBook book={activeBook} mode={mode} /> : null}</DragOverlay>
+                <DragOverlay dropAnimation={placedId ? null : DROP_ANIMATION}>{activeBook ? <LiftedBook book={activeBook} mode={mode} /> : null}</DragOverlay>
+                </PlacedProvider>
                 </DropFeedbackProvider>
             </DndContext>
         </div>

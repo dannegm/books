@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { closestCenter, closestCorners, pointerWithin } from '@dnd-kit/core';
 import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
@@ -114,3 +114,22 @@ export const dragClickGuard = {
 
 // Stops the browser's native HTML5 drag of anchors/images, which fights with dnd-kit's pointer drag.
 export const preventNativeDrag = event => event.preventDefault();
+
+// A successful drop plays a "settle into place" animation on the book's NEW cell instead of dnd-kit's
+// return-to-origin one (which, since the data updates a tick later, made a good drop look like it failed).
+// The return animation stays for cancelled / invalid drops. `placedId` = the book that was just dropped.
+const PlacedContext = createContext(null);
+export const PlacedProvider = PlacedContext.Provider;
+export const useIsPlaced = id => useContext(PlacedContext) === id;
+
+export const usePlacedState = () => {
+    const [placedId, setPlacedId] = useState(null);
+    const $timer = useRef();
+    const markPlaced = id => {
+        setPlacedId(id);
+        clearTimeout($timer.current);
+        $timer.current = setTimeout(() => setPlacedId(null), 900);
+    };
+    useEffect(() => () => clearTimeout($timer.current), []);
+    return { placedId, markPlaced };
+};

@@ -77,3 +77,27 @@
     background-size: var(--floor-size);
     background-position: var(--floor-pos);
 }
+
+/* A book that was just dropped settles into its new spot: lands a little bigger, then presses into place. */
+@keyframes book-place {
+    0% {
+        opacity: 0;
+        scale: 1.2;
+    }
+    35% {
+        opacity: 1;
+        scale: 1.12;
+    }
+    70% {
+        scale: 0.96;
+    }
+    100% {
+        opacity: 1;
+        scale: 1;
+    }
+}
+
+@utility animate-book-place {
+    animation: book-place 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    filter: drop-shadow(0 0.5rem 0.6rem rgb(0 0 0 / 0.3));
+}

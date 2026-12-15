@@ -9,7 +9,7 @@ import { Button } from '@/ui/button';
 import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
-import { DIM_OTHERS, preventNativeDrag, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, preventNativeDrag, useIsPlaced, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/helpers/utils';
 
@@ -20,11 +20,12 @@ const StaticCell = ({ children, ...props }) => <div {...props}>{children}</div>;
 // Drag by press-and-hold (touch) or a short drag (mouse); a plain tap still opens the book.
 const SortableCell = ({ id, className, style, shift, children }) => {
     const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, data: { type: 'book' }, transition: SORT_TRANSITION });
+    const placed = useIsPlaced(id);
     return (
         <div
             ref={setNodeRef}
             style={{ ...style, ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
-            className={cn(className, 'cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'opacity-40': isDragging })}
+            className={cn(className, 'cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'opacity-40': isDragging, 'animate-book-place': placed })}
             onDragStart={preventNativeDrag}
             {...listeners}
         >

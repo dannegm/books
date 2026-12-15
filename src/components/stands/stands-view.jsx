@@ -7,7 +7,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { ShelfRow, StandSection } from '@/components/stands/stand-sections';
 import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { useLibraryData } from '@/providers/library-provider';
-import { DropFeedbackProvider, bookDropCollision, dragClickGuard, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { DropFeedbackProvider, PlacedProvider, bookDropCollision, dragClickGuard, useDropFeedbackState, usePlacedState } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { useEdgeAutoScroll } from '@/hooks/use-edge-autoscroll';
 import { TRAY, useBookMoves } from '@/hooks/use-book-moves';
@@ -44,6 +44,7 @@ export const StandsView = ({ books, mode }) => {
     }, [owned, shelves]);
     const { moveTo, resolveDrop } = useBookMoves(byContainer);
     useEdgeAutoScroll(Boolean(activeId));
+    const { placedId, markPlaced } = usePlacedState();
     const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned, mode });
 
     // Mouse: short drag. Touch: ~250 ms long-press so scrolling the shelf still works.
@@ -55,7 +56,9 @@ export const StandsView = ({ books, mode }) => {
         clear();
         if (!over) return;
         const drop = resolveDrop(active, over, [active.id], owned);
-        if (drop) moveTo([active.id], drop.containerId, drop.index);
+        if (!drop) return;
+        markPlaced(String(active.id));
+        moveTo([active.id], drop.containerId, drop.index);
     };
     const activeBook = activeId ? owned.find(book => book.id === activeId) : null;
 
@@ -69,6 +72,7 @@ export const StandsView = ({ books, mode }) => {
             clear();
         }}>
         <DropFeedbackProvider value={feedback}>
+        <PlacedProvider value={placedId}>
         <div data-block='StandsView' data-dragging={Boolean(activeId)} className='group/dnd flex flex-col gap-4'>
             {stands.length === 0 && (
                 <Empty className='border'>
@@ -108,13 +112,14 @@ export const StandsView = ({ books, mode }) => {
             )}
             <StandFormDialog open={createOpen} onOpenChange={setCreateOpen} />
         </div>
-        <DragOverlay>
+        <DragOverlay dropAnimation={placedId ? null : undefined}>
             {activeBook && (
                 <div className={mode === 'spine' ? '-rotate-3 [--cover-radius:0.125rem]' : 'w-20 -rotate-3 scale-110 [--cover-radius:0.125rem]'}>
                     <BookItem book={activeBook} mode={mode === 'spine' ? 'spine' : 'cover'} className='pointer-events-none shadow-2xl shadow-black/40' />
                 </div>
             )}
         </DragOverlay>
+        </PlacedProvider>
         </DropFeedbackProvider>
         </DndContext>
     );

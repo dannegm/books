@@ -71,7 +71,11 @@ export const AppShell = () => {
                                 <SearchTrigger />
                             </div>
                         </div>
-                        <Outlet />
+                        {/* SidebarInset is a flex column, where a `mx-auto max-w-*` child shrinks to its content: narrow while a
+                            page loads, wide once it fills. Forcing every page root to w-full (max-w still caps it) keeps one width. */}
+                        <div data-block='PageOutlet' className='flex min-w-0 flex-1 flex-col *:w-full'>
+                            <Outlet />
+                        </div>
                     </SidebarInset>
                     <BottomNav pathname={pathname} />
                 </SidebarProvider>
