@@ -19,6 +19,79 @@ const HINTS = new Map([
 const CONSTRAINTS = { video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } };
 const READER_OPTIONS = { delayBetweenScanAttempts: 100, delayBetweenScanSuccess: 500 };
 
+// ---- Live tracking overlay -------------------------------------------------------------------
+// A <canvas> over the video draws a box that follows the code. Positions come from the decoders in VIDEO pixels;
+// the draw loop maps them to the element with the same `object-cover` math the <video> uses (and mirrors them
+// when the picture is mirrored, so the label text itself is never flipped).
+const SEEN_MS = 350; // fully visible this long after the last sighting, then it fades out
+const FADE_MS = 250;
+const CONFIRM_MS = 1200; // the box flashes green this long after a code is accepted
+const TRACK_COLOR = '255 255 255';
+const OK_COLOR = '74 222 128';
+
+const boxPolygon = (x, y, width, height) => [
+    { x, y },
+    { x: x + width, y },
+    { x: x + width, y: y + height },
+    { x, y: y + height },
+];
+
+// Native BarcodeDetector: four real corners (or at least a bounding box).
+const polygonFromDetected = found => {
+    if (found.cornerPoints?.length >= 4) return found.cornerPoints.map(point => ({ x: point.x, y: point.y }));
+    const box = found.boundingBox;
+    return box ? boxPolygon(box.x, box.y, box.width, box.height) : null;
+};
+
+// ZXing: for 1D codes it only reports the ends of the scan line, so build a plausible box around them.
+const polygonFromZxing = result => {
+    const points = result.getResultPoints?.() ?? [];
+    if (points.length === 0) return null;
+    const xs = points.map(point => point.getX());
+    const ys = points.map(point => point.getY());
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    const width = Math.max(right - left, 40);
+    const height = Math.max(Math.max(...ys) - Math.min(...ys), width * 0.45);
+    const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return boxPolygon(left, centerY - height / 2, width, height);
+};
+
+const lerpPolygon = (from, to, t) => to.map((point, index) => ({ x: from[index].x + (point.x - from[index].x) * t, y: from[index].y + (point.y - from[index].y) * t }));
+
+const drawTracking = (ctx, points, { color, alpha, label }) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    points.forEach((point, index) => (index === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y)));
+    ctx.closePath();
+    ctx.fillStyle = `rgb(${color} / 0.18)`;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = `rgb(${color})`;
+    ctx.shadowColor = 'rgb(0 0 0 / 0.5)';
+    ctx.shadowBlur = 6;
+    ctx.stroke();
+    if (label) {
+        ctx.shadowBlur = 0;
+        ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const top = Math.min(...points.map(point => point.y));
+        const centerX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+        const width = ctx.measureText(label).width + 16;
+        const x = centerX - width / 2;
+        const y = Math.max(top - 28, 4);
+        ctx.fillStyle = `rgb(${color})`;
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, 22, 11);
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + 8, y + 11.5);
+    }
+    ctx.restore();
+};
+
 // Inline camera scanner (own <video> + ZXing continuous decode). Book ISBNs are EAN-13.
 // Needs HTTPS on phones. Chained setup/teardown avoids the Strict Mode double-start race
 // where a late stop() blanks the live session's video.
@@ -28,18 +101,31 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
     const $last = useRef({ code: null, at: 0 });
     const $onDetect = useRef(onDetect);
     const $track = useRef(null);
+    const $canvas = useRef(null);
+    const $overlay = useRef({ target: null, shown: null, seenAt: 0, confirmedAt: 0, code: '' });
     const [error, setError] = useState(null);
     // null = unknown yet, false = this camera exposes no focus control (most laptop webcams are fixed-focus).
     const [canFocus, setCanFocus] = useState(null);
     const [focusPoint, setFocusPoint] = useState(null);
     // Desktop only (webcams read better mirrored, like a mirror); on phones the rear camera must stay as is. Display-only: decoding reads the raw frame.
     const [mirror, setMirror] = useSettings('scanMirror', true);
+    const $mirror = useRef(mirror);
+    $mirror.current = mirror;
 
     // One place for both decoders (ZXing + native BarcodeDetector): same repeat guard, same callback.
+    const track = (points, code) => {
+        if (!points) return;
+        const overlay = $overlay.current;
+        overlay.target = points;
+        overlay.seenAt = performance.now();
+        if (code) overlay.code = code;
+    };
+
     const emit = code => {
         const now = Date.now();
         if ($last.current.code === code && now - $last.current.at < REPEAT_GUARD_MS) return;
         $last.current = { code, at: now };
+        $overlay.current.confirmedAt = performance.now();
         navigator.vibrate?.(30);
         $onDetect.current(code);
     };
@@ -61,7 +147,10 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
             if (!stopped && video && video.readyState >= 2) {
                 try {
                     const [found] = await detector.detect(video);
-                    if (found && !stopped) emit(found.rawValue);
+                    if (found && !stopped) {
+                        track(polygonFromDetected(found), found.rawValue);
+                        emit(found.rawValue);
+                    }
                 } catch {
                     /* frame not ready / detector hiccup: try again next tick */
                 }
@@ -83,6 +172,48 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
         setCanFocus(modes.length > 0);
         if (modes.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     };
+
+    // Draw loop for the tracking overlay.
+    useEffect(() => {
+        const canvas = $canvas.current;
+        if (paused || !canvas) return;
+        const ctx = canvas.getContext('2d');
+        let frame;
+        const draw = () => {
+            frame = requestAnimationFrame(draw);
+            const video = $video.current;
+            const dpr = window.devicePixelRatio || 1;
+            const { clientWidth: cw, clientHeight: ch } = canvas;
+            if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+                canvas.width = Math.round(cw * dpr);
+                canvas.height = Math.round(ch * dpr);
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, cw, ch);
+            const overlay = $overlay.current;
+            if (!overlay.target || !video?.videoWidth) return;
+            const now = performance.now();
+            const age = now - overlay.seenAt;
+            const alpha = age < SEEN_MS ? 1 : Math.max(0, 1 - (age - SEEN_MS) / FADE_MS);
+            if (alpha <= 0) {
+                overlay.shown = null;
+                return;
+            }
+            overlay.shown = overlay.shown ? lerpPolygon(overlay.shown, overlay.target, 0.35) : overlay.target;
+            const scale = Math.max(cw / video.videoWidth, ch / video.videoHeight);
+            const offsetX = (cw - video.videoWidth * scale) / 2;
+            const offsetY = (ch - video.videoHeight * scale) / 2;
+            const flip = $mirror.current && window.matchMedia('(min-width: 768px)').matches;
+            const points = overlay.shown.map(point => ({ x: flip ? cw - (point.x * scale + offsetX) : point.x * scale + offsetX, y: point.y * scale + offsetY }));
+            const confirmed = now - overlay.confirmedAt < CONFIRM_MS;
+            drawTracking(ctx, points, { color: confirmed ? OK_COLOR : TRACK_COLOR, alpha, label: overlay.code });
+        };
+        draw();
+        return () => {
+            cancelAnimationFrame(frame);
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        };
+    }, [paused]);
 
     // Tap/click on the picture: show a focus ring there and ask the camera to refocus (no-op on fixed-focus cameras;
     // the web platform has no point-based autofocus, so the ring is feedback and the cycle is a plain refocus).
@@ -128,6 +259,7 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
                     (result, err) => {
                         if (cancelled) return;
                         if (result) {
+                            track(polygonFromZxing(result), result.getText());
                             emit(result.getText());
                             return;
                         }
@@ -154,6 +286,7 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
     return (
         <div data-block='BarcodeScanner' className='relative overflow-hidden rounded-2xl bg-black'>
             <video ref={$video} onClick={handleFocusTap} className={cn('aspect-[4/3] w-full cursor-crosshair object-cover', { 'md:-scale-x-100': mirror })} muted playsInline />
+            <canvas ref={$canvas} aria-hidden className='pointer-events-none absolute inset-0 z-5 size-full' />
             {focusPoint && (
                 <span
                     key={focusPoint.key}
