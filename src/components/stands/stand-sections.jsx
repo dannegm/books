@@ -135,7 +135,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
                 <Cell
                     {...(containerId ? { id: book.id, shift: gapShiftStyle(feedback, position) } : {})}
                     style={{ '--book-w': `${5 * getBookScale(book)}rem` }}
-                    className={cn('shrink-0 [--cover-radius:0.125rem]', { 'w-(--book-w)': mode !== 'spine', 'pb-2': mode !== 'spine' && !skin, 'rounded-[2px] shadow-[0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}
+                    className={cn('shrink-0 [--cover-radius:0.125rem]', { 'w-(--book-w)': mode !== 'spine', 'pb-2': mode !== 'spine' && !skin, '[--cover-shadow:0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}
                 >
                     <BookItem book={book} mode={mode === 'spine' ? 'spine' : 'cover'} />
                 </Cell>

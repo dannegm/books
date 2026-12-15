@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { toast } from 'sonner';
-import { CaretDownIcon, CheckCircleIcon, DotsSixVerticalIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CheckIcon, DotsSixVerticalIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { BookCover } from '@/components/books/book-cover';
@@ -50,7 +50,7 @@ const LiftedBook = ({ book, mode }) => (
 );
 
 const EditBook = ({ book, mode, selected, dragging }) => (
-    <div className={cn('relative shrink-0 rounded-xs [--cover-radius:0.125rem] transition-[box-shadow,opacity,transform] duration-200', { 'w-20': mode !== 'spine', 'ring-2 ring-brand ring-offset-2 ring-offset-background': selected, 'opacity-40': dragging })}>
+    <div className={cn('relative shrink-0 rounded-xs [--cover-radius:0.125rem] transition-[box-shadow,opacity,transform] duration-200', { 'w-20': mode !== 'spine', 'scale-95': selected, 'opacity-40': dragging })}>
         {mode === 'spine' ? (
             <BookSpine book={book} />
         ) : (
@@ -59,9 +59,13 @@ const EditBook = ({ book, mode, selected, dragging }) => (
             </BookCover>
         )}
         {selected && (
-            <span className='absolute -top-2 -left-2 flex size-5 items-center justify-center rounded-full bg-brand text-brand-foreground [&>svg]:size-4'>
-                <CheckCircleIcon weight='fill' />
-            </span>
+            <>
+                <span aria-hidden className='pointer-events-none absolute inset-0 rounded-[inherit] bg-brand/35' />
+                <span className='absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-md shadow-black/40 ring-2 ring-background [&>svg]:size-4'>
+                    <CheckIcon weight='bold' />
+                    <span className='sr-only'>Seleccionado</span>
+                </span>
+            </>
         )}
     </div>
 );

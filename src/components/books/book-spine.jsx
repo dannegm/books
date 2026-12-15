@@ -113,7 +113,7 @@ export const BookSpine = ({ book, className }) => {
                 fontFamily: font.family,
             }}
             className={cn(
-                'relative h-(--spine-h) w-(--spine-w) shrink-0 self-end overflow-hidden rounded-xs bg-(--spine-bg) text-(--spine-fg) shadow-sm shadow-black/25',
+                'relative h-(--spine-h) w-(--spine-w) shrink-0 self-end overflow-hidden rounded-xs bg-(--spine-bg) text-(--spine-fg) shadow-[var(--cover-shadow,0_1px_3px_rgb(0_0_0/0.25))]',
                 'before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-1 before:bg-black/15',
                 className,
             )}
