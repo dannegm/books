@@ -8,6 +8,7 @@ import { Input } from '@/ui/input';
 import { Spinner } from '@/ui/spinner';
 import { UserAvatar } from '@/ui/user-avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { AiIntegrationSection } from '@/components/settings/ai-integration-section';
 import { CreateWorkspaceForm } from '@/components/workspace/create-workspace-form';
 import { useAuth } from '@/providers/auth-provider';
 import { useLibraryData } from '@/providers/library-provider';
@@ -175,6 +176,10 @@ export const SettingsPage = () => {
                         </li>
                     ))}
                 </ul>
+            </Card>
+
+            <Card title='Inteligencia artificial'>
+                <AiIntegrationSection />
             </Card>
 
             <Card title='Integraciones'>

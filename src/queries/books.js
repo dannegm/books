@@ -139,3 +139,19 @@ export const moveBooksMutation = () => ({
         if (failed) throw failed.error;
     },
 });
+
+export const addContentMutation = () => ({
+    mutationFn: async ({ bookId, position, title, author, page_start }) => {
+        const { error } = await supabase()
+            .from('book_contents')
+            .insert({ book_id: bookId, title: title.trim(), author: author?.trim() || null, page_start: page_start ? Number(page_start) : null, position });
+        if (error) throw error;
+    },
+});
+
+export const deleteContentMutation = () => ({
+    mutationFn: async id => {
+        const { error } = await supabase().from('book_contents').delete().eq('id', id);
+        if (error) throw error;
+    },
+});

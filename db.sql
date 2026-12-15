@@ -225,6 +225,9 @@ create table if not exists books.books (
   cover_original_r2_key text,                            -- pre-AI version, to revert / compare
 
   bookworms_libid text,                                  -- linked bookworms book (digital copy)
+  -- AI review of translation + edition (workspace-shared; personal stars live in book_reading).
+  -- { translation:{rating,review}, edition:{rating,review}, confidence, basedOn, caveats, sources[], model, web, generated_at }
+  ai_review       jsonb,
   digital_available boolean not null default false,
 
   created_at      timestamptz not null default now(),

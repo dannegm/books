@@ -4,6 +4,14 @@
 @import '@fontsource-variable/noto-sans';
 @import '@fontsource/radley/400.css';
 @import '@fontsource/radley/400-italic.css';
+/* Extra faces offered for book spines (helpers/spine-design.js). */
+@import '@fontsource/playfair-display/700.css';
+@import '@fontsource/lora/700.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/cinzel/700.css';
+@import '@fontsource/oswald/700.css';
+@import '@fontsource/bebas-neue/400.css';
+@import '@fontsource/special-elite/400.css';
 
 @theme {
     --font-merriweather: 'Merriweather Variable', serif;

@@ -118,7 +118,7 @@ export const DeckPage = () => {
     };
 
     return (
-        <div data-block='DeckPage' className='mx-auto flex h-[calc(100dvh-5.5rem)] max-w-md flex-col gap-3 px-4 py-4 lg:h-[calc(100dvh-2rem)]'>
+        <div data-block='DeckPage' className='mx-auto flex h-[calc(100dvh-5.5rem)] max-w-md flex-col gap-3 px-4 py-4 md:h-[calc(100dvh-2rem)]'>
             <header className='flex items-center justify-between gap-2'>
                 <h1 className='font-merriweather text-2xl'>Calificar</h1>
                 <label className='flex items-center gap-2 text-xs text-muted-foreground'>

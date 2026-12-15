@@ -1,11 +1,9 @@
-import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BarcodeIcon, HeartIcon, PencilSimpleLineIcon, ShoppingCartIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { BookFormSheet } from '@/components/books/book-form-sheet';
 import { BookGrid } from '@/components/library/book-grid';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { updateBookMutation } from '@/queries/books';
@@ -19,7 +17,8 @@ export const WishlistPage = () => {
     const queryClient = useQueryClient();
     const { workspaceId, books } = useLibraryData();
     const [mode, setMode] = useSettings('libraryDisplay', 'cover');
-    const [addOpen, setAddOpen] = useState(false);
+    const navigate = useNavigate();
+    const openNew = () => navigate({ to: '/book/new', search: { status: 'wishlist' } });
     const update = useMutation(updateBookMutation());
 
     const wishlist = sortBooksByTitle(books.filter(book => book.status === 'wishlist'));
@@ -40,7 +39,7 @@ export const WishlistPage = () => {
                     <Button variant='outline' size='sm' render={<Link to='/scan' search={{ status: 'wishlist' }} />} nativeButton={false}>
                         <BarcodeIcon /> Escanear
                     </Button>
-                    <Button size='sm' onClick={() => setAddOpen(true)}>
+                    <Button size='sm' onClick={openNew}>
                         <PencilSimpleLineIcon /> A mano
                     </Button>
                 </div>
@@ -56,7 +55,7 @@ export const WishlistPage = () => {
                         <EmptyDescription>Escanea o agrega los libros que quieres conseguir.</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
-                        <Button onClick={() => setAddOpen(true)}>Agregar</Button>
+                        <Button onClick={openNew}>Agregar</Button>
                     </EmptyContent>
                 </Empty>
             ) : (
@@ -78,7 +77,6 @@ export const WishlistPage = () => {
                 </section>
             )}
 
-            <BookFormSheet open={addOpen} onOpenChange={setAddOpen} initial={{ status: 'wishlist' }} />
         </div>
     );
 };

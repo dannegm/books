@@ -3,13 +3,14 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CopyIcon, DotsThreeVerticalIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon, StarIcon, TrashIcon } from '@phosphor-icons/react';
+import { normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
 import { Skeleton } from '@/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
-import { BookFormSheet } from '@/components/books/book-form-sheet';
 import { LocationPicker } from '@/components/books/location-picker';
+import { EditionQualityCallout } from '@/components/books/edition-quality-callout';
+import { ContentsSection } from '@/components/books/contents-section';
 import { LoanSection } from '@/components/books/loan-section';
 import { READING_STATUS } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
@@ -37,19 +38,6 @@ const Section = ({ title, children }) => (
     </section>
 );
 
-const RatingRow = ({ label, value, onChange }) => (
-    <div className='flex items-center justify-between gap-3'>
-        <span className='text-xs text-muted-foreground'>{label}</span>
-        <div className='flex items-center'>
-            {[1, 2, 3, 4, 5].map(star => (
-                <button key={star} type='button' aria-label={`${star} estrellas`} onClick={() => onChange(value === star ? null : star)} className='text-brand [&>svg]:size-4'>
-                    <StarIcon weight={(value ?? 0) >= star ? 'fill' : 'regular'} />
-                </button>
-            ))}
-        </div>
-    </div>
-);
-
 export const BookDetailPage = () => {
     const { id } = useParams({ strict: false });
     const navigate = useNavigate();
@@ -57,7 +45,6 @@ export const BookDetailPage = () => {
     const confirm = useConfirm();
     const { user } = useAuth();
     const { workspaceId, books, booksById, shelvesById, standsById, tagsById, translatorsById, readingByBook, isLoading } = useLibraryData();
-    const [editOpen, setEditOpen] = useState(false);
     const [showOriginal, setShowOriginal] = useState(false);
 
     const book = booksById.get(id);
@@ -143,7 +130,7 @@ export const BookDetailPage = () => {
                 title={book.title}
                 actions={
                     <>
-                        <Button variant='ghost' size='icon' aria-label='Editar' onClick={() => setEditOpen(true)}>
+                        <Button variant='ghost' size='icon' aria-label='Editar' render={<Link to='/book/$id/edit' params={{ id }} />} nativeButton={false}>
                             <PencilSimpleIcon />
                         </Button>
                         <DropdownMenu>
@@ -206,7 +193,7 @@ export const BookDetailPage = () => {
                             book.publisher
                         )}
                         {book.publisher && ' · '}
-                        {[book.edition, book.edition_year ?? book.published_year, book.pages && `${book.pages} págs.`, book.language, book.format].filter(Boolean).join(' · ')}
+                        {[book.edition, book.edition_year ?? book.published_year, book.pages && `${book.pages} págs.`, normalizeLanguage(book.language), book.original_language && `original: ${normalizeLanguage(book.original_language)}`, book.format].filter(Boolean).join(' · ')}
                     </p>
                     {(book.book_translators?.length ?? 0) > 0 && (
                         <p className='text-xs text-muted-foreground'>
@@ -222,7 +209,31 @@ export const BookDetailPage = () => {
                             {book.original_title && ` · Título original: ${book.original_title}`}
                         </p>
                     )}
-                    {book.isbn13 && <p className='font-mono text-xs text-muted-foreground'>ISBN {book.isbn13}</p>}
+                    {(book.isbn13 || book.isbn10) && (
+                        <div data-block='BookIsbn' className='flex flex-wrap gap-2'>
+                            {[
+                                ['ISBN-13', book.isbn13],
+                                ['ISBN-10', book.isbn10],
+                            ]
+                                .filter(([, value]) => value)
+                                .map(([label, value]) => (
+                                    <button
+                                        key={label}
+                                        type='button'
+                                        aria-label={`Copiar ${label} ${value}`}
+                                        onClick={async () => {
+                                            await navigator.clipboard?.writeText(value);
+                                            toast.success(`${label} copiado`);
+                                        }}
+                                        className='flex items-center gap-1.5 rounded-lg bg-muted/40 px-2 py-1 text-xs transition-colors hover:bg-muted/70 [&>svg]:size-3'
+                                    >
+                                        <span className='text-muted-foreground'>{label}</span>
+                                        <span className='font-mono tabular-nums'>{value}</span>
+                                        <CopyIcon />
+                                    </button>
+                                ))}
+                        </div>
+                    )}
                     {(book.book_tags?.length ?? 0) > 0 && (
                         <div className='flex flex-wrap gap-1.5'>
                             {book.book_tags.map(row => (
@@ -294,16 +305,7 @@ export const BookDetailPage = () => {
                         </span>
                     </div>
                 )}
-                <div className='flex flex-col gap-2 rounded-xl bg-muted/25 p-3'>
-                    <RatingRow label='Calidad de la traducción' value={reading?.translation_rating} onChange={value => handleReading(reading?.status ?? 'read', { translation_rating: value })} />
-                    <RatingRow label='Calidad de la edición (impresión, erratas)' value={reading?.edition_rating} onChange={value => handleReading(reading?.status ?? 'read', { edition_rating: value })} />
-                    {reading && (
-                        <div className='grid gap-2 sm:grid-cols-2'>
-                            <Input key={`tn-${reading.updated_at}`} defaultValue={reading.translation_notes ?? ''} placeholder='Notas sobre la traducción' onBlur={event => event.target.value !== (reading.translation_notes ?? '') && handleReading(reading.status, { translation_notes: event.target.value || null })} />
-                            <Input key={`en-${reading.updated_at}`} defaultValue={reading.edition_notes ?? ''} placeholder='Notas sobre la edición' onBlur={event => event.target.value !== (reading.edition_notes ?? '') && handleReading(reading.status, { edition_notes: event.target.value || null })} />
-                        </div>
-                    )}
-                </div>
+                <EditionQualityCallout book={book} reading={reading} translatorNames={(book.book_translators ?? []).map(row => translatorsById.get(row.translator_id)?.name).filter(Boolean)} onReading={handleReading} />
                 <p className='text-xs text-muted-foreground'>Solo tú ves este estado y estas calificaciones; cada persona de la biblioteca tiene las suyas.</p>
             </Section>
 
@@ -318,22 +320,7 @@ export const BookDetailPage = () => {
                 <LocationPicker value={book.shelf_id} onChange={handleMove} />
             </Section>
 
-            {contents.length > 0 && (
-                <Section title='Contenido'>
-                    <ol className='flex flex-col'>
-                        {contents.map((content, index) => (
-                            <li key={content.id} className='flex items-baseline gap-3 border-b border-border/60 py-2 text-sm'>
-                                <span className='w-6 shrink-0 text-right font-merriweather text-brand/40'>{index + 1}</span>
-                                <span className='min-w-0 flex-1'>
-                                    {content.title}
-                                    {content.author && <span className='text-muted-foreground'> — {content.author}</span>}
-                                </span>
-                                {content.page_start && <span className='text-xs text-muted-foreground'>p. {content.page_start}</span>}
-                            </li>
-                        ))}
-                    </ol>
-                </Section>
-            )}
+            <ContentsSection bookId={id} contents={contents} />
 
             {book.description && (
                 <Section title='Descripción'>
@@ -356,7 +343,6 @@ export const BookDetailPage = () => {
 
             {book.bookworms_libid ? <DigitalSection book={book} /> : <BookwormsLinker book={book} onLink={handleLinkBookworms} />}
 
-            <BookFormSheet open={editOpen} onOpenChange={setEditOpen} initial={book} initialTagIds={(book.book_tags ?? []).map(row => row.tag_id)} />
         </div>
     );
 };

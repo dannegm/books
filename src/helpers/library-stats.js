@@ -1,4 +1,5 @@
 import { keyCase } from '@/helpers/strings';
+import { normalizeLanguage } from '@/helpers/languages';
 
 const qty = book => book.quantity ?? 1;
 const count = (map, key, by = 1) => map.set(key, (map.get(key) ?? 0) + by);
@@ -36,14 +37,14 @@ export const computeLibraryStats = ({ books, shelves, stands, tags, publishers, 
     };
 
     const formats = tally(book => book.format?.trim() || 'Sin formato');
-    const languages = tally(book => book.language?.trim() || 'Sin idioma');
+    const languages = tally(book => normalizeLanguage(book.language) || 'Sin idioma');
     const conditions = tally(book => book.condition?.trim() || 'Sin estado');
     const sizes = tally(book => book.size_class);
     const authorsTally = tally(book => book.authors);
     const publishersTally = tally(book => publishersById.get(book.publisher_id)?.name ?? book.publisher);
     const translatorsTally = tally(book => (book.book_translators ?? []).map(link => translatorsById.get(link.translator_id)?.name));
     const tagsTally = tally(book => (book.book_tags ?? []).map(link => tagsById.get(link.tag_id)?.name));
-    const originalLanguages = tally(book => book.original_language);
+    const originalLanguages = tally(book => normalizeLanguage(book.original_language));
 
     // Series: completeness against series.total_volumes when known.
     const seriesBooks = new Map();

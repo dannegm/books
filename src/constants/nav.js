@@ -1,8 +1,31 @@
-import { BooksIcon, CardsIcon, HeartIcon, BarcodeIcon, GearIcon } from '@phosphor-icons/react';
+import { BooksIcon, BarcodeIcon, CardsIcon, ChartBarIcon, GearIcon, HeartIcon, ShieldCheckIcon, TagIcon, UsersIcon, BuildingsIcon } from '@phosphor-icons/react';
 
-// Mobile bottom nav + desktop sidebar share this list. Stands is a tab of the
-// home, not a nav item.
-export const NAV_ITEMS = [
+// `match(pathname, view)` decides the active row. `view` = the home's ?view= value, so
+// "Etiquetas" (home, view=tags) and "Estantería" (home, any other view) don't light up together.
+const onHome = (pathname, view) => pathname === '/' && view !== 'tags';
+
+// Sidebar (desktop), same grouping idea as stuffbox: primary links, then library tools, then admin.
+export const SIDEBAR_MAIN = [
+    { to: '/', label: 'Estantería', icon: BooksIcon, match: onHome },
+    { to: '/scan', label: 'Escanear', icon: BarcodeIcon, match: pathname => pathname.startsWith('/scan') },
+    { to: '/deck', label: 'Calificar', icon: CardsIcon, match: pathname => pathname.startsWith('/deck') },
+    { to: '/wishlist', label: 'Deseos', icon: HeartIcon, match: pathname => pathname.startsWith('/wishlist') },
+];
+
+export const SIDEBAR_LIBRARY = [
+    { to: '/stats', label: 'Estadísticas', icon: ChartBarIcon, match: pathname => pathname.startsWith('/stats') },
+    { to: '/', search: { view: 'tags' }, label: 'Etiquetas', icon: TagIcon, match: (pathname, view) => pathname === '/' && view === 'tags' || pathname.startsWith('/tag/') },
+    { to: '/collaborators', label: 'Colaboradores', icon: UsersIcon, match: pathname => pathname.startsWith('/collaborators') },
+    { to: '/settings', label: 'Ajustes', icon: GearIcon, match: pathname => pathname.startsWith('/settings') || pathname.startsWith('/workspace/settings') },
+];
+
+export const SIDEBAR_ADMIN = [
+    { to: '/admin/users', label: 'Usuarios', icon: ShieldCheckIcon, match: pathname => pathname.startsWith('/admin/users') },
+    { to: '/admin/workspaces', label: 'Bibliotecas', icon: BuildingsIcon, match: pathname => pathname.startsWith('/admin/workspaces') },
+];
+
+// Mobile bottom nav has room for 5.
+export const BOTTOM_NAV_ITEMS = [
     { to: '/', label: 'Estantería', icon: BooksIcon, exact: true },
     { to: '/scan', label: 'Escanear', icon: BarcodeIcon },
     { to: '/deck', label: 'Calificar', icon: CardsIcon },

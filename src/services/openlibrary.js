@@ -1,3 +1,4 @@
+import { normalizeLanguage } from '@/helpers/languages';
 import { keyCase } from '@/helpers/strings';
 import { checkPixel } from '@/helpers/image';
 import { AVATAR_PLACEHOLDER } from '@/helpers/constants';
@@ -41,7 +42,7 @@ export const lookupIsbn = async isbn13 => {
         publisher: edition.publishers?.[0] ?? null,
         published_year: year ? Number(year) : null,
         pages: edition.number_of_pages ?? null,
-        language: edition.languages?.[0]?.key?.split('/').pop() ?? null,
+        language: normalizeLanguage(edition.languages?.[0]?.key?.split('/').pop()),
         description: description ?? null,
         openlibrary_key: workKey ?? edition.key ?? null,
         cover_id: edition.covers?.[0] ?? null,
@@ -62,4 +63,18 @@ export const getAuthorPicture = async name => {
     } catch {
         return { url: fallback, key: null };
     }
+};
+
+// Free-text cover search (title / author, or an ISBN). Only editions with a cover are returned;
+// `ref` is what books.cover_ref stores for source 'openlibrary' ("id/<cover_i>").
+export const searchOpenLibraryCovers = async query => {
+    const text = String(query ?? '').trim();
+    if (!text) return [];
+    const digits = text.replace(/[^0-9Xx]/g, '');
+    const q = /^(\d{10}|\d{13})$/.test(digits) || /^\d{9}[0-9Xx]$/.test(digits) ? `isbn:${digits}` : text;
+    const data = await fetchJson(`${BASE_URL}/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,first_publish_year,cover_i&limit=36`);
+    const seen = new Set();
+    return (data.docs ?? [])
+        .filter(doc => doc.cover_i && !seen.has(doc.cover_i) && seen.add(doc.cover_i))
+        .map(doc => ({ ref: `id/${doc.cover_i}`, title: doc.title, author: doc.author_name?.[0] ?? null, year: doc.first_publish_year ?? null }));
 };

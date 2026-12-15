@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { nanoid } from 'nanoid';
-import { CameraIcon, CaretDownIcon, CropIcon, MinusIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { BarcodeIcon, CameraIcon, MagnifyingGlassIcon, CaretDownIcon, CropIcon, MinusIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import {
     ResponsiveDialog,
     ResponsiveDialogContent,
@@ -11,6 +11,7 @@ import {
     ResponsiveDialogHeader,
     ResponsiveDialogTitle,
 } from '@/ui/responsive-dialog';
+import { LANGUAGES, normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Textarea } from '@/ui/textarea';
@@ -37,6 +38,10 @@ import { useAuth } from '@/providers/auth-provider';
 import { computeSpineColor } from '@/helpers/spine';
 import { endOrder } from '@/helpers/library';
 import { parseIsbn } from '@/helpers/isbn';
+import { SpineDesigner } from '@/components/books/spine-designer';
+import { ContentsEditor } from '@/components/books/contents-editor';
+import { OpenLibraryCoverSearchDialog } from '@/components/covers/openlibrary-cover-search-dialog';
+import { IsbnScanDialog } from '@/components/scan/isbn-scan-dialog';
 import { photoUrl, PHOTO_SIZE } from '@/helpers/photos';
 import { pickDefaultCover } from '@/helpers/book-cover';
 import { cn } from '@/helpers/utils';
@@ -86,11 +91,11 @@ const toForm = (book, translatorsById) => ({
     edition: book.edition ?? '',
     edition_year: book.edition_year ?? '',
     original_title: book.original_title ?? '',
-    original_language: book.original_language ?? '',
+    original_language: normalizeLanguage(book.original_language) ?? '',
     published_year: book.published_year ?? '',
-    language: book.language ?? '',
+    language: normalizeLanguage(book.language) ?? '',
     pages: book.pages ?? '',
-    isbn13: book.isbn13 ?? '',
+    isbn13: book.isbn13 ?? book.isbn10 ?? '',
     format: book.format ?? '',
     condition: book.condition ?? '',
     status: book.status ?? 'owned',
@@ -118,7 +123,7 @@ const toShape = initial => ({
 // The editable review sheet: used for manual add/edit and for scan results (never auto-saved).
 // `initial` = existing book (with id) or prefilled metadata; `candidates` = cover options
 // [{ source, ref }]; `suggestedTags` = Open Library subjects (suggestions only).
-export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved }) => {
+export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved }) => {
     const { workspaceId, books, readingByBook, publishers, translators, translatorsById, authors: authorEntries, seriesList } = useLibraryData();
     const { user } = useAuth();
     const queryClient = useQueryClient();
@@ -128,6 +133,9 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
     const [cover, setCover] = useState({ cover_source: 'none', cover_ref: null, cover_r2_key: null, cover_crop: null, ...NO_TREATMENT });
     const [shape, setShape] = useState(() => toShape(initial));
     const [extractorOpen, setExtractorOpen] = useState(false);
+    const [isbnScanOpen, setIsbnScanOpen] = useState(false);
+    const [olSearchOpen, setOlSearchOpen] = useState(false);
+    const [customCovers, setCustomCovers] = useState([]);
     const [spine, setSpine] = useState(() => initial.spine ?? {});
     const [spineColor, setSpineColor] = useState(initial.spine_color ?? null);
     const [spineAuto, setSpineAuto] = useState(!initial.id || !initial.spine?.manual_color);
@@ -185,6 +193,7 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
     const referenceUrl = candidates.find(candidate => candidate.source === 'openlibrary')?.ref ? getOpenLibraryCoverUrl(candidates.find(candidate => candidate.source === 'openlibrary').ref, 'L') : null;
     const coverChoices = [
         ...candidates.filter(candidate => candidate.source !== 'upload').map(candidate => ({ ...candidate, key: `${candidate.source}:${candidate.ref}` })),
+        ...customCovers.filter(custom => !candidates.some(candidate => candidate.source === custom.source && candidate.ref === custom.ref)).map(custom => ({ ...custom, key: `${custom.source}:${custom.ref}` })),
         ...(cover.cover_r2_key ? [{ source: 'upload', ref: null, key: 'upload' }] : []),
         { source: 'none', ref: null, key: 'none' },
     ];
@@ -286,9 +295,9 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
             edition: form.edition.trim() || null,
             edition_year: numberOrNull(form.edition_year),
             original_title: form.original_title.trim() || null,
-            original_language: form.original_language.trim() || null,
+            original_language: normalizeLanguage(form.original_language),
             published_year: numberOrNull(form.published_year),
-            language: form.language.trim() || null,
+            language: normalizeLanguage(form.language),
             pages: numberOrNull(form.pages),
             description: form.description.trim() || null,
             isbn13: parsedIsbn?.isbn13 ?? null,
@@ -334,7 +343,7 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                 queryClient.invalidateQueries({ queryKey: ['series', workspaceId] }),
             ]);
             toast.success(isEdit ? 'Libro actualizado' : 'Libro guardado');
-            onOpenChange(false);
+            if (!page) onOpenChange(false);
             onSaved?.({ id, shelf_id: book.shelf_id, isNew: !isEdit });
         } catch (error) {
             toast.error(error.message ?? 'No se pudo guardar');
@@ -344,16 +353,8 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
     const updateContent = (key, patch) => setContents(current => current.map(item => (item.key === key ? { ...item, ...patch } : item)));
     const isBusy = save.isPending || setReading.isPending;
 
-    return (
+    const formBody = (
         <>
-            <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-                <ResponsiveDialogContent data-block='BookFormSheet' className='max-h-[92dvh] sm:max-w-xl'>
-                    <ResponsiveDialogHeader>
-                        <ResponsiveDialogTitle className='font-merriweather'>{isEdit ? 'Editar libro' : 'Revisar y guardar'}</ResponsiveDialogTitle>
-                        <ResponsiveDialogDescription>{isEdit ? 'Cambia lo que necesites.' : 'Revisa los datos antes de guardarlos; nada se guarda solo.'}</ResponsiveDialogDescription>
-                    </ResponsiveDialogHeader>
-
-                    <div className='flex max-h-[62dvh] flex-col gap-6 overflow-y-auto px-4 pb-2 sm:px-0'>
                         <Section title='Portada'>
                             <div className='flex gap-3'>
                                 <div className='w-24 shrink-0'>
@@ -387,6 +388,9 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                                     <div className='flex flex-wrap gap-2'>
                                         <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={() => $file.current?.click()}>
                                             {isUploading ? <Spinner /> : <UploadSimpleIcon />} Subir foto
+                                        </Button>
+                                        <Button type='button' variant='outline' size='sm' onClick={() => setOlSearchOpen(true)}>
+                                            <MagnifyingGlassIcon /> Buscar en Open Library
                                         </Button>
                                         <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={() => setExtractorOpen(true)}>
                                             <CameraIcon /> Extraer de foto
@@ -468,52 +472,7 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                         </Section>
 
                         <Section title='Lomo (modo Espina)'>
-                            <div className='flex items-end gap-4'>
-                                <BookSpine book={spineBook} />
-                                <div className='flex min-w-0 flex-1 flex-col gap-2 text-xs'>
-                                    <div className='flex flex-wrap items-center gap-2'>
-                                        <label className='flex items-center gap-1.5'>
-                                            Color
-                                            <input type='color' value={spineColor ?? '#8a6d4b'} onChange={event => { setSpineColor(event.target.value); setSpineAuto(false); }} className='size-7 cursor-pointer rounded-full border bg-transparent p-0' />
-                                        </label>
-                                        <button type='button' onClick={() => setSpineAuto(true)} className={cn('rounded-full border px-2.5 py-0.5', { 'border-brand text-brand': spineAuto })}>
-                                            Automático (de la portada)
-                                        </button>
-                                        <label className='flex items-center gap-1.5'>
-                                            Texto
-                                            <input type='color' value={spine.text_color ?? '#ffffff'} onChange={event => setSpine(current => ({ ...current, text_color: event.target.value }))} className='size-7 cursor-pointer rounded-full border bg-transparent p-0' />
-                                        </label>
-                                        {spine.text_color && (
-                                            <button type='button' onClick={() => setSpine(current => ({ ...current, text_color: undefined }))} className='underline'>
-                                                Auto
-                                            </button>
-                                        )}
-                                    </div>
-                                    <div className='flex flex-wrap gap-1.5'>
-                                        {[['serif', 'Serif'], ['sans', 'Sans']].map(([id, label]) => (
-                                            <button key={id} type='button' onClick={() => setSpine(current => ({ ...current, font: id }))} className={cn('rounded-full border px-2.5 py-0.5', { 'border-brand bg-brand/10 text-brand': (spine.font ?? 'serif') === id })}>
-                                                {label}
-                                            </button>
-                                        ))}
-                                        {[['up', 'Texto ↑'], ['down', 'Texto ↓']].map(([id, label]) => (
-                                            <button key={id} type='button' onClick={() => setSpine(current => ({ ...current, orientation: id }))} className={cn('rounded-full border px-2.5 py-0.5', { 'border-brand bg-brand/10 text-brand': (spine.orientation ?? 'up') === id })}>
-                                                {label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <div className='flex flex-wrap items-center gap-3'>
-                                        <label className='flex items-center gap-1.5'>
-                                            <input type='checkbox' checked={spine.show_author !== false} onChange={event => setSpine(current => ({ ...current, show_author: event.target.checked }))} /> Mostrar autor
-                                        </label>
-                                        <label className='flex items-center gap-1.5'>
-                                            <input type='checkbox' checked={Boolean(spine.band)} onChange={event => setSpine(current => ({ ...current, band: event.target.checked }))} /> Franjas
-                                        </label>
-                                        {spine.band && (
-                                            <input type='color' value={spine.accent_color ?? '#d4af37'} onChange={event => setSpine(current => ({ ...current, accent_color: event.target.value }))} className='size-7 cursor-pointer rounded-full border bg-transparent p-0' />
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+                            <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
                         </Section>
 
                         <Section title='Datos'>
@@ -567,12 +526,17 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                                     </div>
                                 )}
                             </FormRow>
+                            <datalist id='language-options'>
+                                {LANGUAGES.map(language => (
+                                    <option key={language.name} value={language.name} />
+                                ))}
+                            </datalist>
                             <div className='grid grid-cols-2 gap-3'>
                                 <FormRow label='Título original'>
                                     <Input value={form.original_title} onChange={event => set('original_title', event.target.value)} />
                                 </FormRow>
                                 <FormRow label='Idioma original'>
-                                    <Input value={form.original_language} onChange={event => set('original_language', event.target.value)} />
+                                    <Input list='language-options' value={form.original_language} onChange={event => set('original_language', event.target.value)} placeholder='Ej. Inglés' />
                                 </FormRow>
                             </div>
                             <div className='grid grid-cols-3 gap-3'>
@@ -583,11 +547,16 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                                     <Input type='number' inputMode='numeric' value={form.pages} onChange={event => set('pages', event.target.value)} />
                                 </FormRow>
                                 <FormRow label='Idioma'>
-                                    <Input value={form.language} onChange={event => set('language', event.target.value)} />
+                                    <Input list='language-options' value={form.language} onChange={event => set('language', event.target.value)} placeholder='Ej. Español' />
                                 </FormRow>
                             </div>
                             <FormRow label='ISBN'>
-                                <Input inputMode='numeric' value={form.isbn13} onChange={event => set('isbn13', event.target.value)} />
+                                <div className='flex gap-2'>
+                                    <Input inputMode='numeric' value={form.isbn13} onChange={event => set('isbn13', event.target.value)} placeholder='978…' />
+                                    <Button type='button' variant='outline' size='icon' aria-label='Escanear código de barras' onClick={() => setIsbnScanOpen(true)}>
+                                        <BarcodeIcon />
+                                    </Button>
+                                </div>
                             </FormRow>
                             <FormRow label='Descripción'>
                                 <Textarea rows={3} value={form.description} onChange={event => set('description', event.target.value)} />
@@ -656,28 +625,51 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                             <TagPicker value={tagIds} onChange={setTagIds} suggestions={suggestedTags} />
                         </Section>
 
-                        <Section title='Contenido (cuentos, ensayos…)'>
-                            <div className='flex flex-col gap-2'>
-                                {contents.map((content, index) => (
-                                    <div key={content.key} className='flex items-center gap-2'>
-                                        <span className='w-5 shrink-0 text-right text-xs text-muted-foreground'>{index + 1}</span>
-                                        <Input placeholder='Título' value={content.title} onChange={event => updateContent(content.key, { title: event.target.value })} />
-                                        <Input className='hidden w-32 sm:block' placeholder='Autor (si difiere)' value={content.author ?? ''} onChange={event => updateContent(content.key, { author: event.target.value })} />
-                                        <Input className='w-16' type='number' placeholder='Pág.' value={content.page_start ?? ''} onChange={event => updateContent(content.key, { page_start: event.target.value })} />
-                                        <Button type='button' variant='ghost' size='icon' onClick={() => setContents(current => current.filter(item => item.key !== content.key))}>
-                                            <TrashIcon />
-                                        </Button>
-                                    </div>
-                                ))}
-                                <Button type='button' variant='outline' size='sm' className='self-start' onClick={() => setContents(current => [...current, { key: nanoid(6), title: '', author: '', page_start: '' }])}>
-                                    <PlusIcon /> Agregar
-                                </Button>
-                            </div>
+                        <Section title='Sub-libros / contenido'>
+                            <ContentsEditor contents={contents} onChange={setContents} />
                         </Section>
+        </>
+    );
+
+
+    const title = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
+    const description = isEdit ? 'Cambia lo que necesites.' : 'Revisa los datos antes de guardarlos; nada se guarda solo.';
+    const cancel = onCancel ?? (() => onOpenChange(false));
+
+    return (
+        <>
+            {page && (
+                <div data-block='BookFormPage' className='mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4'>
+                    <header className='flex flex-col gap-1'>
+                        <h1 className='font-merriweather text-2xl'>{title}</h1>
+                        <p className='text-sm text-muted-foreground'>{description}</p>
+                    </header>
+                    {formBody}
+                    <div className='sticky bottom-20 z-10 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:bottom-0'>
+                        <Button type='button' variant='outline' onClick={cancel}>
+                            Cancelar
+                        </Button>
+                        <Button type='button' onClick={handleSave} disabled={isBusy}>
+                            {isBusy && <Spinner data-icon='inline-start' />}
+                            Guardar
+                        </Button>
+                    </div>
+                </div>
+            )}
+            {!page && (
+            <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+                <ResponsiveDialogContent data-block='BookFormSheet' className='max-h-[92dvh] sm:max-w-xl'>
+                    <ResponsiveDialogHeader>
+                        <ResponsiveDialogTitle className='font-merriweather'>{title}</ResponsiveDialogTitle>
+                        <ResponsiveDialogDescription>{description}</ResponsiveDialogDescription>
+                    </ResponsiveDialogHeader>
+
+                    <div className='flex max-h-[62dvh] flex-col gap-6 overflow-y-auto px-4 pb-2 sm:px-0'>
+                        {formBody}
                     </div>
 
                     <ResponsiveDialogFooter>
-                        <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+                        <Button type='button' variant='outline' onClick={cancel}>
                             Cancelar
                         </Button>
                         <Button type='button' onClick={handleSave} disabled={isBusy}>
@@ -687,7 +679,18 @@ export const BookFormSheet = ({ open, onOpenChange, initial = {}, initialTagIds 
                     </ResponsiveDialogFooter>
                 </ResponsiveDialogContent>
             </ResponsiveDialog>
+            )}
 
+            <OpenLibraryCoverSearchDialog
+                open={olSearchOpen}
+                onOpenChange={setOlSearchOpen}
+                initialQuery={[form.title, form.authors.split(/[,;]/)[0]].filter(Boolean).join(' ')}
+                onPick={choice => {
+                    setCustomCovers(current => (current.some(item => item.ref === choice.ref) ? current : [...current, choice]));
+                    pickCover(choice);
+                }}
+            />
+            <IsbnScanDialog open={isbnScanOpen} onOpenChange={setIsbnScanOpen} onIsbn={isbn => set('isbn13', isbn)} />
             <CoverExtractorDialog open={extractorOpen} onOpenChange={setExtractorOpen} onConfirm={handleExtracted} referenceUrl={referenceUrl} />
 
             {cover.cover_r2_key && (

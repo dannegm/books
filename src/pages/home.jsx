@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 import { BooksIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Skeleton } from '@/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { BookFormSheet } from '@/components/books/book-form-sheet';
+import { useNavigate } from '@tanstack/react-router';
 import { LibraryView } from '@/components/library/library-view';
 import { StatsPanel } from '@/components/library/stats-panel';
 import { CatalogView } from '@/components/library/catalog-view';
@@ -29,11 +29,12 @@ const LoadingGrid = () => (
 export const HomePage = () => {
     usePageTitle('Estantería');
     const { books, tags, tagsById, isLoading, isError, refetch } = useLibraryData();
-    const [view, setView] = useQueryState('view', parseAsStringLiteral(VIEWS).withDefault('books'));
+    const [view, setView] = useQueryState('view', parseAsStringLiteral(VIEWS).withDefault('stands'));
     const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions({ throttleMs: 150 }));
     const [tagFilter, setTagFilter] = useQueryState('tag', parseAsString);
     const [mode, setMode] = useSettings('libraryDisplay', 'cover');
-    const [addOpen, setAddOpen] = useState(false);
+    const navigate = useNavigate();
+    const openNew = () => navigate({ to: '/book/new' });
 
     // The shelf shows what you own (owned + lent); wishlist and archived live elsewhere.
     const libraryBooks = useMemo(() => {
@@ -72,7 +73,7 @@ export const HomePage = () => {
                         <EmptyDescription>Escanea el ISBN de un libro o agrégalo a mano para empezar.</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
-                        <Button onClick={() => setAddOpen(true)}>
+                        <Button onClick={openNew}>
                             <PlusIcon /> Agregar libro
                         </Button>
                     </EmptyContent>
@@ -93,7 +94,7 @@ export const HomePage = () => {
             <header className='sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-background/95 px-4 pt-3 pb-2 backdrop-blur'>
                 <div className='flex items-center gap-2'>
                     <SearchBox value={query} onChange={value => setQuery(value || null)} />
-                    <AddBookMenu onManual={() => setAddOpen(true)} />
+                    <AddBookMenu onManual={openNew} />
                 </div>
                 <div className='flex items-center gap-2'>
                     <div className='min-w-0 flex-1'>
@@ -104,7 +105,6 @@ export const HomePage = () => {
                 <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} />
             </header>
             {renderBody()}
-            <BookFormSheet open={addOpen} onOpenChange={setAddOpen} />
         </div>
     );
 };

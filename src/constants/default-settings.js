@@ -10,4 +10,11 @@ export const defaultSettings = {
     workspaceId: null,
     // Library display mode, shared by every tab and the stand views (plan §8.3).
     libraryDisplay: 'cover', // 'cover' | 'list' | 'spine'
+    // Bring-your-own-key AI config (src/services/ai.js, Ajustes). Never synced to the DB: it lives
+    // in this browser only. `keys` is per provider so switching doesn't discard another token.
+    ai: {
+        provider: 'openrouter',
+        model: '',
+        keys: {},
+    },
 };
