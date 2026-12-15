@@ -21,21 +21,32 @@ export const useDropFeedback = containerId => {
 
 // The slot the book will take: a translucent "ghost" of the dragged book, sized and placed exactly like the real
 // cell it will become (same width as on the shelf, resting on the plank; `lift` = the cell's bottom padding).
-export const DropGap = ({ lift = false }) => {
+export const DropGap = ({ lift = false, inFlow = false }) => {
     const feedback = useContext(DropFeedbackContext);
     const { booksById } = useLibraryData();
     const book = feedback ? booksById.get(feedback.bookId) : null;
     const spine = feedback?.mode === 'spine';
     if (!book) return null;
 
+    const ghost = (
+        <div
+            style={spine ? undefined : { width: feedback.widthCss }}
+            className={cn('rounded-sm opacity-55 outline-2 outline-offset-2 outline-brand/70 outline-dashed saturate-75 [--cover-radius:0.125rem]', {
+                'absolute left-0': !inFlow,
+                'bottom-0': !inFlow && !lift,
+                'bottom-2': !inFlow && lift,
+            })}
+        >
+            {spine ? <BookSpine book={book} /> : <BookCover book={book} />}
+        </div>
+    );
+
+    // In an empty repisa there are no neighbours to measure against, so the ghost takes real space (the row
+    // grows to fit it and keeps its own top padding as air). Elsewhere it hovers over the gap without moving layout.
+    if (inFlow) return <div aria-hidden data-block='DropGap' className={cn('pointer-events-none shrink-0', { 'pb-2': lift })}>{ghost}</div>;
     return (
         <div aria-hidden data-block='DropGap' className='pointer-events-none relative z-10 w-0 shrink-0 self-end'>
-            <div
-                style={spine ? undefined : { width: feedback.widthCss }}
-                className={cn('absolute left-0 rounded-sm opacity-55 outline-2 outline-offset-2 outline-brand/70 outline-dashed saturate-75 [--cover-radius:0.125rem]', { 'bottom-0': !lift, 'bottom-2': lift })}
-            >
-                {spine ? <BookSpine book={book} /> : <BookCover book={book} />}
-            </div>
+            {ghost}
         </div>
     );
 };

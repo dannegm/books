@@ -54,9 +54,14 @@ const DroppableScroller = ({ containerId, bookIds, className, label, children })
 // With `containerId` (shelf id, or '__tray' for "Sin ubicar") the books can be dragged inside a DndContext.
 export const ShelfRow = ({ title, books, mode, className, containerId }) => {
     const skin = useStandSkin();
-    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', { 'min-h-28 px-3 pt-5': skin, 'min-h-44': containerId && books.length === 0 });
-    const Cell = containerId ? SortableCell : StaticCell;
     const feedback = useDropFeedback(containerId);
+    const emptyTarget = books.length === 0 && feedback.cross;
+    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', {
+        'min-h-28 px-3 pt-5': skin,
+        'min-h-44': containerId && books.length === 0,
+        'pt-8': emptyTarget,
+    });
+    const Cell = containerId ? SortableCell : StaticCell;
     const cells = (
         <>
             {books.length === 0 && !feedback.cross && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
@@ -72,7 +77,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
                 </Cell>
                 </Fragment>
             ))}
-            {feedback.cross && feedback.index >= books.length && <DropGap lift={!skin} />}
+            {feedback.cross && feedback.index >= books.length && <DropGap lift={!skin} inFlow={books.length === 0} />}
         </>
     );
     return (

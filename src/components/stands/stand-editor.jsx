@@ -181,6 +181,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                 style={ghostRoomStyle(feedback)}
                 className={cn('flex min-h-24 items-end gap-1.5 px-1 pt-2', {
                     'min-h-40': !wrap && books.length === 0,
+                    'pt-8': !wrap && books.length === 0 && feedback.cross,
                     'flex-wrap overflow-y-auto': wrap,
                     'touch-pan-x overflow-x-auto overflow-y-hidden pb-0': !wrap,
                     [TARGET_CLASS]: isOver, [DIM_OTHERS]: true, 'transition-[background-color,box-shadow] duration-200': true,
@@ -194,7 +195,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                         {selecting && <GapButton onClick={() => onMoveHere(id, index + 1)} />}
                     </div>
                 ))}
-                {feedback.cross && feedback.index >= books.length && <DropGap />}
+                {feedback.cross && feedback.index >= books.length && <DropGap inFlow={books.length === 0} />}
                 {books.length === 0 && !selecting && !feedback.cross && <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>}
             </div>
         </SortableContext>
