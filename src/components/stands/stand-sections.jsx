@@ -61,7 +61,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
             {books.length === 0 && !feedback.cross && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
             {books.map((book, position) => (
                 <Fragment key={book.id}>
-                {feedback.cross && feedback.index === position && <DropGap width={feedback.width} />}
+                {feedback.cross && feedback.index === position && <DropGap lift={!skin} />}
                 <Cell
                     {...(containerId ? { id: book.id, shift: gapShiftStyle(feedback, position) } : {})}
                     style={{ '--book-w': `${5 * getBookScale(book)}rem` }}
@@ -71,7 +71,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
                 </Cell>
                 </Fragment>
             ))}
-            {feedback.cross && feedback.index >= books.length && <DropGap width={feedback.width} />}
+            {feedback.cross && feedback.index >= books.length && <DropGap lift={!skin} />}
         </>
     );
     return (

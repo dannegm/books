@@ -28,6 +28,7 @@ import { DIM_OTHERS, DropFeedbackProvider, dragClickGuard, DropGap, TARGET_CLASS
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
+import { useEdgeAutoScroll } from '@/hooks/use-edge-autoscroll';
 import { TRAY, containerOf, useBookMoves } from '@/hooks/use-book-moves';
 import { sortByShelfOrder } from '@/helpers/library';
 import { normalizeText } from '@/helpers/strings';
@@ -185,12 +186,12 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                 {selecting && <GapButton onClick={() => onMoveHere(id, 0)} />}
                 {books.map((book, index) => (
                     <div key={book.id} className='flex items-end gap-1.5'>
-                        {feedback.cross && feedback.index === index && <DropGap width={feedback.width} />}
+                        {feedback.cross && feedback.index === index && <DropGap />}
                         <SortableBook book={book} mode={mode} selected={selection.has(book.id)} onToggle={onToggle} shift={gapShiftStyle(feedback, index)} />
                         {selecting && <GapButton onClick={() => onMoveHere(id, index + 1)} />}
                     </div>
                 ))}
-                {feedback.cross && feedback.index >= books.length && <DropGap width={feedback.width} />}
+                {feedback.cross && feedback.index >= books.length && <DropGap />}
                 {books.length === 0 && !selecting && !feedback.cross && <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>}
             </div>
         </SortableContext>
@@ -242,7 +243,8 @@ export const StandEditor = ({ stand, mode }) => {
     const refreshKey = ['books', workspaceId];
 
     const { moveTo, resolveDrop } = useBookMoves(byContainer);
-    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned });
+    useEdgeAutoScroll(Boolean(activeId));
+    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned, mode, fixedRem: 5 });
     const { stands } = useLibraryData();
     const otherStands = stands.filter(other => other.id !== stand.id);
 
@@ -343,7 +345,7 @@ export const StandEditor = ({ stand, mode }) => {
                     </Button>
                 </div>
             )}
-            <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => {
+            <DndContext autoScroll={false} sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => {
                     dragClickGuard.start();
                     setActiveId(String(active.id));
                 }} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => {

@@ -3,7 +3,7 @@ import { closestCenter, closestCorners, pointerWithin } from '@dnd-kit/core';
 import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
 import { useLibraryData } from '@/providers/library-provider';
-import { useSettings } from '@/hooks/use-settings';
+import { getBookScale } from '@/helpers/book-shape';
 import { cn } from '@/helpers/utils';
 import { TRAY, containerOf } from '@/hooks/use-book-moves';
 
@@ -13,29 +13,28 @@ import { TRAY, containerOf } from '@/hooks/use-book-moves';
 const DropFeedbackContext = createContext(null);
 export const DropFeedbackProvider = DropFeedbackContext.Provider;
 
-export const GAP_SPACING = 6; // px, matches gap-1.5
-
 export const useDropFeedback = containerId => {
     const feedback = useContext(DropFeedbackContext);
     const isTarget = Boolean(feedback) && feedback.containerId === containerId;
-    return { isTarget, cross: isTarget && feedback.sourceId !== containerId, index: feedback?.index ?? 0, width: feedback?.width ?? 0 };
+    return { isTarget, cross: isTarget && feedback.sourceId !== containerId, index: feedback?.index ?? 0, widthCss: feedback?.widthCss ?? '5rem' };
 };
 
-// The slot the book will take: a translucent "ghost" of the dragged book itself, at its real size.
-export const DropGap = ({ width }) => {
+// The slot the book will take: a translucent "ghost" of the dragged book, sized and placed exactly like the real
+// cell it will become (same width as on the shelf, resting on the plank; `lift` = the cell's bottom padding).
+export const DropGap = ({ lift = false }) => {
     const feedback = useContext(DropFeedbackContext);
     const { booksById } = useLibraryData();
-    const [mode] = useSettings('libraryDisplay', 'cover');
     const book = feedback ? booksById.get(feedback.bookId) : null;
-    const spine = mode === 'spine';
+    const spine = feedback?.mode === 'spine';
+    if (!book) return null;
 
     return (
-        <div aria-hidden data-block='DropGap' className='pointer-events-none relative z-10 -ml-1.5 w-0 shrink-0 self-end'>
+        <div aria-hidden data-block='DropGap' className='pointer-events-none relative z-10 w-0 shrink-0 self-end'>
             <div
-                style={{ '--gap-w': `${width}px` }}
-                className={cn('absolute bottom-0 left-0 rounded-sm opacity-55 outline-2 outline-offset-2 outline-brand/70 outline-dashed saturate-75', { 'w-(--gap-w)': !spine })}
+                style={spine ? undefined : { width: feedback.widthCss }}
+                className={cn('absolute left-0 rounded-sm opacity-55 outline-2 outline-offset-2 outline-brand/70 outline-dashed saturate-75 [--cover-radius:0.125rem]', { 'bottom-0': !lift, 'bottom-2': lift })}
             >
-                {book && (spine ? <BookSpine book={book} /> : <BookCover book={book} />)}
+                {spine ? <BookSpine book={book} /> : <BookCover book={book} />}
             </div>
         </div>
     );
@@ -62,12 +61,15 @@ export const bookDropCollision = args => {
     return [hits[0]];
 };
 
+// Spacing: the zero-width anchor adds one flex gap on each side, so the ghost sits one gap after the previous
+// book and the books after it only need to move by the ghost's own width to keep one gap on its right too.
 // Style that nudges a book aside (no layout change, so dnd-kit's measured rects stay valid).
 export const gapShiftStyle = (feedback, position) =>
-    feedback.cross && position >= feedback.index ? { transform: `translateX(${feedback.width + GAP_SPACING}px)`, transition: 'transform 200ms ease' } : { transition: 'transform 200ms ease' };
+    feedback.cross && position >= feedback.index ? { transform: `translateX(${feedback.widthCss})`, transition: 'transform 200ms ease' } : { transition: 'transform 200ms ease' };
 
 // For whoever owns the DndContext: tracks the hovered drop spot.
-export const useDropFeedbackState = ({ resolveDrop, owned }) => {
+// `mode`: library display mode; `fixedRem`: cell width when books are not scaled by size (the editor).
+export const useDropFeedbackState = ({ resolveDrop, owned, mode = 'cover', fixedRem = null }) => {
     const [feedback, setFeedback] = useState(null);
 
     const track = ({ active, over }) => {
@@ -75,8 +77,8 @@ export const useDropFeedbackState = ({ resolveDrop, owned }) => {
         const drop = resolveDrop(active, over, [active.id], owned);
         if (!drop) return setFeedback(null);
         const source = owned.find(book => book.id === active.id);
-        const next = { ...drop, bookId: String(active.id), sourceId: source ? containerOf(source) : TRAY, width: active.rect.current.initial?.width ?? 80 };
-        setFeedback(prev => (prev && prev.containerId === next.containerId && prev.index === next.index && prev.sourceId === next.sourceId && prev.bookId === next.bookId ? prev : next));
+        const next = { ...drop, bookId: String(active.id), sourceId: source ? containerOf(source) : TRAY, mode, widthCss: mode === 'spine' ? `${active.rect.current.initial?.width ?? 24}px` : `${fixedRem ?? 5 * getBookScale(source ?? {})}rem` };
+        setFeedback(prev => (prev && prev.containerId === next.containerId && prev.index === next.index && prev.sourceId === next.sourceId && prev.bookId === next.bookId && prev.widthCss === next.widthCss ? prev : next));
     };
 
     return { feedback, track, clear: () => setFeedback(null) };

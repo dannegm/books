@@ -9,6 +9,7 @@ import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { useLibraryData } from '@/providers/library-provider';
 import { DropFeedbackProvider, bookDropCollision, dragClickGuard, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
+import { useEdgeAutoScroll } from '@/hooks/use-edge-autoscroll';
 import { TRAY, useBookMoves } from '@/hooks/use-book-moves';
 import { sortByShelfOrder } from '@/helpers/library';
 
@@ -42,7 +43,8 @@ export const StandsView = ({ books, mode }) => {
         return map;
     }, [owned, shelves]);
     const { moveTo, resolveDrop } = useBookMoves(byContainer);
-    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned });
+    useEdgeAutoScroll(Boolean(activeId));
+    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned, mode });
 
     // Mouse: short drag. Touch: ~250 ms long-press so scrolling the shelf still works.
     const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }));
@@ -58,7 +60,7 @@ export const StandsView = ({ books, mode }) => {
     const activeBook = activeId ? owned.find(book => book.id === activeId) : null;
 
     return (
-        <DndContext sensors={sensors} collisionDetection={bookDropCollision} onDragStart={({ active }) => {
+        <DndContext autoScroll={false} sensors={sensors} collisionDetection={bookDropCollision} onDragStart={({ active }) => {
             dragClickGuard.start();
             setActiveId(String(active.id));
         }} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => {
