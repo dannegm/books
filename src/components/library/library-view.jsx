@@ -111,7 +111,8 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
     }, [view, books, matched, mode, width, tags]);
 
     const available = useMemo(() => new Set(letterIndex.keys()), [letterIndex]);
-    const showRail = !(view === 'books' && hasQuery) && letterIndex.size > 1;
+    // Tags have no A–Z rail: few, free-form names, and the vertical bar only added noise.
+    const showRail = view !== 'tags' && !(view === 'books' && hasQuery) && letterIndex.size > 1;
 
     const handleSelect = letter => {
         const start = ALPHABET.indexOf(letter);

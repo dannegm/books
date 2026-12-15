@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { useParams } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { TrashIcon } from '@phosphor-icons/react';
+import { Button } from '@/ui/button';
+import { deleteTagMutation } from '@/queries/tags';
+import { useConfirm } from '@/hooks/use-confirm';
 import { AuthorAvatar } from '@/components/authors/author-avatar';
 import { BookGrid } from '@/components/library/book-grid';
 import { DisplayModeToggle } from '@/components/library/library-header';
@@ -14,11 +20,17 @@ import { sortBooksByTitle } from '@/helpers/library';
 
 const OWNED = book => book.status === 'owned' || book.status === 'lent';
 
-const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoading, extra }) => {
+const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoading, extra, actions }) => {
     usePageTitle(title);
     return (
         <div data-block='CollectionPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-6'>
-            <PageHeader title={title} subtitle={subtitle} leading={leading} actions={<DisplayModeToggle value={mode} onChange={setMode} />} />
+            <PageHeader title={title} subtitle={subtitle} leading={leading} actions={
+                    <>
+                        <DisplayModeToggle value={mode} onChange={setMode} />
+                        {actions}
+                    </>
+                }
+            />
             {extra}
             {!isLoading && books.length === 0 ? (
                 <Empty className='border'>
@@ -64,12 +76,32 @@ export const SeriePage = () => {
 
 export const TagPage = () => {
     const { id } = useParams({ strict: false });
-    const { books, tagsById, isLoading } = useLibraryData();
+    const { workspaceId, books, tagsById, isLoading } = useLibraryData();
     const [mode, setMode] = useSettings('libraryDisplay', 'cover');
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
+    const confirm = useConfirm();
+    const remove = useMutation(deleteTagMutation());
     const { name, list } = useMemo(() => {
         if (id === '__none') return { name: 'Sin etiquetas', list: sortBooksByTitle(books.filter(book => OWNED(book) && !(book.book_tags?.length > 0))) };
         return { name: tagsById.get(id)?.name ?? 'Etiqueta', list: sortBooksByTitle(books.filter(book => OWNED(book) && book.book_tags?.some(row => row.tag_id === id))) };
     }, [books, tagsById, id]);
 
-    return <CollectionPage title={name} subtitle={countLabel(list.length)} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
+    const handleDelete = async () => {
+        const ok = await confirm({ title: 'Eliminar etiqueta', description: `“${name}” se quita de ${countLabel(list.length)}. Ningún libro se elimina.`, confirmLabel: 'Eliminar', variant: 'destructive' });
+        if (!ok) return;
+        await remove.mutateAsync(id);
+        await Promise.all([queryClient.invalidateQueries({ queryKey: ['tags', workspaceId] }), queryClient.invalidateQueries({ queryKey: ['books', workspaceId] })]);
+        toast.success('Etiqueta eliminada');
+        navigate({ to: '/', search: { view: 'tags' }, replace: true });
+    };
+
+    const actions =
+        id !== '__none' && tagsById.has(id) ? (
+            <Button variant='ghost' size='icon' aria-label='Eliminar etiqueta' disabled={remove.isPending} onClick={handleDelete}>
+                <TrashIcon />
+            </Button>
+        ) : null;
+
+    return <CollectionPage title={name} subtitle={countLabel(list.length)} books={list} mode={mode} setMode={setMode} isLoading={isLoading} actions={actions} />;
 };

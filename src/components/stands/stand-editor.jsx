@@ -24,7 +24,7 @@ import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
-import { DropFeedbackProvider, DropGap, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, DropFeedbackProvider, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -179,7 +179,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                 className={cn('flex min-h-24 items-end gap-1.5 px-1 pt-2', {
                     'flex-wrap overflow-y-auto': wrap,
                     'touch-pan-x overflow-x-auto overflow-y-hidden pb-0': !wrap,
-                    'bg-brand/10 shadow-[inset_0_0_0_2px_var(--color-brand)]': isOver, 'transition-colors duration-200': true,
+                    [TARGET_CLASS]: isOver, [DIM_OTHERS]: true, 'transition-[background-color,box-shadow] duration-200': true,
                 })}
             >
                 {selecting && <GapButton onClick={() => onMoveHere(id, 0)} />}
@@ -266,7 +266,7 @@ export const StandEditor = ({ stand, mode }) => {
     const collisionDetection = args => {
         const isShelf = String(args.active.id).startsWith('shelf:');
         const containers = args.droppableContainers.filter(container => (container.data.current?.type === 'shelf') === isShelf);
-        return (isShelf ? closestCenter : closestCorners)({ ...args, droppableContainers: containers });
+        return isShelf ? closestCenter({ ...args, droppableContainers: containers }) : bookDropCollision({ ...args, droppableContainers: containers });
     };
 
     const handleShelfDragEnd = async (active, over) => {
@@ -331,7 +331,7 @@ export const StandEditor = ({ stand, mode }) => {
     const selecting = selection.size > 0;
 
     return (
-        <div data-block='StandEditor' className='flex flex-col gap-4'>
+        <div data-block='StandEditor' data-dragging={Boolean(activeId) && !activeId.startsWith('shelf:')} className='group/dnd flex flex-col gap-4'>
             {selecting && (
                 <div className='sticky top-14 z-20 flex items-center justify-between gap-2 rounded-xl bg-brand px-3 py-2 text-sm text-brand-foreground shadow-md'>
                     <span>

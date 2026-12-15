@@ -4,6 +4,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { SidebarInset, SidebarProvider } from '@/ui/sidebar';
+import { BreakpointIndicator } from '@/components/debug/breakpoint-indicator';
 import { GlobalSearchProvider, SearchTrigger } from '@/components/layout/global-search';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { BOTTOM_NAV_ITEMS } from '@/constants/nav';
@@ -74,6 +75,7 @@ export const AppShell = () => {
                     </SidebarInset>
                     <BottomNav pathname={pathname} />
                 </SidebarProvider>
+                <BreakpointIndicator />
             </GlobalSearchProvider>
         </LibraryProvider>
     );

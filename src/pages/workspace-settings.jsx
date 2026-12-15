@@ -15,8 +15,9 @@ import { useWorkspace } from '@/hooks/use-workspace';
 import { useConfirm } from '@/hooks/use-confirm';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { deleteWorkspaceMutation, updateWorkspaceMutation } from '@/queries/workspaces';
-import { setWorkspaceSettingMutation, workspaceSettingQuery } from '@/queries/workspace-settings';
+import { DECK_FILTER_KEY, setWorkspaceSettingMutation, workspaceSettingQuery } from '@/queries/workspace-settings';
 import { removeWorkspaceMemberMutation } from '@/queries/collaborators';
+import { DeckFilter } from '@/components/deck/deck-filter';
 
 const COLLABORATION_KEY = 'collaborationSettings';
 const DEFAULT_COLLABORATION = { allowMemberInvites: false, allowMemberRemove: false, allowMemberEditSettings: false };
@@ -110,6 +111,13 @@ export const WorkspaceSettingsPage = () => {
             onError: onError('No se pudieron guardar los permisos'),
         }),
     );
+    const deckDefault = useQuery(workspaceSettingQuery(workspace?.id, DECK_FILTER_KEY));
+    const saveDeckDefault = useMutation(
+        setWorkspaceSettingMutation({
+            onSuccess: () => queryClient.invalidateQueries({ queryKey: ['workspace-setting', workspace?.id, DECK_FILTER_KEY] }),
+            onError: onError('No se pudo guardar'),
+        }),
+    );
     const leaveWorkspace = useMutation(
         removeWorkspaceMemberMutation({
             onSuccess: async () => {
@@ -195,6 +203,16 @@ export const WorkspaceSettingsPage = () => {
                         </Field>
                     </FieldGroup>
                     {!canEditGeneral && <p className='text-xs text-muted-foreground'>El dueño de la biblioteca no te ha dado permiso para modificar estos ajustes.</p>}
+                </SectionCard>
+
+                <SectionCard title='Calificar (baraja)'>
+                    <Field>
+                        <FieldLabel>Filtro por defecto</FieldLabel>
+                        <FieldDescription>Con qué librero o repisa se abre la baraja de Calificar para todos. Cada quien puede cambiarlo al momento sin afectar esto.</FieldDescription>
+                        <div className={canEditGeneral ? '' : 'pointer-events-none opacity-60'}>
+                            <DeckFilter value={deckDefault.data ?? null} onChange={value => saveDeckDefault.mutate({ workspaceId: workspace.id, key: DECK_FILTER_KEY, value })} />
+                        </div>
+                    </Field>
                 </SectionCard>
 
                 {isOwner && (

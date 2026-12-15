@@ -3,13 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CaretRightIcon, PencilSimpleIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CaretRightIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { BookItem } from '@/components/books/book-item';
 import { Button } from '@/ui/button';
 import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
-import { DropGap, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
+import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/helpers/utils';
 
 const SORT_TRANSITION = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
@@ -37,8 +38,11 @@ const DroppableScroller = ({ containerId, bookIds, className, label, children })
     const isOver = isOverContainer || isTarget;
     return (
         <SortableContext items={bookIds} strategy={horizontalListSortingStrategy}>
-            <div ref={setNodeRef} aria-label={label} className={cn(className, 'transition-colors duration-200', { 'bg-brand/10 shadow-[inset_0_0_0_2px_var(--color-brand)]': isOver })}>
-                {children}
+            <div className={cn('relative', DIM_OTHERS, { 'opacity-100!': isOver })}>
+                {isOver && <DropLabel>{label || 'esta repisa'}</DropLabel>}
+                <div ref={setNodeRef} aria-label={label} className={cn(className, 'transition-[background-color,box-shadow] duration-200', { [TARGET_CLASS]: isOver })}>
+                    {children}
+                </div>
             </div>
         </SortableContext>
     );
@@ -88,12 +92,20 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
 
 export const shelfLabel = (shelf, index) => shelf.name || `Repisa ${index + 1}`;
 
-export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = true, draggable = false }) => {
+export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = true, draggable = false, collapsible = false }) => {
+    const [collapsedIds, setCollapsedIds] = useSettings('collapsedStands', []);
+    const isCollapsed = collapsible && collapsedIds.includes(stand.id);
+    const toggleCollapsed = () => setCollapsedIds(isCollapsed ? collapsedIds.filter(id => id !== stand.id) : [...collapsedIds, stand.id]);
     const total = shelves.reduce((sum, shelf) => sum + (booksByShelf.get(shelf.id)?.length ?? 0), 0);
     return (
         <section data-block='StandSection' className='flex flex-col gap-2'>
             <header className='flex items-center justify-between gap-2'>
-                <Link to='/stand/$id' params={{ id: stand.id }} className='group flex min-w-0 items-center gap-2'>
+                {collapsible && (
+                    <Button variant='ghost' size='icon-sm' aria-label={isCollapsed ? 'Expandir librero' : 'Colapsar librero'} aria-expanded={!isCollapsed} onClick={toggleCollapsed}>
+                        <CaretDownIcon weight='bold' className={cn('transition-transform', { '-rotate-90': isCollapsed })} />
+                    </Button>
+                )}
+                <Link to='/stand/$id' params={{ id: stand.id }} className='group mr-auto flex min-w-0 items-center gap-2'>
                     <h2 className='truncate font-merriweather text-lg'>{stand.name}</h2>
                     <span className='text-xs text-muted-foreground'>{total}</span>
                     <CaretRightIcon className='size-4 text-muted-foreground transition-transform group-hover:translate-x-1' />
@@ -104,11 +116,13 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
                     </Button>
                 )}
             </header>
+            {!isCollapsed && (
             <StandFrame style={stand.style}>
                 {shelves.map((shelf, index) => (
                     <ShelfRow key={shelf.id} title={shelfLabel(shelf, index)} books={sortByShelfOrder(booksByShelf.get(shelf.id) ?? [])} mode={mode} containerId={draggable ? shelf.id : undefined} />
                 ))}
             </StandFrame>
+            )}
         </section>
     );
 };

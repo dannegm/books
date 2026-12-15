@@ -135,7 +135,7 @@ export const AdminWorkspacesPage = () => {
     };
 
     return (
-        <section data-block='AdminWorkspacesPage' className='mx-auto flex w-full max-w-3xl flex-col gap-4 p-4'>
+        <section data-block='AdminWorkspacesPage' className='flex w-full flex-col gap-4'>
             <h1 className='font-merriweather text-2xl'>Bibliotecas</h1>
 
             <div className='grid grid-cols-2 gap-2 sm:flex sm:gap-4'>

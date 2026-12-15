@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
-import { BooksIcon, PlusIcon } from '@phosphor-icons/react';
+import { BooksIcon, GearSixIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Skeleton } from '@/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
@@ -8,6 +8,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { LibraryView } from '@/components/library/library-view';
 import { StatsPanel } from '@/components/library/stats-panel';
 import { CatalogView } from '@/components/library/catalog-view';
+import { TagsManagerDialog } from '@/components/settings/tags-manager-dialog';
 import { StandsView } from '@/components/stands/stands-view';
 import { AddBookMenu, DisplayModeToggle, SearchBox, TagFilterBar, ViewTabs } from '@/components/library/library-header';
 import { useLibraryData } from '@/providers/library-provider';
@@ -27,6 +28,7 @@ const LoadingGrid = () => (
 );
 
 export const HomePage = () => {
+    const [manageTagsOpen, setManageTagsOpen] = useState(false);
     usePageTitle('Estantería');
     const { books, tags, tagsById, isLoading, isError, refetch } = useLibraryData();
     const [view, setView] = useQueryState('view', parseAsStringLiteral(VIEWS).withDefault('stands'));
@@ -100,11 +102,18 @@ export const HomePage = () => {
                     <div className='min-w-0 flex-1'>
                         <ViewTabs view={view} onChange={setView} />
                     </div>
-                    <DisplayModeToggle value={mode} onChange={setMode} />
+                    {view === 'tags' ? (
+                        <Button variant='outline' size='sm' onClick={() => setManageTagsOpen(true)}>
+                            <GearSixIcon /> Administrar
+                        </Button>
+                    ) : (
+                        <DisplayModeToggle value={mode} onChange={setMode} />
+                    )}
                 </div>
                 <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} />
             </header>
             {renderBody()}
+            <TagsManagerDialog open={manageTagsOpen} onOpenChange={setManageTagsOpen} />
         </div>
     );
 };

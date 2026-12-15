@@ -1,5 +1,8 @@
 import { supabase } from '@/services/supabase';
 
+// Key of the deck's default librero/repisa filter (value: null | 'none' | 'stand:ID' | 'shelf:ID').
+export const DECK_FILTER_KEY = 'deckDefaultFilter';
+
 // Per-workspace key/value store (`workspace_settings`). Key in use here:
 // `collaborationSettings` = { allowMemberInvites, allowMemberRemove,
 // allowMemberEditSettings }. An unset key is a normal state, hence

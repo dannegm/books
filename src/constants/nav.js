@@ -22,6 +22,7 @@ export const SIDEBAR_LIBRARY = [
 export const SIDEBAR_ADMIN = [
     { to: '/admin/users', label: 'Usuarios', icon: ShieldCheckIcon, match: pathname => pathname.startsWith('/admin/users') },
     { to: '/admin/workspaces', label: 'Bibliotecas', icon: BuildingsIcon, match: pathname => pathname.startsWith('/admin/workspaces') },
+    { to: '/admin/settings', label: 'Ajustes admin', icon: GearIcon, match: pathname => pathname.startsWith('/admin/settings') },
 ];
 
 // Mobile bottom nav has room for 5.

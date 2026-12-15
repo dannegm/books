@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
 import { Providers } from '@/providers/providers';
 import { AppShell } from '@/components/layout/app-shell';
 import { HomePage } from '@/pages/home';
@@ -13,6 +13,8 @@ import { AuthorPage, SeriePage, TagPage } from '@/pages/collection';
 import { PublisherPage, TranslatorPage } from '@/pages/catalog';
 import { CollaboratorsPage } from '@/pages/collaborators';
 import { WorkspaceSettingsPage } from '@/pages/workspace-settings';
+import { AdminLayout } from '@/pages/admin-layout';
+import { AdminSettingsPage } from '@/pages/admin-settings';
 import { AdminUsersPage } from '@/pages/admin-users';
 import { AdminWorkspacesPage } from '@/pages/admin-workspaces';
 import { NotFoundPage } from '@/pages/not-found';
@@ -52,15 +54,20 @@ const serieRoute = child('/serie/$key', SeriePage);
 const tagRoute = child('/tag/$id', TagPage);
 const collaboratorsRoute = child('/collaborators', CollaboratorsPage);
 const workspaceSettingsRoute = child('/workspace/settings', WorkspaceSettingsPage);
-const adminUsersRoute = child('/admin/users', AdminUsersPage);
-const adminWorkspacesRoute = child('/admin/workspaces', AdminWorkspacesPage);
+// Admin mode: /admin is a gated layout (tabs); /admin alone redirects to its first tab.
+const adminRoute = child('/admin', AdminLayout);
+const adminChild = (path, component) => createRoute({ getParentRoute: () => adminRoute, path, component });
+const adminIndexRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', beforeLoad: () => { throw redirect({ to: '/admin/workspaces', replace: true }); } });
+const adminUsersRoute = adminChild('/users', AdminUsersPage);
+const adminWorkspacesRoute = adminChild('/workspaces', AdminWorkspacesPage);
+const adminSettingsRoute = adminChild('/settings', AdminSettingsPage);
 const publisherRoute = child('/publisher/$id', PublisherPage);
 const translatorRoute = child('/translator/$id', TranslatorPage);
 
 const routeTree = rootRoute.addChildren([
     loginRoute,
     inviteRoute,
-    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminUsersRoute, adminWorkspacesRoute]),
+    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
 ]);
 
 export const router = createRouter({ routeTree });

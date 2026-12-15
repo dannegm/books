@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Link } from '@tanstack/react-router';
-import { ChartBarIcon, CopyIcon, GearSixIcon, LinkSimpleIcon, UsersIcon, PlusIcon, SignOutIcon, TrashIcon, BroomIcon } from '@phosphor-icons/react';
+import { ChartBarIcon, CopyIcon, GearSixIcon, LinkSimpleIcon, UsersIcon, PlusIcon, SignOutIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Spinner } from '@/ui/spinner';
@@ -17,13 +17,10 @@ import { useSettings } from '@/hooks/use-settings';
 import { useConfirm } from '@/hooks/use-confirm';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { myProfileQuery } from '@/queries/workspaces';
-import { deleteTagMutation, updateTagMutation } from '@/queries/tags';
 import { createInviteMutation, renameWorkspaceMutation } from '@/queries/workspace-admin';
-import { optimizeStorage } from '@/services/uploads';
 import { isBookwormsEnabled } from '@/services/bookworms';
 
 const THEMES = { system: 'Sistema', light: 'Claro', dark: 'Oscuro' };
-const KINDS = { genre: 'Género', type: 'Tipo', other: 'Otra' };
 
 const Card = ({ title, children }) => (
     <section className='flex flex-col gap-3 rounded-2xl bg-muted/25 p-4'>
@@ -52,23 +49,18 @@ export const SettingsPage = () => {
     const queryClient = useQueryClient();
     const confirm = useConfirm();
     const { user, signOut } = useAuth();
-    const { workspaceId, tags } = useLibraryData();
+    const { workspaceId } = useLibraryData();
     const { workspace, workspaces, setWorkspaceId } = useWorkspace();
     const { data: profile } = useQuery(myProfileQuery(user?.id, { enabled: !!user }));
     const [theme, setTheme] = useSettings('theme', 'system');
-    const [debug, setDebug] = useSettings('debug', false);
     const [workspaceName, setWorkspaceName] = useState(workspace?.name ?? '');
     const [inviteLink, setInviteLink] = useState(null);
     const [creating, setCreating] = useState(false);
-    const [optimizing, setOptimizing] = useState(false);
 
     const rename = useMutation(renameWorkspaceMutation());
     const invite = useMutation(createInviteMutation());
-    const updateTag = useMutation(updateTagMutation());
-    const deleteTag = useMutation(deleteTagMutation());
 
     const isOwner = workspace?.owner_id === user?.id;
-    const refreshTags = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['tags', workspaceId] }), queryClient.invalidateQueries({ queryKey: ['books', workspaceId] })]);
 
     const handleRename = async () => {
         if (!workspaceName.trim() || workspaceName === workspace.name) return;
@@ -85,27 +77,6 @@ export const SettingsPage = () => {
         toast.success('Enlace copiado (válido 7 días, un solo uso)');
     };
 
-    const handleDeleteTag = async tag => {
-        const ok = await confirm({ title: 'Eliminar etiqueta', description: `“${tag.name}” se quita de todos los libros.`, confirmLabel: 'Eliminar', variant: 'destructive' });
-        if (!ok) return;
-        await deleteTag.mutateAsync(tag.id);
-        await refreshTags();
-    };
-
-    const handleOptimize = async () => {
-        const ok = await confirm({ title: 'Optimizar almacenamiento', description: 'Se borran del bucket (solo bajo books/) las imágenes que ningún libro usa.', confirmLabel: 'Optimizar' });
-        if (!ok) return;
-        setOptimizing(true);
-        try {
-            const { totalObjects, deletedCount } = await optimizeStorage();
-            toast.success(`${deletedCount} de ${totalObjects} objetos eliminados`);
-        } catch (error) {
-            toast.error(error.message ?? 'No se pudo optimizar');
-        } finally {
-            setOptimizing(false);
-        }
-    };
-
     if (creating) return <CreateWorkspaceForm onDone={() => setCreating(false)} />;
 
     return (
@@ -120,14 +91,14 @@ export const SettingsPage = () => {
                 </div>
             </div>
 
-            <Card title='Apariencia'>
+            <Card title='Este dispositivo · Apariencia'>
                 <div className='flex items-center justify-between'>
                     <span className='text-sm'>Tema</span>
                     <Choice value={theme} options={THEMES} onChange={setTheme} />
                 </div>
             </Card>
 
-            <Card title='Biblioteca'>
+            <Card title='Biblioteca activa'>
                 {workspaces.length > 1 && (
                     <div className='flex items-center justify-between'>
                         <span className='text-sm'>Biblioteca activa</span>
@@ -163,22 +134,7 @@ export const SettingsPage = () => {
                 )}
             </Card>
 
-            <Card title='Etiquetas'>
-                {tags.length === 0 && <p className='text-sm text-muted-foreground'>Aún no hay etiquetas. Se crean al editar un libro.</p>}
-                <ul className='flex flex-col'>
-                    {tags.map(tag => (
-                        <li key={tag.id} className='flex items-center gap-2 border-b border-border/60 py-1.5'>
-                            <span className='min-w-0 flex-1 truncate text-sm'>{tag.name}</span>
-                            <Choice value={tag.kind} options={KINDS} onChange={kind => updateTag.mutate({ id: tag.id, patch: { kind } }, { onSuccess: refreshTags })} />
-                            <Button variant='ghost' size='icon-sm' aria-label={`Eliminar ${tag.name}`} onClick={() => handleDeleteTag(tag)}>
-                                <TrashIcon />
-                            </Button>
-                        </li>
-                    ))}
-                </ul>
-            </Card>
-
-            <Card title='Inteligencia artificial'>
+            <Card title='Este dispositivo · Inteligencia artificial'>
                 <AiIntegrationSection />
             </Card>
 
@@ -189,22 +145,11 @@ export const SettingsPage = () => {
             </Card>
 
             {profile?.is_super_admin && (
-                <Card title='Administración'>
-                    <div className='flex flex-wrap gap-2'>
-                        <Button variant='outline' size='sm' render={<Link to='/admin/users' />} nativeButton={false}>
-                            <UsersIcon /> Usuarios
-                        </Button>
-                        <Button variant='outline' size='sm' render={<Link to='/admin/workspaces' />} nativeButton={false}>
-                            <GearSixIcon /> Bibliotecas
-                        </Button>
-                    </div>
-                    <Button variant='outline' size='sm' className='self-start' onClick={handleOptimize} disabled={optimizing}>
-                        {optimizing ? <Spinner /> : <BroomIcon />} Optimizar almacenamiento
+                <Card title='Modo admin'>
+                    <p className='text-sm text-muted-foreground'>Usuarios, bibliotecas, depuración y mantenimiento del almacenamiento.</p>
+                    <Button variant='outline' size='sm' className='self-start' render={<Link to='/admin/workspaces' />} nativeButton={false}>
+                        <ShieldCheckIcon /> Abrir panel de admin
                     </Button>
-                    <label className='flex items-center justify-between text-sm'>
-                        Resaltar bloques (debug)
-                        <input type='checkbox' checked={debug} onChange={event => setDebug(event.target.checked)} />
-                    </label>
                 </Card>
             )}
 
