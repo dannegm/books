@@ -5,7 +5,16 @@ import { CameraSlashIcon } from '@phosphor-icons/react';
 
 const REPEAT_GUARD_MS = 3000;
 
-const HINTS = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A]]]);
+// TRY_HARDER: slower per frame but far better with blurry / low-res webcam frames (the usual desktop case).
+const HINTS = new Map([
+    [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A]],
+    [DecodeHintType.TRY_HARDER, true],
+]);
+
+// Desktop webcams default to 640x480, which is too little resolution for a barcode held at a normal distance.
+// Ask for HD and continuous autofocus (ignored where unsupported). Retry a decode every 100 ms instead of 500.
+const CONSTRAINTS = { video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] } };
+const READER_OPTIONS = { delayBetweenScanAttempts: 100, delayBetweenScanSuccess: 500 };
 
 // Inline camera scanner (own <video> + ZXing continuous decode). Book ISBNs are EAN-13.
 // Needs HTTPS on phones. Chained setup/teardown avoids the Strict Mode double-start race
@@ -29,8 +38,8 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
         $session.current = $session.current.then(async () => {
             if (cancelled) return null;
             try {
-                return await new BrowserMultiFormatReader(HINTS).decodeFromConstraints(
-                    { video: { facingMode: 'environment' } },
+                return await new BrowserMultiFormatReader(HINTS, READER_OPTIONS).decodeFromConstraints(
+                    CONSTRAINTS,
                     $video.current,
                     (result, err) => {
                         if (cancelled) return;
