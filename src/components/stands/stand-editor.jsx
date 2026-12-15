@@ -131,24 +131,6 @@ const GapButton = ({ onClick }) => (
     </button>
 );
 
-// A repisa of ANOTHER librero, shown only while dragging: drop here to move the book there (appended at the end).
-const ShelfTarget = ({ shelf, label, count }) => {
-    const { setNodeRef, isOver } = useDroppable({ id: `drop:${shelf.id}`, data: { type: 'container' } });
-    const { isTarget } = useDropFeedback(shelf.id);
-    return (
-        <div
-            ref={setNodeRef}
-            className={cn('flex min-w-28 items-center justify-between gap-2 rounded-lg border bg-background/80 px-3 py-2 text-xs transition-colors duration-200', {
-                'border-brand bg-brand/15 text-brand shadow-[0_0_0_2px_var(--color-brand)]': isOver || isTarget,
-                'border-border': !(isOver || isTarget),
-            })}
-        >
-            <span className='truncate'>{label}</span>
-            <span className='text-muted-foreground'>{count}</span>
-        </div>
-    );
-};
-
 // A collapsed repisa still accepts drops (appended at the end) so you can park books in it while others are hidden.
 const CollapsedShelf = ({ id, count, onExpand }) => {
     const { setNodeRef, isOver } = useDroppable({ id: `drop:${id}`, data: { type: 'container' } });
@@ -252,8 +234,6 @@ export const StandEditor = ({ stand, mode }) => {
     useEdgeAutoScroll(Boolean(activeId));
     const { placedId, markPlaced } = usePlacedState();
     const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned, mode, fixedRem: 5 });
-    const { stands } = useLibraryData();
-    const otherStands = stands.filter(other => other.id !== stand.id);
 
     const handleToggle = id =>
         setSelection(current => {
@@ -410,7 +390,7 @@ export const StandEditor = ({ stand, mode }) => {
                     )}
                 </div>
 
-                <div className={cn('grid items-start gap-4', { 'md:grid-cols-2': otherStands.length > 0 })}>
+                <div>
                     <TraySection containerId={TRAY} className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
                         <div className='flex items-center justify-between gap-3'>
                             <h2 className='font-merriweather text-sm'>Sin ubicar</h2>
@@ -421,33 +401,6 @@ export const StandEditor = ({ stand, mode }) => {
                         </div>
                         <Container id={TRAY} external wrap books={trayBooks} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
                     </TraySection>
-                    {otherStands.length > 0 && (
-                        <section
-                            data-block='OtherStands'
-                            className={cn('hidden flex-col gap-2 rounded-2xl border border-dashed p-3 transition-colors duration-200 md:flex', {
-                                'border-brand/50 bg-brand/5': activeBook,
-                                'border-border opacity-70': !activeBook,
-                            })}
-                        >
-                            <div>
-                                <h2 className='font-merriweather text-sm'>Mover a otro librero</h2>
-                                <p className='text-xs text-muted-foreground'>Suelta un libro en la repisa de otro librero</p>
-                            </div>
-                            {otherStands.map(other => (
-                                <div key={other.id} className='flex flex-col gap-1'>
-                                    <p className='text-xs font-medium text-muted-foreground'>{other.name}</p>
-                                    <div className='flex flex-wrap gap-1.5'>
-                                        {shelves
-                                            .filter(shelf => shelf.stand_id === other.id)
-                                            .sort((a, b) => a.sort_order - b.sort_order)
-                                            .map((shelf, index) => (
-                                                <ShelfTarget key={shelf.id} shelf={shelf} label={shelfLabel(shelf, index)} count={byContainer.get(shelf.id)?.length ?? 0} />
-                                            ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </section>
-                    )}
                 </div>
 
                 <DragOverlay dropAnimation={placedId ? null : DROP_ANIMATION}>{activeBook ? <LiftedBook book={activeBook} mode={mode} /> : null}</DragOverlay>
