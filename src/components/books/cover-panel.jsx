@@ -18,7 +18,7 @@ export const CoverPanel = ({ book, cover, choices, title, bookId, onPick, onUplo
     return (
         <div data-block='CoverPanel' className={cn('flex items-start gap-4 lg:flex-col lg:items-center', className)}>
             <div className='relative w-28 shrink-0 sm:w-36 lg:w-44'>
-                <BookCover book={book} size={PHOTO_SIZE.LIGHTBOX} className='rounded-md shadow-xl ring-1 shadow-black/30 ring-black/10' />
+                <BookCover book={book} size={PHOTO_SIZE.LIGHTBOX} className='rounded-md ring-1 shadow-black/30 ring-black/10' />
                 {isUploading && (
                     <span className='flex-center absolute inset-0 rounded-md bg-background/60 backdrop-blur-[1px]'>
                         <Spinner className='size-6' />

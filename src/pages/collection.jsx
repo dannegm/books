@@ -2,8 +2,10 @@ import { useMemo } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { TrashIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, NotePencilIcon, TrashIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/ui/collapsible';
+import { BookCover } from '@/components/books/book-cover';
 import { deleteTagMutation } from '@/queries/tags';
 import { useConfirm } from '@/hooks/use-confirm';
 import { AuthorAvatar } from '@/components/authors/author-avatar';
@@ -25,7 +27,7 @@ const OWNED = book => book.status === 'owned' || book.status === 'lent';
 const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoading, extra, actions, section }) => {
     usePageTitle(title);
     return (
-        <div data-block='CollectionPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-6'>
+        <div data-block='CollectionPage' className='mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-6'>
             <PageHeader trail={[homeTab(section.label, section.view), { label: title }]} title={title} subtitle={subtitle} leading={leading} actions={
                     <>
                         <DisplayModeToggle value={mode} onChange={setMode} />
@@ -33,7 +35,15 @@ const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoad
                     </>
                 }
             />
-            {extra}
+            {extra && (
+                <Collapsible data-block='CollectionNotes' className='flex flex-col gap-2'>
+                    <CollapsibleTrigger className='group flex items-center gap-2 self-start rounded-lg text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:size-4'>
+                        <NotePencilIcon /> Notas y datos
+                        <CaretDownIcon className='transition-transform group-data-panel-open:rotate-180' />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className='max-w-2xl'>{extra}</CollapsibleContent>
+                </Collapsible>
+            )}
             {isLoading ? (
                 <BookGridSkeleton />
             ) : books.length === 0 ? (
@@ -62,7 +72,7 @@ export const AuthorPage = () => {
         return { name, list };
     }, [books, key]);
 
-    return <CollectionPage section={{ label: 'Autores', view: 'authors' }} title={name} subtitle={countLabel(list.length)} leading={<AuthorAvatar name={name} className='size-10' />} extra={<EntityNotes table='authors' entity={authorsByKey.get(key)} />} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
+    return <CollectionPage section={{ label: 'Autores', view: 'authors' }} title={name} subtitle={countLabel(list.length)} leading={<AuthorAvatar name={name} className='size-10' />} extra={authorsByKey.get(key) ? <EntityNotes table='authors' entity={authorsByKey.get(key)} /> : null} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
 };
 
 export const SeriePage = () => {
@@ -75,7 +85,7 @@ export const SeriePage = () => {
         return { name: list[0]?.series_name ?? key, list };
     }, [books, key]);
 
-    return <CollectionPage section={{ label: 'Series', view: 'series' }} title={name} subtitle={countLabel(list.length)} extra={<EntityNotes table='series' entity={seriesByKey.get(key)} />} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
+    return <CollectionPage section={{ label: 'Series', view: 'series' }} title={name} subtitle={countLabel(list.length)} leading={list[0] && <div className='w-8 shrink-0'><BookCover book={list[0]} /></div>} extra={seriesByKey.get(key) ? <EntityNotes table='series' entity={seriesByKey.get(key)} /> : null} books={list} mode={mode} setMode={setMode} isLoading={isLoading} />;
 };
 
 export const TagPage = () => {
@@ -97,7 +107,7 @@ export const TagPage = () => {
         await remove.mutateAsync(id);
         await Promise.all([queryClient.invalidateQueries({ queryKey: ['tags', workspaceId] }), queryClient.invalidateQueries({ queryKey: ['books', workspaceId] })]);
         toast.success('Etiqueta eliminada');
-        navigate({ to: '/', search: { view: 'tags' }, replace: true });
+        navigate({ to: '/', replace: true });
     };
 
     const actions =
@@ -107,5 +117,5 @@ export const TagPage = () => {
             </Button>
         ) : null;
 
-    return <CollectionPage section={{ label: 'Etiquetas', view: 'tags' }} title={name} subtitle={countLabel(list.length)} books={list} mode={mode} setMode={setMode} isLoading={isLoading} actions={actions} />;
+    return <CollectionPage section={{ label: 'Libros', view: 'books' }} title={name} subtitle={countLabel(list.length)} books={list} mode={mode} setMode={setMode} isLoading={isLoading} actions={actions} />;
 };

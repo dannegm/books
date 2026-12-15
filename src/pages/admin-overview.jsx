@@ -12,7 +12,7 @@ import { adminOverviewQuery } from '@/queries/workspace-admin';
 
 const AdminOverviewLoading = () => (
     <div data-block='AdminOverviewLoading' className='flex flex-col gap-4'>
-        <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+        <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
             {Array.from({ length: 5 }).map((_, index) => (
                 <Skeleton key={index} className='h-16 rounded-2xl' />
             ))}
@@ -52,7 +52,7 @@ export const AdminOverviewPage = () => {
     const { counts, recentUsers, recentWorkspaces } = data;
     return (
         <div data-block='AdminOverviewPage' className='flex flex-col gap-5'>
-            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
+            <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
                 <StatTile icon={UsersIcon} value={counts.users} label='usuarios' />
                 <StatTile icon={BuildingsIcon} value={counts.workspaces} label='bibliotecas' />
                 <StatTile icon={BooksIcon} value={counts.books} label='libros' />
@@ -60,6 +60,7 @@ export const AdminOverviewPage = () => {
                 <StatTile icon={LinkSimpleIcon} value={counts.invites} label='invitaciones vigentes' />
             </div>
 
+            <div className='grid gap-5 lg:grid-cols-2 lg:items-start'>
             <SettingsGroup title='Usuarios recientes'>
                 {recentUsers.map(row => (
                     <RecentRow key={row.uuid} to='/admin/users'>
@@ -87,6 +88,7 @@ export const AdminOverviewPage = () => {
                     </RecentRow>
                 ))}
             </SettingsGroup>
+            </div>
         </div>
     );
 };

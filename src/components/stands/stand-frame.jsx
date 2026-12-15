@@ -30,6 +30,7 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
     const vars = useMemo(() => buildSkinVars(resolved, { compact }), [resolved, compact]);
     const { frame, back, extras, floor } = resolved;
     const tube = frame.type === 'tube';
+    const rounded = Boolean(frame.arch && frame.visible); // rounded-corner box instead of the old arch
     const hasFloor = Boolean(floor?.material);
     const sideClass = tube ? TUBE_SIDE : PANEL_SIDE;
 
@@ -49,23 +50,17 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
                     )}
 
                     <div className={cn('relative z-10 mx-auto flex max-w-4xl flex-col', { 'mb-[calc(var(--floor-h)*-0.45)]': hasFloor })}>
-                        {frame.arch && (
-                            <div
-                                aria-hidden
-                                className='box-border h-[clamp(2.5rem,9vw,5.5rem)] border-solid border-(--top-color) rounded-[50%_50%_0_0/100%_100%_0_0] [border-width:var(--frame-w)_var(--frame-w)_0_var(--frame-w)]'
-                            />
-                        )}
                         {extras.crown && (
                             <div
                                 aria-hidden
                                 className='skin-top relative z-20 h-(--frame-w) mx-[calc(var(--frame-w)*-0.5)] rounded-[2px] shadow-[0_0.45rem_0.7rem_-0.25rem_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.3)]'
                             />
                         )}
-                        {frame.visible && !frame.arch && (
+                        {frame.visible && !rounded && (
                             <div aria-hidden className='skin-top relative z-10 h-(--frame-w) shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_-1px_0_rgb(0_0_0/0.3)]' />
                         )}
-                        <div className='flex'>
-                            {frame.visible && <div aria-hidden className={sideClass} />}
+                        <div className={cn('flex', { 'overflow-hidden rounded-[clamp(1.5rem,7vw,3.5rem)] border-solid border-(--top-color) [border-width:var(--frame-w)]': rounded })}>
+                            {frame.visible && !rounded && <div aria-hidden className={sideClass} />}
                             <div className='relative min-w-0 flex-1'>
                                 {back.type === 'solid' && (
                                     <div aria-hidden className='skin-back absolute inset-0 shadow-[inset_0_0.7rem_1rem_-0.5rem_rgb(0_0_0/0.5),inset_0.5rem_0_0.8rem_-0.5rem_rgb(0_0_0/0.3)]' />
@@ -81,12 +76,12 @@ export const StandFrame = ({ style, compact = false, children, className }) => {
                                 )}
                                 <div className='relative'>{children}</div>
                             </div>
-                            {frame.visible && <div aria-hidden className={sideClass} />}
+                            {frame.visible && !rounded && <div aria-hidden className={sideClass} />}
                         </div>
-                        {frame.visible && !tube && (
+                        {frame.visible && !tube && !rounded && (
                             <div aria-hidden className='skin-top relative z-10 h-(--frame-w) shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_0.6rem_0.9rem_-0.3rem_rgb(0_0_0/0.35)]' />
                         )}
-                        {frame.visible && tube && (
+                        {frame.visible && tube && !rounded && (
                             <div aria-hidden className='flex justify-between'>
                                 <span className='skin-side h-1.5 w-(--frame-w) rounded-b-full' />
                                 <span className='skin-side h-1.5 w-(--frame-w) rounded-b-full' />

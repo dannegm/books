@@ -121,14 +121,13 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
     const feedback = useDropFeedback(containerId);
     const emptyTarget = books.length === 0 && feedback.cross;
     const scrollerClass = cn('scroll-fade flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 scrollbar-none', {
-        'min-h-28 px-3 pt-5': skin,
-        'min-h-44': containerId && books.length === 0,
+        'min-h-35 px-3 pt-5': skin,
         'pt-8': emptyTarget,
     });
     const Cell = containerId ? SortableCell : StaticCell;
     const cells = (
         <>
-            {books.length === 0 && !feedback.cross && (placeholders ? <BookSilhouettes mode={mode} /> : <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>)}
+            {books.length === 0 && !feedback.cross && (placeholders ? <BookSilhouettes mode={mode} /> : <p className='self-center rounded-full bg-background/90 px-3 py-1.5 text-xs text-foreground/75 italic ring-1 ring-black/10'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>)}
             {books.map((book, position) => (
                 <Fragment key={book.id}>
                 {feedback.cross && feedback.index === position && <DropGap lift={!skin} />}
@@ -166,13 +165,14 @@ export const ShelfRow = ({ title, books, mode, className, containerId, showCount
 
 export const shelfLabel = (shelf, index) => shelf.name || `Repisa ${index + 1}`;
 
-export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = true, draggable = false, collapsible = false }) => {
+export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = true, showHeader = true, draggable = false, collapsible = false }) => {
     const [collapsedIds, setCollapsedIds] = useSettings('collapsedStands', []);
     const isCollapsed = collapsible && collapsedIds.includes(stand.id);
     const toggleCollapsed = () => setCollapsedIds(isCollapsed ? collapsedIds.filter(id => id !== stand.id) : [...collapsedIds, stand.id]);
     const total = shelves.reduce((sum, shelf) => sum + (booksByShelf.get(shelf.id)?.length ?? 0), 0);
     return (
         <section data-block='StandSection' className='flex flex-col gap-2'>
+            {showHeader && (
             <header className='flex items-center justify-between gap-2'>
                 {collapsible && (
                     <Button variant='ghost' size='icon-sm' aria-label={isCollapsed ? 'Expandir librero' : 'Colapsar librero'} aria-expanded={!isCollapsed} onClick={toggleCollapsed}>
@@ -180,8 +180,8 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
                     </Button>
                 )}
                 <Link to='/stand/$id' params={{ id: stand.id }} className='group mr-auto flex min-w-0 items-center gap-2'>
-                    <h2 className='text-emboss truncate font-merriweather text-lg font-bold'>{stand.name}</h2>
-                    <span className='text-xs text-muted-foreground'>{total}</span>
+                    <h2 className='truncate font-merriweather text-lg font-bold'>{stand.name}</h2>
+                    <span className='rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums'>{total}</span>
                     <CaretRightIcon className='size-4 text-muted-foreground transition-transform group-hover:translate-x-1' />
                 </Link>
                 {showEdit && (
@@ -190,7 +190,8 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
                     </Button>
                 )}
             </header>
-            {!isCollapsed && (
+            )}
+            {(!isCollapsed || !showHeader) && (
             <StandFrame style={stand.style}>
                 {shelves.map((shelf, index) => (
                     <ShelfRow key={shelf.id} title={shelfLabel(shelf, index)} books={sortByShelfOrder(booksByShelf.get(shelf.id) ?? [])} mode={mode} containerId={draggable ? shelf.id : undefined} />

@@ -21,7 +21,7 @@ export const FavoritesPicker = ({ stats }) => {
 
     return (
         <Collapsible data-block='FavoritesPicker' className={cn('rounded-2xl', PAPER)}>
-            <CollapsibleTrigger className='group/trigger flex min-h-12 w-full items-center gap-2 px-4 text-left [&>svg]:size-4'>
+            <CollapsibleTrigger className='group/trigger flex min-h-11 w-full items-center gap-2 px-4 text-left [&>svg]:size-4'>
                 <PushPinIcon weight='fill' className='text-brand' />
                 <span className='font-merriweather text-sm'>Favoritas del inicio</span>
                 <span className='text-xs text-muted-foreground'>
@@ -32,7 +32,7 @@ export const FavoritesPicker = ({ stats }) => {
             {favorites.length > 0 && (
                 <div className='flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]'>
                     {favorites.map(key => resolveStat(key, stats)).filter(Boolean).map(tile => (
-                        <span key={tile.key} className='flex shrink-0 items-baseline gap-1.5 rounded-full bg-muted/40 px-3 py-1 text-xs'>
+                        <span key={tile.key} className='flex shrink-0 items-baseline gap-1.5 rounded-full border border-border px-3 py-1 text-xs'>
                             <span className='font-merriweather text-brand'>{tile.value}</span>
                             {tile.label}
                         </span>

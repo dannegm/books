@@ -1,4 +1,3 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useLibraryStats } from '@/hooks/use-library-stats';
 import { useLibraryData } from '@/providers/library-provider';
@@ -27,28 +26,31 @@ export const StatsPage = () => {
         return (
             <>
                 <StatsHero stats={stats} />
-                <FavoritesPicker stats={stats} />
-                <div className='grid items-start gap-4 lg:grid-cols-2'>
+                <TimelineCard stats={stats} />
+                {/* Masonry: CSS columns flow cards top-to-bottom per column, so cards that render nothing leave no empty cells. */}
+                <div data-block='StatsFlow' className='columns-1 gap-4 lg:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid'>
                     <ReadingCard stats={stats} />
-                    <CompositionCard stats={stats} />
                     <RankingCard stats={stats} />
+                    <CompositionCard stats={stats} />
                     <SeriesCard stats={stats} />
-                    <TimelineCard stats={stats} />
                     <LocationCard stats={stats} />
-                    <QualityCard stats={stats} />
                     <ExtremesCard stats={stats} />
+                    <QualityCard stats={stats} />
                     <MoneyCard stats={stats} />
                     <RepeatedCard stats={stats} />
                     <StatusCard stats={stats} />
                 </div>
+                <FavoritesPicker stats={stats} />
             </>
         );
     })();
 
     return (
-        <div data-block='StatsPage' className='mx-auto flex w-full max-w-6xl flex-col gap-4 p-4'>
-            <Breadcrumbs trail={[{ label: 'Estadísticas' }]} />
-            <h1 className='font-merriweather text-xl'>Estadísticas</h1>
+        <div data-block='StatsPage' className='page-wide'>
+            <div className='flex items-baseline justify-between gap-3 pt-1'>
+                <h1 className='font-merriweather text-xl leading-tight font-bold'>Estadísticas</h1>
+                {stats.titles > 0 && <span className='hidden text-xs text-muted-foreground sm:inline'>Fija favoritas para tu inicio al final de la página</span>}
+            </div>
             {content}
         </div>
     );

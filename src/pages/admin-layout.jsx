@@ -48,7 +48,7 @@ export const AdminLayout = () => {
 
     if (isLoading || !isAdmin) {
         return (
-            <div data-block='AdminLoading' className='mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4'>
+            <div data-block='AdminLoading' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4'>
                 <Skeleton className='h-16 w-full rounded-2xl' />
                 <Skeleton className='h-48 w-full rounded-2xl' />
             </div>
@@ -56,7 +56,7 @@ export const AdminLayout = () => {
     }
 
     return (
-        <div data-block='AdminLayout' className='mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6'>
+        <div data-block='AdminLayout' className='mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-6'>
             <PageHeader
                 title='Admin'
                 subtitle='Consola de books'

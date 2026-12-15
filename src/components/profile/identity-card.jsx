@@ -19,17 +19,17 @@ export const IdentityCard = ({ identity, onNameChange, onColorChange, onGenderCh
             <UserAvatar
                 key={`${identity.avatarSeed}:${identity.gender}`}
                 user={{ avatar_seed: identity.avatarSeed, gender: identity.gender, color: identity.color, name: identity.name }}
-                className='size-24 shadow-md shadow-black/15 ring-4 ring-background'
+                className='size-24 ring-4 ring-background'
                 imageClassName='animate-in fade-in zoom-in-50 duration-300'
             />
             <Tooltip>
-                <TooltipTrigger render={<button type='button' onClick={onRegenerateAvatar} aria-label='Otro avatar' className='absolute -right-1 -bottom-1 flex size-9 items-center justify-center rounded-full bg-brand text-white shadow-md shadow-black/20 ring-2 ring-background transition-transform active:scale-95 [&>svg]:size-5' />}>
+                <TooltipTrigger render={<button type='button' onClick={onRegenerateAvatar} aria-label='Otro avatar' className='absolute -right-1 -bottom-1 flex size-9 items-center justify-center rounded-full bg-brand text-white ring-2 ring-background transition-transform active:scale-95 [&>svg]:size-5' />}>
                     <DiceFiveIcon weight='bold' />
                 </TooltipTrigger>
                 <TooltipContent>Otro avatar</TooltipContent>
             </Tooltip>
             <ColorPicker value={identity.color} onChange={onColorChange}>
-                <button type='button' aria-label='Color del avatar' style={{ '--swatch-color': identity.color }} className='absolute -top-1 -left-1 flex size-9 items-center justify-center rounded-full bg-(--swatch-color) text-white shadow-md shadow-black/20 ring-2 ring-background transition-transform active:scale-95 [&>svg]:size-4'>
+                <button type='button' aria-label='Color del avatar' style={{ '--swatch-color': identity.color }} className='absolute -top-1 -left-1 flex size-9 items-center justify-center rounded-full bg-(--swatch-color) text-white ring-2 ring-background transition-transform active:scale-95 [&>svg]:size-4'>
                     <PaletteIcon weight='bold' />
                 </button>
             </ColorPicker>

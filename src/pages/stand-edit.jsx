@@ -30,12 +30,11 @@ export const StandEditPage = () => {
             <PageHeader
                 trail={[homeTab('Stands', 'stands'), { label: stand.name, to: '/stand/$id', params: { id: stand.id } }, { label: 'Acomodar' }]}
                 title={`Acomodar · ${stand.name}`}
-                subtitle='Arrastra los libros entre repisas, o tócalos para seleccionarlos y moverlos'
+                subtitle='Arrastra o toca libros para moverlos'
                 actions={
                     <>
-                        <DisplayModeToggle value={mode} onChange={setMode} />
-                        <Button variant='outline' size='sm' render={<Link to='/stand/$id/design' params={{ id }} />} nativeButton={false}>
-                            <PaletteIcon /> Diseño
+                        <Button variant='outline' size='sm' aria-label='Diseño' render={<Link to='/stand/$id/design' params={{ id }} />} nativeButton={false}>
+                            <PaletteIcon /> <span className='max-sm:sr-only'>Diseño</span>
                         </Button>
                         <Button size='sm' render={<Link to='/stand/$id' params={{ id }} />} nativeButton={false}>
                             <CheckIcon /> Listo
@@ -43,7 +42,7 @@ export const StandEditPage = () => {
                     </>
                 }
             />
-            <StandEditor stand={stand} mode={mode} />
+            <StandEditor stand={stand} mode={mode} toolbarEnd={<DisplayModeToggle value={mode} onChange={setMode} exclude={['list']} />} />
         </div>
     );
 };

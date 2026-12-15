@@ -180,27 +180,33 @@ export const DeckPage = () => {
     const isExhausted = index >= queue.length;
 
     return (
-        <div data-block='DeckPage' className='mx-auto flex h-[calc(100dvh-5.5rem)] max-w-md flex-col gap-3 px-4 py-4 md:h-[calc(100dvh-2rem)]'>
-            <header className='flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-1.5'>
-                    <h1 className='text-emboss font-merriweather text-2xl font-bold'>Calificar</h1>
+        <div data-block='DeckPage' className='flex h-[calc(100dvh-var(--app-header-h)-4.5rem-env(safe-area-inset-bottom))] flex-col gap-3 overflow-hidden px-4 py-3 md:h-[calc(100dvh-var(--app-header-h)-1rem)]'>
+            <header data-block='DeckHeader' className='flex items-center gap-2'>
+                <DeckFilter value={filter} onChange={handleFilterChange} className='h-9 min-w-0 flex-1 sm:w-64 sm:flex-none' />
+                <div className='ml-auto flex shrink-0 items-center gap-2'>
                     <Tooltip>
-                        <TooltipTrigger render={<Button variant='ghost' size='icon-sm' disabled={actions.length === 0} onClick={undo} />}>
+                        <TooltipTrigger render={<Button variant='outline' size='icon' className='size-9 rounded-xl' disabled={actions.length === 0} onClick={undo} />}>
                             <ArrowUUpLeftIcon />
                             <span className='sr-only'>Deshacer</span>
                         </TooltipTrigger>
                         <TooltipContent side='bottom'>Deshacer (⌘Z)</TooltipContent>
                     </Tooltip>
+                    <Tooltip>
+                        <TooltipTrigger render={<Button variant='outline' size='icon' className='size-9 rounded-xl' onClick={() => setHistoryOpen(true)} />}>
+                            <ClockCounterClockwiseIcon />
+                            <span className='sr-only'>Historial</span>
+                        </TooltipTrigger>
+                        <TooltipContent side='bottom'>Historial</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                        <TooltipTrigger render={<Button variant='outline' size='icon' className='size-9 rounded-xl' onClick={() => resetDeck(buildDeckQueue(scoped, ratedIds))} />}>
+                            <ShuffleIcon />
+                            <span className='sr-only'>Barajar de nuevo</span>
+                        </TooltipTrigger>
+                        <TooltipContent side='bottom'>Barajar de nuevo ({unrated.length} sin calificar)</TooltipContent>
+                    </Tooltip>
                 </div>
-                <Button variant='outline' size='sm' onClick={() => setHistoryOpen(true)}>
-                    <ClockCounterClockwiseIcon /> Historial
-                </Button>
             </header>
-
-            <div className='flex items-center gap-2'>
-                <DeckFilter value={filter} onChange={handleFilterChange} className='flex-1' />
-                <span className='shrink-0 text-xs text-muted-foreground'>{unrated.length} sin calificar</span>
-            </div>
 
             {debug && (
                 <div data-block='DeckDebugCounts' className='rounded-lg border border-dashed bg-muted/50 px-3 py-2 text-xs text-muted-foreground'>
@@ -208,23 +214,26 @@ export const DeckPage = () => {
                 </div>
             )}
 
+            <div className='mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-3'>
             <Deck className='min-h-0 flex-1'>
                 <DeckCards currentIndex={index} onCurrentIndexChange={setIndex} onSwipe={handleSwipe} exitSpec={exitSpec} resetToken={resetToken} stackSize={4} scale={0.06} className='size-full'>
                     {visibleQueue.map(book => (
-                        <DeckBookCard key={book.id} book={book} likes={ratingsByBook.get(book.id)?.likes ?? []} dislikes={ratingsByBook.get(book.id)?.dislikes ?? []} showLocation={!filter?.startsWith('shelf:')} />
+                        <DeckBookCard key={book.id} book={book} likes={ratingsByBook.get(book.id)?.likes ?? []} dislikes={ratingsByBook.get(book.id)?.dislikes ?? []} />
                     ))}
                 </DeckCards>
-                <DeckEmpty className='rounded-3xl border-dashed'>
-                    <div className='flex flex-col items-center gap-3 p-6 text-center'>
-                        <p className='font-merriweather text-lg'>{queue.length === 0 ? 'No hay libros por calificar' : 'Ya no hay más por calificar'}</p>
-                        <Button variant='outline' onClick={() => resetDeck(buildDeckQueue(scoped, ratedIds))}>
-                            <ShuffleIcon /> Empezar de nuevo
-                        </Button>
-                    </div>
-                </DeckEmpty>
+                {isExhausted && (
+                    <DeckEmpty className='rounded-3xl border-dashed'>
+                        <div className='flex flex-col items-center gap-3 p-6 text-center'>
+                            <p className='font-merriweather text-lg'>{queue.length === 0 ? 'No hay libros por calificar' : 'Ya no hay más por calificar'}</p>
+                            <Button variant='outline' onClick={() => resetDeck(buildDeckQueue(scoped, ratedIds))}>
+                                <ShuffleIcon /> Empezar de nuevo
+                            </Button>
+                        </div>
+                    </DeckEmpty>
+                )}
             </Deck>
 
-            <div className='flex items-center gap-3'>
+            <div data-block='DeckControls' className='flex items-center gap-3 pb-1'>
                 <Button variant='outline' disabled={isExhausted} onClick={() => vote(false)} className='h-12 flex-1 rounded-full border-rose-500/30 text-rose-500 hover:bg-rose-500/10 [&>svg]:size-5'>
                     <ThumbsDownIcon weight='bold' /> NOPE
                 </Button>
@@ -234,6 +243,7 @@ export const DeckPage = () => {
                 <Button variant='outline' disabled={isExhausted} onClick={() => vote(true)} className='h-12 flex-1 rounded-full border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10 [&>svg]:size-5'>
                     <ThumbsUpIcon weight='bold' /> YUP
                 </Button>
+            </div>
             </div>
 
             <RatedBooksDialog

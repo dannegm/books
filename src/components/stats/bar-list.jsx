@@ -26,10 +26,10 @@ export const BarList = ({ rows, limit = 8, format = n, empty, color }) => {
                         <span className='flex w-28 shrink-0 items-center truncate sm:w-40'>
                             <span className='truncate'>{item.label}</span>
                         </span>
-                        <span className='h-2.5 flex-1 overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_1px_rgb(0_0_0/0.12)]'>
+                        <span className='h-2.5 flex-1 overflow-hidden rounded-full bg-muted'>
                             <span
                                 style={{ '--bar': grown ? `${(item.value / max) * 100}%` : '0%', '--c': color ?? 'var(--brand)' }}
-                                className='block h-full w-(--bar) rounded-full bg-(--c) shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-[width] duration-700 ease-out motion-reduce:transition-none'
+                                className='block h-full w-(--bar) rounded-full bg-(--c) transition-[width] duration-700 ease-out motion-reduce:transition-none'
                             />
                         </span>
                         <span className='w-14 shrink-0 text-right font-merriweather text-xs tabular-nums'>{format(item.value)}</span>

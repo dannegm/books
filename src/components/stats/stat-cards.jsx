@@ -12,7 +12,7 @@ import { MONEY, d, foldRows, monthLabel, n, percent } from '@/components/stats/f
 import { PALETTE } from '@/components/stats/palette';
 
 const Average = ({ label, value }) => (
-    <div className='flex flex-1 flex-col rounded-xl bg-muted/30 px-3 py-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)]'>
+    <div className='flex flex-1 flex-col rounded-xl border border-border px-3 py-2'>
         <span className='text-[0.7rem] text-muted-foreground'>{label}</span>
         <span className='inline-flex items-center gap-1 font-merriweather text-lg text-brand [&>svg]:size-4'>
             {d(value)} {value != null && <StarIcon weight='fill' />}
@@ -99,23 +99,25 @@ export const TimelineCard = ({ stats: s }) => {
     };
     const current = dimensions[dimension];
     return (
-        <ChartCard title='Línea de tiempo' className='lg:col-span-2' action={<ScrollTabs value={dimension} onValueChange={setDimension} options={Object.entries(dimensions).map(([value, { label }]) => ({ value, label }))} />}>
+        <ChartCard title='Línea de tiempo' action={<ScrollTabs value={dimension} onValueChange={setDimension} options={Object.entries(dimensions).map(([value, { label }]) => ({ value, label }))} />}>
             <ColumnChart key={dimension} rows={current.rows} empty={current.empty} tick={current.tick} unit={dimension === 'finished' ? 'terminados' : 'libros'} />
         </ChartCard>
     );
 };
 
-export const LocationCard = ({ stats: s }) => (
-    <ChartCard title='Libreros'>
-        <ShelfChart standRows={s.standRows} unplaced={s.location.unplaced} />
-    </ChartCard>
-);
+export const LocationCard = ({ stats: s }) =>
+    s.standRows.length === 0 && !s.location.unplaced ? null : (
+        <ChartCard title='Libreros'>
+            <ShelfChart standRows={s.standRows} unplaced={s.location.unplaced} />
+        </ChartCard>
+    );
 
-export const SeriesCard = ({ stats: s }) => (
-    <ChartCard title='Series'>
-        <SeriesProgress rows={s.seriesProgress} completeCount={s.completeSeries.length} />
-    </ChartCard>
-);
+export const SeriesCard = ({ stats: s }) =>
+    s.seriesProgress.length === 0 ? null : (
+        <ChartCard title='Series'>
+            <SeriesProgress rows={s.seriesProgress} completeCount={s.completeSeries.length} />
+        </ChartCard>
+    );
 
 export const QualityCard = ({ stats: s }) => (
     <ChartCard title='Datos por completar'>
@@ -169,7 +171,7 @@ export const StatusCard = ({ stats: s }) => {
         <ChartCard title='Otros estados'>
             <div className='grid grid-cols-2 gap-2'>
                 {rows.map(([label, value]) => (
-                    <div key={label} className='flex flex-col rounded-xl bg-muted/30 px-3 py-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)]'>
+                    <div key={label} className='flex flex-col rounded-xl border border-border px-3 py-2'>
                         <span className='font-merriweather text-xl tabular-nums'>{n(value)}</span>
                         <span className='text-xs text-muted-foreground'>{label}</span>
                     </div>

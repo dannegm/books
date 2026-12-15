@@ -14,6 +14,7 @@ export const NumberScrubber = ({
     step = 1,
     scrubSensitivity = 0.5,
     className,
+    wrapperClassName,
     ref,
     ...rest
 }) => {
@@ -68,7 +69,7 @@ export const NumberScrubber = ({
     }, [value]);
 
     return (
-        <div className='group relative w-fit' data-block='NumberScrubber'>
+        <div className={cn('group relative w-fit', wrapperClassName)} data-block='NumberScrubber'>
             <Input
                 ref={ref}
                 type='number'

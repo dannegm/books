@@ -3,13 +3,15 @@ import { normalizeText } from '@/helpers/strings';
 const BASE_URL = import.meta.env.VITE_BOOKWORMS_API_URL || 'https://endpoints.hckr.mx/bookworms';
 const API_KEY = import.meta.env.VITE_BOOKWORMS_API_KEY;
 const TIMEOUT_MS = 8000;
+// The catalog search runs a fuzzy index on the server and takes 5-25 s, far above the other routes.
+const SEARCH_TIMEOUT_MS = 45000;
 
 // bookworms features only show up when the key is configured.
 export const isBookwormsEnabled = () => Boolean(API_KEY);
 
 const request = async (path, options = {}) => {
     const res = await fetch(`${BASE_URL}${path}`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(options.timeout ?? TIMEOUT_MS),
         ...options,
         headers: { 'x-dnn-apikey': API_KEY, ...options.headers },
     });
@@ -24,7 +26,7 @@ const unwrap = async res => {
 };
 
 export const searchBookworms = async query => {
-    const res = await request(`/search/books?q=${encodeURIComponent(query)}&limit=10`);
+    const res = await request(`/search/books?q=${encodeURIComponent(query)}&limit=10`, { timeout: SEARCH_TIMEOUT_MS });
     const body = await res.json();
     if (body.error) throw new Error(body.error);
     return body.data ?? [];
@@ -49,7 +51,7 @@ const surnameOf = name => normalizeText(name).split(/[^a-z]+/).filter(Boolean).a
 // the candidates are offered for a manual pick — never an automatic weak link.
 export const matchBookworms = async ({ title, authors = [] }) => {
     if (!isBookwormsEnabled() || !title) return { match: null, candidates: [] };
-    const results = await searchBookworms([title, authors[0]].filter(Boolean).join(' '));
+    const results = await searchBookworms(title); // title only: the server's fuzzy search returns nothing for "title + author" strings
 
     const scored = results.map(book => {
         const similarity = jaccard(title, book.title ?? '');

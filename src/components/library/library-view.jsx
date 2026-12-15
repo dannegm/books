@@ -22,14 +22,21 @@ import { normalizeText } from '@/helpers/strings';
 
 const RAIL_ITEMS = ALPHABET.map(letter => ({ value: letter, label: letter }));
 
+// Covers scale 3 -> 8 columns with the available width (≈130px minimum per cover on desktop).
 const getCoverColumns = width => {
-    if (width < 560) return 3;
-    if (width < 720) return 4;
-    if (width < 1000) return 6;
+    if (width < 480) return 3;
+    if (width < 640) return 4;
+    if (width < 800) return 5;
+    if (width < 960) return 6;
+    if (width < 1100) return 7;
     return 8;
 };
 
-const getCardColumns = width => (width < 520 ? 2 : width < 800 ? 3 : 4);
+const getListColumns = width => (width < 720 ? 1 : 2);
+
+// Author cards are horizontal (avatar + name + count); tag cards are compact tiles.
+const getAuthorColumns = width => (width < 480 ? 1 : width < 720 ? 2 : width < 1000 ? 3 : 4);
+const getTagColumns = width => (width < 480 ? 2 : width < 720 ? 3 : width < 1000 ? 4 : 5);
 
 const withLetters = (groups, makeRows) => {
     const rows = [];
@@ -44,7 +51,7 @@ const withLetters = (groups, makeRows) => {
 
 const buildBookRows = ({ books, mode, width, letters }) => {
     const makeRows = items => {
-        if (mode === 'list') return items.map(book => ({ type: 'list', book }));
+        if (mode === 'list') return chunk(items, getListColumns(width)).map(row => ({ type: 'lists', items: row, cols: getListColumns(width) }));
         if (mode === 'spine') return packRows(items, book => getSpineWidth(book.pages), width).map(row => ({ type: 'spines', items: row }));
         return chunk(items, getCoverColumns(width)).map(row => ({ type: 'covers', items: row, cols: getCoverColumns(width) }));
     };
@@ -55,8 +62,8 @@ const buildBookRows = ({ books, mode, width, letters }) => {
 const LOOSE = { series: 'Sin serie', tags: 'Sin etiquetas' };
 
 const buildGroupRows = ({ view, books, tags, width }) => {
-    const cols = getCardColumns(width);
     if (view === 'authors') {
+        const cols = getAuthorColumns(width);
         const authors = groupAuthors(books);
         return withLetters(groupByLetter(authors, author => authorSurname(author.name)), items =>
             chunk(items, cols).map(row => ({ type: 'authors', items: row, cols })),
@@ -69,6 +76,7 @@ const buildGroupRows = ({ view, books, tags, width }) => {
         const groups = groupByLetter(entries, entry => (entry.key === '__none' ? '~' : titleSortKey(entry.name)));
         return withLetters(groups, items => items.map(item => ({ type: 'series', item, index: counter++ })));
     }
+    const cols = getTagColumns(width);
     const { tags: list, loose } = groupTags(books, tags);
     const entries = loose.length > 0 ? [...list, { key: '__none', name: LOOSE.tags, books: loose }] : list;
     const max = Math.max(1, ...entries.map(entry => entry.books.length));
@@ -77,7 +85,7 @@ const buildGroupRows = ({ view, books, tags, width }) => {
 };
 
 const LetterHeader = ({ letter }) => (
-    <h2 className='sticky top-(--app-header-h) z-0 flex items-center gap-3 pt-5 pb-2 font-merriweather text-lg font-bold text-brand/70 after:h-px after:flex-1 after:bg-border/70'>{letter}</h2>
+    <h2 className='flex items-center gap-3 pt-6 pb-2 font-merriweather text-sm font-bold text-brand after:h-px after:flex-1 after:bg-border/70'>{letter}</h2>
 );
 
 // The scrollable body of the home tabs Libros / Autores / Series / Tags
@@ -132,11 +140,17 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                         ))}
                     </div>
                 );
-            case 'list':
-                return <BookItem book={row.book} mode='list' query={query} />;
+            case 'lists':
+                return (
+                    <div style={{ '--cols': `repeat(${row.cols}, minmax(0, 1fr))` }} className='grid grid-cols-(--cols) gap-x-8'>
+                        {row.items.map(book => (
+                            <BookItem key={book.id} book={book} mode='list' query={query} />
+                        ))}
+                    </div>
+                );
             case 'spines':
                 return (
-                    <div className='flex items-end gap-1 border-b-4 border-(--wood-lo) pt-3 pb-0'>
+                    <div className='flex items-end gap-1 border-b border-border pt-4 pb-0'>
                         {row.items.map(book => (
                             <BookItem key={book.id} book={book} mode='spine' />
                         ))}
@@ -156,7 +170,7 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                 return (
                     <div style={{ '--cols': `repeat(${row.cols}, minmax(0, 1fr))` }} className='grid grid-cols-(--cols) gap-3 pb-3'>
                         {row.items.map(tag => (
-                            <TagCard key={tag.key} tag={tag} maxCount={row.max} query={query} />
+                            <TagCard key={tag.key} tag={tag} query={query} />
                         ))}
                     </div>
                 );
@@ -167,7 +181,6 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
 
     const getKey = (row, index) => {
         if (row.type === 'letter') return `l:${row.letter}`;
-        if (row.type === 'list') return `b:${row.book.id}`;
         if (row.type === 'series') return `s:${row.item.key}`;
         return `${row.type}:${row.items[0]?.id ?? row.items[0]?.key ?? index}`;
     };
@@ -175,10 +188,10 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
     return (
         <div ref={$wrapper} data-block='LibraryView' className={showRail ? 'pr-5' : undefined}>
             {width > 0 && (
-                <VirtualRows rows={rows} renderRow={renderRow} getKey={getKey} estimateSize={view === 'books' && mode === 'cover' ? 220 : 120} scrollPaddingStart={scrollPaddingStart} handleRef={handleRef} />
+                <VirtualRows rows={rows} renderRow={renderRow} getKey={getKey} estimateSize={view === 'books' && mode === 'cover' ? 220 : view === 'books' && mode === 'list' ? 80 : 120} scrollPaddingStart={scrollPaddingStart} handleRef={handleRef} />
             )}
             {showRail && (
-                <IndexRail items={RAIL_ITEMS} available={available} onSelect={handleSelect} className='top-[calc(var(--app-header-h)+10rem)] right-0 bottom-24 lg:bottom-6' />
+                <IndexRail items={RAIL_ITEMS} available={available} onSelect={handleSelect} className='top-[calc(var(--app-header-h)+8.5rem)] right-0 bottom-24 lg:top-[calc(var(--app-header-h)+6rem)] lg:bottom-6' />
             )}
         </div>
     );

@@ -1,4 +1,4 @@
-import { CaretDownIcon, FunnelIcon, ListBulletsIcon, MagnifyingGlassIcon, PlusIcon, RowsIcon, SquaresFourIcon, XIcon, BarcodeIcon, PencilSimpleLineIcon } from '@phosphor-icons/react';
+import { BookIcon, CaretDownIcon, GearSixIcon, ColumnsIcon, FunnelIcon, ListBulletsIcon, MagnifyingGlassIcon, PlusIcon, XIcon, BarcodeIcon, PencilSimpleLineIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
@@ -9,12 +9,12 @@ import { cn } from '@/helpers/utils';
 
 export const VIEW_LABEL = { books: 'Libros', authors: 'Autores', stands: 'Stands', series: 'Series', tags: 'Tags', publishers: 'Editoriales', translators: 'Traductores' };
 const MAIN_VIEWS = ['stands', 'books', 'authors'];
-const MORE_VIEWS = ['series', 'tags', 'publishers', 'translators'];
+const MORE_VIEWS = ['series', 'publishers', 'translators'];
 
 export const DISPLAY_MODES = [
-    { value: 'cover', label: 'Portada', icon: SquaresFourIcon },
+    { value: 'cover', label: 'Portada', icon: BookIcon },
     { value: 'list', label: 'Lista', icon: ListBulletsIcon },
-    { value: 'spine', label: 'Espina', icon: RowsIcon },
+    { value: 'spine', label: 'Espina', icon: ColumnsIcon },
 ];
 
 const TabButton = ({ active, className, children, ...props }) => (
@@ -23,8 +23,8 @@ const TabButton = ({ active, className, children, ...props }) => (
         role='tab'
         aria-selected={active}
         className={cn(
-            'relative flex h-9 flex-1 items-center justify-center gap-0.5 rounded-lg border border-transparent px-2 text-sm font-medium text-foreground/60 transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
-            { 'surface-raised text-foreground': active },
+            'relative flex h-9 flex-1 items-center justify-center gap-0.5 rounded-lg border border-transparent px-2 text-sm font-medium text-foreground/60 transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 lg:flex-none lg:px-3.5',
+            { 'border-border bg-background text-foreground': active },
             className,
         )}
         {...props}
@@ -34,11 +34,11 @@ const TabButton = ({ active, className, children, ...props }) => (
 );
 
 // Tabs: Stands / Libros / Autores / Más (Series, Tags, Editoriales, Traductores). "Más" takes the label of
-// the chosen view while one of them is active. Recessed track, raised thumb.
-export const ViewTabs = ({ view, onChange }) => {
+// the chosen view while one of them is active. Flat muted track, outlined active segment.
+export const ViewTabs = ({ view, onChange, className }) => {
     const isMore = MORE_VIEWS.includes(view);
     return (
-        <div role='tablist' data-block='ViewTabs' className='surface-inset flex gap-0.5 rounded-xl p-0.75'>
+        <div role='tablist' data-block='ViewTabs' className={cn('flex gap-0.5 overflow-x-auto rounded-xl bg-muted/60 p-0.5 no-scrollbar [scrollbar-width:none] [&>*]:shrink-0', className)}>
             {MAIN_VIEWS.map(value => (
                 <TabButton key={value} active={view === value} onClick={() => onChange(value)}>
                     {VIEW_LABEL[value]}
@@ -61,18 +61,23 @@ export const ViewTabs = ({ view, onChange }) => {
     );
 };
 
-export const DisplayModeToggle = ({ value, onChange }) => (
-    <div data-block='DisplayModeToggle' className='surface-inset flex rounded-xl p-0.5'>
-        {DISPLAY_MODES.map(mode => (
+// `exclude`: modes that make no sense where it is shown (stands have no list view). A selected excluded mode falls back to the first one left.
+export const DisplayModeToggle = ({ value, onChange, className, exclude = [] }) => {
+    const modes = DISPLAY_MODES.filter(mode => !exclude.includes(mode.value));
+    const current = modes.some(mode => mode.value === value) ? value : modes[0].value;
+    return (
+    <div data-block='DisplayModeToggle' className={cn('flex rounded-xl bg-muted/60 p-0.5', className)}>
+        {modes.map(mode => (
             <Tooltip key={mode.value}>
                 <TooltipTrigger
                     render={
                         <button
                             type='button'
                             aria-label={mode.label}
+                            aria-pressed={current === mode.value}
                             onClick={() => onChange(mode.value)}
-                            className={cn('flex-center size-8 rounded-lg border border-transparent text-foreground/60 transition-all hover:text-foreground [&>svg]:size-4', {
-                                'surface-raised text-foreground': value === mode.value,
+                            className={cn('flex-center size-9 rounded-lg border border-transparent text-foreground/60 transition-colors hover:text-foreground [&>svg]:size-4', {
+                                'border-border bg-background text-foreground': current === mode.value,
                             })}
                         />
                     }
@@ -84,15 +89,16 @@ export const DisplayModeToggle = ({ value, onChange }) => (
         ))}
     </div>
 );
+};
 
-export const SearchBox = ({ value, onChange }) => (
-    <div className='relative flex-1'>
+export const SearchBox = ({ value, onChange, className, placeholder = 'Buscar título, autor, serie, ISBN…' }) => (
+    <div className={cn('relative min-w-0 flex-1', className)}>
         <MagnifyingGlassIcon className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
         <Input
             value={value}
             onChange={event => onChange(event.target.value)}
-            placeholder='Buscar título, autor, serie, ISBN…'
-            className='surface-inset h-10 rounded-xl border-transparent bg-transparent pr-9 pl-9 focus-visible:bg-background'
+            placeholder={placeholder}
+            className='h-10 rounded-xl border-transparent bg-muted/60 pr-9 pl-9 focus-visible:bg-background'
             enterKeyHint='search'
         />
         {value && (
@@ -103,13 +109,15 @@ export const SearchBox = ({ value, onChange }) => (
     </div>
 );
 
-export const AddBookMenu = ({ onManual }) => (
+// Primary action: icon-only on mobile, icon + label from lg. `scanSearch` lets other pages (Deseos) preset the status.
+export const AddBookMenu = ({ onManual, scanSearch, className, label = 'Agregar' }) => (
     <ResponsiveDropdownMenu>
-        <ResponsiveDropdownMenuTrigger render={<Button size='icon' className='btn-raised size-10 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90' aria-label='Agregar libro' />}>
+        <ResponsiveDropdownMenuTrigger render={<Button aria-label='Agregar libro' className={cn('h-10 rounded-xl bg-brand px-0 text-brand-foreground hover:bg-brand/90 max-lg:w-10 lg:px-3.5', className)} />}>
             <PlusIcon weight='bold' />
+            <span className='hidden lg:inline'>{label}</span>
         </ResponsiveDropdownMenuTrigger>
         <ResponsiveDropdownMenuContent align='end'>
-            <ResponsiveDropdownMenuItem render={<Link to='/scan' />}>
+            <ResponsiveDropdownMenuItem render={<Link to='/scan' search={scanSearch} />}>
                 <BarcodeIcon /> Escanear ISBN
             </ResponsiveDropdownMenuItem>
             <ResponsiveDropdownMenuItem onClick={onManual}>
@@ -119,15 +127,39 @@ export const AddBookMenu = ({ onManual }) => (
     </ResponsiveDropdownMenu>
 );
 
+// Result count + removable chips for whatever is narrowing the list (search, tag).
+export const ActiveFilters = ({ count, query, tag, onClearQuery, onClearTag }) => {
+    if (!query && !tag) return null;
+    return (
+        <div data-block='ActiveFilters' className='flex flex-wrap items-center gap-2 pt-3 text-sm'>
+            <span className='text-muted-foreground tabular-nums'>
+                {count} {count === 1 ? 'resultado' : 'resultados'}
+            </span>
+            {query && (
+                <Button variant='outline' size='xs' className='max-w-48 rounded-full' onClick={onClearQuery}>
+                    <span className='truncate'>“{query}”</span>
+                    <XIcon />
+                </Button>
+            )}
+            {tag && (
+                <Button variant='outline' size='xs' className='max-w-48 rounded-full border-brand/40 text-brand' onClick={onClearTag}>
+                    <span className='truncate'>{tag.name}</span>
+                    <XIcon />
+                </Button>
+            )}
+        </div>
+    );
+};
+
 // Etiquetas filter: one compact button (with the active tag) that opens a popover on desktop / drawer on mobile.
-export const TagFilterBar = ({ tags, value, onChange }) => {
+export const TagFilterBar = ({ tags, value, onChange, onManage, className }) => {
     if (tags.length === 0) return null;
     const active = tags.find(tag => tag.id === value);
     return (
         <ResponsivePopover>
             <ResponsivePopoverTrigger
                 render={
-                    <Button variant='outline' size='icon' aria-label='Filtrar por etiqueta' className={cn('relative size-10 rounded-xl', { 'border-brand/50 text-brand': active })} />
+                    <Button variant='outline' size='icon' aria-label='Filtrar por etiqueta' className={cn('relative size-10 rounded-xl', { 'border-brand/50 text-brand': active }, className)} />
                 }
             >
                 <FunnelIcon weight={active ? 'fill' : 'regular'} />
@@ -157,6 +189,11 @@ export const TagFilterBar = ({ tags, value, onChange }) => {
                         </button>
                     ))}
                 </div>
+                {onManage && (
+                    <Button variant='ghost' size='sm' className='self-start text-muted-foreground' onClick={onManage}>
+                        <GearSixIcon /> Administrar etiquetas
+                    </Button>
+                )}
             </ResponsivePopoverContent>
         </ResponsivePopover>
     );

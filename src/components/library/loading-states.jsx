@@ -4,7 +4,7 @@ const repeat = (count, render) => Array.from({ length: count }, (_, index) => re
 
 // Content-shaped placeholders: each one mirrors the layout of the view it stands in for.
 
-const COVER_GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6';
+const COVER_GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8';
 
 export const BookGridSkeleton = ({ count = 12, className }) => (
     <div data-block='BookGridSkeleton' className={className ?? COVER_GRID}>
@@ -42,8 +42,8 @@ export const StandsSkeleton = () => (
 
 // Autores: avatar cards.
 export const AuthorsSkeleton = () => (
-    <div data-block='AuthorsSkeleton' className='grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3'>
-        {repeat(9, index => (
+    <div data-block='AuthorsSkeleton' className='grid grid-cols-1 gap-3 pt-4 min-[30rem]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
+        {repeat(12, index => (
             <div key={index} className='flex items-center gap-3 surface-paper rounded-2xl p-3'>
                 <Skeleton className='size-14 shrink-0 rounded-full' />
                 <div className='flex flex-1 flex-col gap-2'>
@@ -71,14 +71,24 @@ export const SeriesSkeleton = () => (
     </div>
 );
 
-// Tags, editoriales, traductores: cards with a name and a count pill.
+// Tags: compact tiles with a name, a bar and a count pill.
 export const CardsSkeleton = () => (
-    <div data-block='CardsSkeleton' className='grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3'>
-        {repeat(9, index => (
-            <div key={index} className='flex flex-col gap-3 surface-paper rounded-2xl p-4'>
-                <Skeleton className='h-5 w-2/3' />
+    <div data-block='CardsSkeleton' className='grid grid-cols-2 gap-3 pt-4 min-[30rem]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'>
+        {repeat(10, index => (
+            <div key={index} className='flex flex-col gap-3 surface-paper rounded-2xl p-3.5'>
+                <Skeleton className='h-4 w-2/3' />
+                <Skeleton className='h-1 w-full rounded-full' />
                 <Skeleton className='h-5 w-16 rounded-full' />
             </div>
+        ))}
+    </div>
+);
+
+// Editoriales, traductores: single-line rows.
+export const RowsSkeleton = () => (
+    <div data-block='RowsSkeleton' className='grid gap-2 pt-4 md:grid-cols-2'>
+        {repeat(8, index => (
+            <Skeleton key={index} className='h-12 w-full rounded-xl' />
         ))}
     </div>
 );
@@ -89,8 +99,8 @@ const SKELETONS = {
     stands: StandsSkeleton,
     series: SeriesSkeleton,
     tags: CardsSkeleton,
-    publishers: CardsSkeleton,
-    translators: CardsSkeleton,
+    publishers: RowsSkeleton,
+    translators: RowsSkeleton,
 };
 
 // The home body while the library loads: matches the selected tab.

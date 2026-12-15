@@ -41,6 +41,9 @@ export const StandPage = () => {
 
     const standShelves = shelves.filter(shelf => shelf.stand_id === id).sort((a, b) => a.sort_order - b.sort_order);
     const owned = books.filter(book => book.status === 'owned' || book.status === 'lent');
+    const shelfIds = new Set(standShelves.map(shelf => shelf.id));
+    const bookCount = owned.filter(book => shelfIds.has(book.shelf_id)).length;
+    const summary = `${bookCount} ${bookCount === 1 ? 'libro' : 'libros'} · ${standShelves.length} ${standShelves.length === 1 ? 'repisa' : 'repisas'}`;
 
     const handleDelete = async () => {
         const ok = await confirm({
@@ -62,25 +65,19 @@ export const StandPage = () => {
             <PageHeader
                 trail={[homeTab('Stands', 'stands'), { label: stand.name }]}
                 title={stand.name}
-                subtitle={stand.description}
+                subtitle={[summary, stand.description].filter(Boolean).join(' · ')}
                 actions={
                     <>
-                        <DisplayModeToggle value={mode} onChange={setMode} />
-                        <Button variant='outline' className='hidden h-10 rounded-xl sm:inline-flex' render={<Link to='/stand/$id/design' params={{ id }} />} nativeButton={false}>
-                            <PaletteIcon /> Diseño
-                        </Button>
-                        <Button variant='outline' className='hidden h-10 rounded-xl sm:inline-flex' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
-                            <SlidersHorizontalIcon /> Acomodar
+                        <DisplayModeToggle value={mode} onChange={setMode} exclude={['list']} />
+                        <Button className='h-10 rounded-xl max-sm:w-10 max-sm:px-0' aria-label='Acomodar' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
+                            <SlidersHorizontalIcon /> <span className='max-sm:sr-only'>Acomodar</span>
                         </Button>
                         <ResponsiveDropdownMenu>
                             <ResponsiveDropdownMenuTrigger render={<Button variant='outline' size='icon' className='size-10 rounded-xl' aria-label='Más acciones' />}>
                                 <DotsThreeVerticalIcon weight='bold' />
                             </ResponsiveDropdownMenuTrigger>
                             <ResponsiveDropdownMenuContent align='end'>
-                                <ResponsiveDropdownMenuItem className='sm:hidden' render={<Link to='/stand/$id/edit' params={{ id }} />}>
-                                    <SlidersHorizontalIcon /> Acomodar
-                                </ResponsiveDropdownMenuItem>
-                                <ResponsiveDropdownMenuItem className='sm:hidden' render={<Link to='/stand/$id/design' params={{ id }} />}>
+                                <ResponsiveDropdownMenuItem render={<Link to='/stand/$id/design' params={{ id }} />}>
                                     <PaletteIcon /> Diseño
                                 </ResponsiveDropdownMenuItem>
                                 <ResponsiveDropdownMenuItem onClick={() => setRenameOpen(true)}>
@@ -95,7 +92,7 @@ export const StandPage = () => {
                     </>
                 }
             />
-            <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showEdit={false} />
+            <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showHeader={false} />
             <StandFormDialog open={renameOpen} onOpenChange={setRenameOpen} stand={stand} />
         </div>
     );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
-import { BooksIcon, GearSixIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react';
+import { BooksIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { useNavigate } from '@tanstack/react-router';
@@ -10,14 +10,14 @@ import { CatalogView } from '@/components/library/catalog-view';
 import { TagsManagerDialog } from '@/components/settings/tags-manager-dialog';
 import { LibraryLoading } from '@/components/library/loading-states';
 import { StandsView } from '@/components/stands/stands-view';
-import { AddBookMenu, DisplayModeToggle, SearchBox, TagFilterBar, ViewTabs } from '@/components/library/library-header';
+import { ActiveFilters, AddBookMenu, DisplayModeToggle, SearchBox, TagFilterBar, ViewTabs } from '@/components/library/library-header';
 import { useLibraryData } from '@/providers/library-provider';
 import { useSettings } from '@/hooks/use-settings';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { buildBookSearch } from '@/helpers/library';
 
-const VIEWS = ['books', 'authors', 'stands', 'series', 'tags', 'publishers', 'translators'];
-const HEADER_OFFSET = 180; // sticky global header (3.5rem) + the home's own toolbar
+const VIEWS = ['books', 'authors', 'stands', 'series', 'publishers', 'translators'];
+const HEADER_OFFSET = 160; // sticky global header (3.5rem) + the home's own toolbar
 
 export const HomePage = () => {
     const [manageTagsOpen, setManageTagsOpen] = useState(false);
@@ -45,20 +45,20 @@ export const HomePage = () => {
         if (isLoading) return <LibraryLoading view={view} />;
         if (isError) {
             return (
-                <Empty className='mt-6 border'>
+                <Empty className='mt-6'>
                     <EmptyHeader>
                         <EmptyTitle>No se pudo cargar tu biblioteca</EmptyTitle>
                         <EmptyDescription>Revisa tu conexión e inténtalo de nuevo.</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
-                        <Button onClick={refetch}>Reintentar</Button>
+                        <Button variant='outline' onClick={refetch}>Reintentar</Button>
                     </EmptyContent>
                 </Empty>
             );
         }
         if (!hasAnyBooks && view !== 'stands') {
             return (
-                <Empty className='mt-6 border'>
+                <Empty className='mt-6'>
                     <EmptyHeader>
                         <EmptyMedia variant='icon'>
                             <BooksIcon />
@@ -77,7 +77,7 @@ export const HomePage = () => {
         if (view === 'publishers' || view === 'translators') return <CatalogView kind={view} books={libraryBooks} query={query} />;
         if (matched && matched.length === 0) {
             return (
-                <Empty className='mt-6 border'>
+                <Empty className='mt-6'>
                     <EmptyHeader>
                         <EmptyMedia variant='icon'>
                             <MagnifyingGlassIcon />
@@ -97,28 +97,26 @@ export const HomePage = () => {
         return <LibraryView view={view} books={libraryBooks} matched={matched} query={query} mode={mode} tags={tags} scrollPaddingStart={HEADER_OFFSET} />;
     };
 
+    const activeTag = tagFilter ? tagsById.get(tagFilter) : null;
+    const resultCount = (matched ?? libraryBooks).length;
+
+    // Mobile: row 1 = search + filter + add, row 2 = view tabs + display mode (thumb zone, nothing hidden).
+    // lg: both rows dissolve (`contents`) into ONE row ordered tabs / search / filter / display / add.
     return (
-        <div data-block='HomePage' className='mx-auto flex max-w-5xl flex-col px-4'>
+        <div data-block='HomePage' className='mx-auto flex max-w-6xl flex-col px-4 pb-6'>
             {!query && <StatsPanel />}
-            <header data-block='HomeToolbar' className='engraved sticky top-(--app-header-h) z-20 -mx-4 flex flex-col gap-2 bg-background/90 px-4 pt-3 pb-2.5 backdrop-blur-md'>
-                <div className='flex items-center gap-2'>
-                    <SearchBox value={query} onChange={value => setQuery(value || null)} />
-                    <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} />
-                    <AddBookMenu onManual={openNew} />
+            <header data-block='HomeToolbar' className='sticky top-(--app-header-h) z-20 -mx-4 flex flex-col gap-2 border-b border-border/60 bg-background px-4 py-2 lg:flex-row lg:items-center'>
+                <div className='flex items-center gap-2 lg:contents'>
+                    <SearchBox value={query} onChange={value => setQuery(value || null)} className='lg:order-2' />
+                    <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} onManage={() => setManageTagsOpen(true)} className='lg:order-3' />
+                    <AddBookMenu onManual={openNew} className='lg:order-5' />
                 </div>
-                <div className='flex items-center gap-2'>
-                    <div className='min-w-0 flex-1'>
-                        <ViewTabs view={view} onChange={setView} />
-                    </div>
-                    {view === 'tags' ? (
-                        <Button variant='outline' className='h-10 rounded-xl' onClick={() => setManageTagsOpen(true)}>
-                            <GearSixIcon /> Administrar
-                        </Button>
-                    ) : (
-                        <DisplayModeToggle value={mode} onChange={setMode} />
-                    )}
+                <div className='flex items-center gap-2 lg:contents'>
+                    <ViewTabs view={view} onChange={setView} className='min-w-0 flex-1 lg:order-1 lg:flex-none' />
+                    <DisplayModeToggle value={mode} onChange={setMode} exclude={view === 'stands' ? ['list'] : []} className='lg:order-4' />
                 </div>
             </header>
+            <ActiveFilters count={resultCount} query={query} tag={activeTag} onClearQuery={() => setQuery(null)} onClearTag={() => setTagFilter(null)} />
             {renderBody()}
             <TagsManagerDialog open={manageTagsOpen} onOpenChange={setManageTagsOpen} />
         </div>

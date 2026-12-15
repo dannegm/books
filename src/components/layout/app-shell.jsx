@@ -1,39 +1,62 @@
-import { useEffect } from 'react';
-import { BooksIcon } from '@phosphor-icons/react';
+import { useEffect, useRef } from 'react';
+import { BooksIcon, PlusIcon } from '@phosphor-icons/react';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { Skeleton } from '@/ui/skeleton';
+import { Button } from '@/ui/button';
 import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { SidebarInset, SidebarProvider } from '@/ui/sidebar';
 import { BreakpointIndicator } from '@/components/debug/breakpoint-indicator';
 import { GlobalSearchProvider, SearchTrigger } from '@/components/layout/global-search';
 import { AppSidebar } from '@/components/layout/app-sidebar';
-import { BOTTOM_NAV_ITEMS } from '@/constants/nav';
+import { BOTTOM_NAV_ITEMS, sectionLabel } from '@/constants/nav';
 import { cn } from '@/helpers/utils';
 import { CreateWorkspaceForm } from '@/components/workspace/create-workspace-form';
 import { LibraryProvider } from '@/providers/library-provider';
 
 const isActive = (item, pathname) => (item.exact ? pathname === item.to : pathname.startsWith(item.to) || Boolean(item.also?.some(prefix => pathname.startsWith(prefix))));
 
-const BottomNav = ({ pathname }) => (
-    <nav data-block='BottomNav' className='pb-safe ledge fixed inset-x-0 bottom-0 z-20 md:hidden'>
-        <ul style={{ '--cols': `repeat(${BOTTOM_NAV_ITEMS.length}, minmax(0, 1fr))` }} className='mx-auto grid max-w-lg grid-cols-(--cols) px-2 pt-1.5 pb-1'>
+// Publishes the real height of the bottom nav as --bottom-nav-h so sticky action bars sit exactly above it.
+const useBottomNavHeight = $nav => {
+    useEffect(() => {
+        const node = $nav.current;
+        if (!node) return;
+        const publish = () => document.documentElement.style.setProperty('--bottom-nav-h', `${node.offsetHeight}px`);
+        publish();
+        const observer = new ResizeObserver(publish);
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [$nav]);
+};
+
+const BottomNav = ({ pathname }) => {
+    const $nav = useRef(null);
+    useBottomNavHeight($nav);
+    return (
+    <nav ref={$nav} data-block='BottomNav' className='pb-safe ledge fixed inset-x-0 bottom-0 z-20 md:hidden'>
+        <ul style={{ '--cols': `repeat(${BOTTOM_NAV_ITEMS.length}, minmax(0, 1fr))` }} className='mx-auto grid max-w-lg grid-cols-(--cols) items-end px-2 pt-1 pb-1'>
             {BOTTOM_NAV_ITEMS.map(item => {
                 const active = isActive(item, pathname);
+                // Centre action: a brand disc that rises above the bar; the background-coloured border reads as a notch (flat, no shadow).
+                if (item.primary)
+                    return (
+                        <li key={item.to} className='flex justify-center'>
+                            <Link to={item.to} aria-label={item.label} aria-current={active ? 'page' : undefined} className='group flex flex-col items-center gap-0.5 text-[0.6875rem] font-medium text-foreground/70'>
+                                <span className='-mt-6 flex size-14 items-center justify-center rounded-full border-4 border-background bg-brand text-brand-foreground transition-transform group-active:scale-95 [&>svg]:size-6'>
+                                    <item.icon weight='bold' />
+                                </span>
+                                <span className={cn({ 'text-brand': active })}>{item.label}</span>
+                            </Link>
+                        </li>
+                    );
                 return (
                     <li key={item.to}>
                         <Link
                             to={item.to}
                             aria-current={active ? 'page' : undefined}
-                            className={cn('group flex flex-col items-center gap-0.5 rounded-xl py-1 text-[0.6875rem] font-medium text-foreground/55 transition-colors [&>svg]:size-6', { 'text-brand': active })}
+                            className={cn('group flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-medium text-foreground/55 transition-colors [&>svg]:size-6', { 'text-brand': active })}
                         >
-                            <span
-                                className={cn('flex h-7 w-12 items-center justify-center rounded-full border border-transparent transition-all', {
-                                    'surface-raised border-border': active,
-                                })}
-                            >
-                                <item.icon weight={active ? 'fill' : 'regular'} className='size-5' />
-                            </span>
+                            <item.icon weight={active ? 'fill' : 'regular'} className='size-6' />
                             {item.label}
                         </Link>
                     </li>
@@ -41,6 +64,25 @@ const BottomNav = ({ pathname }) => (
             })}
         </ul>
     </nav>
+    );
+};
+
+// Sticky top bar: where you are (section) on the left; search + quick add on the right.
+const TopBar = ({ pathname, view }) => (
+    <div data-block='AppHeader' className='engraved sticky top-0 z-30 flex h-(--app-header-h) items-center gap-3 bg-background px-4 sm:px-6 lg:px-8'>
+        <Link to='/' aria-label='Inicio' className='flex shrink-0 items-center text-brand md:hidden [&>svg]:size-6'>
+            <BooksIcon weight='fill' />
+        </Link>
+        <span className='min-w-0 flex-1 truncate font-merriweather text-base font-bold'>{sectionLabel(pathname, view)}</span>
+        <SearchTrigger compact className='sm:hidden' />
+        <div className='hidden w-full max-w-xs sm:block lg:max-w-sm'>
+            <SearchTrigger />
+        </div>
+        <Button size='sm' className='shrink-0' render={<Link to='/book/new' />} nativeButton={false}>
+            <PlusIcon />
+            <span className='hidden sm:inline'>Agregar</span>
+        </Button>
+    </div>
 );
 
 const ShellSkeleton = () => (
@@ -52,7 +94,8 @@ const ShellSkeleton = () => (
 
 // Auth gate + workspace gate + responsive chrome (bottom nav < lg, sidebar >= lg).
 export const AppShell = () => {
-    const { pathname } = useLocation();
+    const { pathname, searchStr } = useLocation();
+    const view = new URLSearchParams(searchStr).get('view');
     const navigate = useNavigate();
     const { user, isLoading: authLoading } = useAuth();
     const { workspace, isLoading: workspaceLoading } = useWorkspace();
@@ -69,16 +112,8 @@ export const AppShell = () => {
             <GlobalSearchProvider>
                 <SidebarProvider>
                     <AppSidebar />
-                    <SidebarInset style={{ '--app-header-h': '3.5rem' }} className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6'>
-                        {/* Global header: the search box is reachable from every page (pages' own sticky bars sit below it). */}
-                        <div data-block='AppHeader' className='engraved sticky top-0 z-30 flex h-(--app-header-h) items-center gap-3 bg-background/90 px-4 backdrop-blur-md'>
-                            <Link to='/' aria-label='Inicio' className='flex shrink-0 items-center text-brand md:hidden [&>svg]:size-6'>
-                                <BooksIcon weight='duotone' />
-                            </Link>
-                            <div className='mx-auto w-full max-w-2xl'>
-                                <SearchTrigger />
-                            </div>
-                        </div>
+                    <SidebarInset style={{ '--app-header-h': '3.5rem' }} className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-4'>
+                        <TopBar pathname={pathname} view={view} />
                         {/* SidebarInset is a flex column, where a `mx-auto max-w-*` child shrinks to its content: narrow while a
                             page loads, wide once it fills. Forcing every page root to w-full (max-w still caps it) keeps one width. */}
                         <div data-block='PageOutlet' className='flex min-w-0 flex-1 flex-col *:w-full'>

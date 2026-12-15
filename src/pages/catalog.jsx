@@ -79,7 +79,7 @@ const CatalogEntryPage = ({ kind }) => {
     };
 
     return (
-        <div data-block='CatalogEntryPage' className='mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-6'>
+        <div data-block='CatalogEntryPage' className='mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-6'>
             <PageHeader
                 trail={[homeTab(isPublisher ? 'Editoriales' : 'Traductores', isPublisher ? 'publishers' : 'translators'), { label: entry.name }]}
                 title={entry.name}
@@ -94,7 +94,7 @@ const CatalogEntryPage = ({ kind }) => {
                 }
             />
 
-            <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+            <div className='grid grid-cols-2 gap-3 sm:max-w-md'>
                 {isPublisher ? (
                     <Stat label='Calidad de edición (tu promedio)' value={averageRating(list, readingByBook, 'edition_rating')} />
                 ) : (
@@ -103,6 +103,7 @@ const CatalogEntryPage = ({ kind }) => {
                 <Stat label='Tu calificación de los libros' value={averageRating(list, readingByBook, 'rating')} />
             </div>
 
+            <div className='flex max-w-2xl flex-col gap-2'>
             {isPublisher && (
                 <div className='grid gap-2 sm:grid-cols-2'>
                     <Input key={`c-${entry.updated_at}`} defaultValue={entry.country ?? ''} placeholder='País' onBlur={event => event.target.value !== (entry.country ?? '') && save({ country: event.target.value || null })} />
@@ -117,6 +118,7 @@ const CatalogEntryPage = ({ kind }) => {
                 onBlur={() => notes !== null && notes !== (entry.notes ?? '') && save({ notes: notes || null })}
                 rows={3}
             />
+            </div>
 
             <BookGrid books={list} mode={mode} />
         </div>

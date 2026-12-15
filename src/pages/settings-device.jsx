@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { ArrowsClockwiseIcon, BroomIcon, CloudSlashIcon, ColumnsIcon, PaletteIcon, RobotIcon, ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { Switch } from '@/ui/switch';
 import { Spinner } from '@/ui/spinner';
-import { PageHeader } from '@/components/layout/page-header';
 import { AiIntegrationSection } from '@/components/settings/ai-integration-section';
+import { SettingsLayout } from '@/components/settings/settings-layout';
 import { SettingsBody, SettingsGroup, SettingsRow } from '@/components/settings/settings-ui';
 import { ThemeSegmented } from '@/components/settings/theme-segmented';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -65,8 +65,7 @@ export const SettingsDevicePage = () => {
     const spinner = key => (busy === key ? <Spinner /> : undefined);
 
     return (
-        <section data-block='SettingsDevicePage' className='mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-6'>
-            <PageHeader title='Este dispositivo' trail={TRAIL} />
+        <SettingsLayout title='Este dispositivo' subtitle='Solo en este navegador' trail={TRAIL}>
 
             <SettingsGroup title='Apariencia'>
                 <SettingsRow icon={PaletteIcon} label='Tema' trailing={<ThemeSegmented />} />
@@ -86,6 +85,6 @@ export const SettingsDevicePage = () => {
                 <SettingsRow icon={CloudSlashIcon} label='Borrar archivos sin conexión' hint='Vacía el almacenamiento de la app y recarga' onClick={handleClearOffline} disabled={busy === 'offline'} trailing={spinner('offline')} />
                 <SettingsRow icon={ArrowCounterClockwiseIcon} label='Restablecer ajustes' tone='destructive' onClick={handleReset} />
             </SettingsGroup>
-        </section>
+        </SettingsLayout>
     );
 };

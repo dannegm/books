@@ -1,4 +1,5 @@
-import { PageHeader } from '@/components/layout/page-header';
+import { SettingsLayout } from '@/components/settings/settings-layout';
+import { SettingsGroup } from '@/components/settings/settings-ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -33,8 +34,6 @@ const INVITE_FORM_ID = 'invite-form';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EXPIRY_OPTIONS = { 1: '1 día', 7: '7 días', 30: '30 días' };
 const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-
-const SectionTitle = ({ children }) => <h2 className='px-1 font-merriweather text-xs tracking-wide text-muted-foreground uppercase'>{children}</h2>;
 
 const IconAction = ({ label, onClick, children }) => (
     <Tooltip>
@@ -154,7 +153,7 @@ const InviteRow = ({ invite, canDelete, onDelete }) => {
     };
 
     return (
-        <div data-block='InviteRow' className='surface-paper flex flex-col gap-3 rounded-2xl p-3'>
+        <div data-block='InviteRow' className='flex flex-col gap-3 p-4'>
             <div className='flex items-center gap-3'>
                 <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand [&>svg]:size-4'>
                     <LinkSimpleIcon />
@@ -189,15 +188,17 @@ const InviteRow = ({ invite, canDelete, onDelete }) => {
 const MemberRow = ({ member, isOwnerRow, isSelf, canRemove, onRemove }) => {
     const profile = member.profiles;
     return (
-        <div data-block='MemberRow' className='surface-paper flex items-center gap-3 rounded-2xl p-3 text-sm'>
+        <div data-block='MemberRow' className='flex min-h-16 items-center gap-3 px-4 py-2.5 text-sm'>
             <UserAvatar user={profile} className='size-9' />
             <div className='min-w-0 flex-1'>
                 <p className='truncate font-medium'>
                     {profile?.name}
                     {isSelf && <span className='text-muted-foreground'> (tú)</span>}
                 </p>
-                <p className='truncate text-xs text-muted-foreground'>{profile?.email}</p>
-                {member.joined_at && <p className='truncate text-xs text-muted-foreground'>Desde {new Date(member.joined_at).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })}</p>}
+                <p className='truncate text-xs text-muted-foreground'>
+                    {profile?.email}
+                    {member.joined_at && <span className='max-sm:hidden'> · desde {new Date(member.joined_at).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })}</span>}
+                </p>
             </div>
             {isOwnerRow && (
                 <span className='flex shrink-0 items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium text-brand [&>svg]:size-3'>
@@ -283,51 +284,57 @@ export const CollaboratorsPage = () => {
     const canRemoveOthers = isOwner || !!collaboration.data?.allowMemberRemove;
 
     return (
-        <section data-block='CollaboratorsPage' className='mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pb-6'>
-            <PageHeader
-                title='Colaboradores'
-                subtitle={`${workspace.name} · ${members.data.length}`}
-                trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Colaboradores' }]}
-                actions={
-                    canInvite && (
-                        <Button size='sm' className='shrink-0 [&>svg]:size-4' onClick={() => setInviteOpen(true)}>
-                            <PlusIcon /> Invitar
-                        </Button>
-                    )
-                }
-            />
+        <SettingsLayout
+            title='Colaboradores'
+            subtitle={`${workspace.name} · ${members.data.length}`}
+            trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Colaboradores' }]}
+            actions={
+                canInvite && (
+                    <Button size='sm' className='shrink-0 [&>svg]:size-4' onClick={() => setInviteOpen(true)}>
+                        <PlusIcon /> Invitar
+                    </Button>
+                )
+            }
+        >
+            <div data-block='CollaboratorsPage' className='contents'>
+                <SettingsGroup title={`Miembros · ${members.data.length}`}>
+                    {members.data.map(member => {
+                        const isOwnerRow = member.user_id === workspace.owner_id;
+                        const isSelf = member.user_id === user.id;
+                        // The owner is never removable, not even by themselves:
+                        // they leave a library only by deleting it.
+                        const canRemove = !isOwnerRow && (isSelf || canRemoveOthers);
+                        return <MemberRow key={member.user_id} member={member} isOwnerRow={isOwnerRow} isSelf={isSelf} canRemove={canRemove} onRemove={() => handleRemoveMember(member)} />;
+                    })}
+                </SettingsGroup>
 
-            <div className='flex flex-col gap-2'>
-                <SectionTitle>Miembros</SectionTitle>
-                {members.data.map(member => {
-                    const isOwnerRow = member.user_id === workspace.owner_id;
-                    const isSelf = member.user_id === user.id;
-                    // The owner is never removable, not even by themselves:
-                    // they leave a library only by deleting it.
-                    const canRemove = !isOwnerRow && (isSelf || canRemoveOthers);
-                    return <MemberRow key={member.user_id} member={member} isOwnerRow={isOwnerRow} isSelf={isSelf} canRemove={canRemove} onRemove={() => handleRemoveMember(member)} />;
-                })}
+                {canInvite && (
+                    <>
+                        {invites.data.length === 0 ? (
+                            <SettingsGroup title='Invitaciones'>
+                                <Empty data-block='InvitesEmpty' className='py-8'>
+                                    <EmptyHeader>
+                                        <EmptyMedia variant='icon' className='bg-brand/15 text-brand'>
+                                            <LinkSimpleIcon />
+                                        </EmptyMedia>
+                                        <EmptyTitle>Sin invitaciones activas</EmptyTitle>
+                                    </EmptyHeader>
+                                    <Button size='sm' variant='outline' onClick={() => setInviteOpen(true)} className='[&>svg]:size-4'>
+                                        <PlusIcon /> Generar enlace
+                                    </Button>
+                                </Empty>
+                            </SettingsGroup>
+                        ) : (
+                            <SettingsGroup title={`Invitaciones · ${invites.data.length}`}>
+                                {invites.data.map(invite => (
+                                    <InviteRow key={invite.id} invite={invite} canDelete={isOwner} onDelete={handleDeleteInvite} />
+                                ))}
+                            </SettingsGroup>
+                        )}
+                        <InviteDialog workspaceId={workspace.id} invitedBy={user.id} open={inviteOpen} onOpenChange={setInviteOpen} />
+                    </>
+                )}
             </div>
-
-            {canInvite && (
-                <div className='flex flex-col gap-2'>
-                    <SectionTitle>Invitaciones</SectionTitle>
-                    {invites.data.length === 0 ? (
-                        <Empty data-block='InvitesEmpty' className='rounded-2xl border border-dashed py-8'>
-                            <EmptyHeader>
-                                <EmptyMedia variant='icon' className='bg-brand/15 text-brand'>
-                                    <LinkSimpleIcon />
-                                </EmptyMedia>
-                                <EmptyTitle>Sin invitaciones activas</EmptyTitle>
-                                
-                            </EmptyHeader>
-                        </Empty>
-                    ) : (
-                        invites.data.map(invite => <InviteRow key={invite.id} invite={invite} canDelete={isOwner} onDelete={handleDeleteInvite} />)
-                    )}
-                    <InviteDialog workspaceId={workspace.id} invitedBy={user.id} open={inviteOpen} onOpenChange={setInviteOpen} />
-                </div>
-            )}
-        </section>
+        </SettingsLayout>
     );
 };

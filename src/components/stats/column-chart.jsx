@@ -26,7 +26,7 @@ export const ColumnChart = ({ rows, empty, tick = () => true, title = label => l
                         <TooltipTrigger render={<button type='button' className='group flex h-full min-w-6 flex-1 flex-col justify-end outline-none' />}>
                             <span
                                 style={{ '--col': grown ? `${Math.max((value / max) * 88, value ? 4 : 0)}%` : '0%' }}
-                                className={cn('mx-auto block h-(--col) w-full max-w-9 rounded-t-md bg-brand/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-[height,background-color] duration-700 ease-out group-hover:bg-brand group-focus-visible:bg-brand motion-reduce:transition-none', { 'bg-brand/90': index === peak })}
+                                className={cn('mx-auto block h-(--col) w-full max-w-9 rounded-t-md bg-brand/55 transition-[height,background-color] duration-700 ease-out group-hover:bg-brand group-focus-visible:bg-brand motion-reduce:transition-none', { 'bg-brand/90': index === peak })}
                             />
                         </TooltipTrigger>
                         <TooltipContent>

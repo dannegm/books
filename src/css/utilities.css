@@ -123,140 +123,90 @@
 }
 
 /* ---------------------------------------------------------------------------------------------
-   Tactile vocabulary (restrained, same family as the stand skins). All colours live in theme.css
-   tokens (--hi, --lo, --sh-*), so light and warm-dark stay in step.
+   Flat surface vocabulary. The names are kept (surface-*, field-inset, btn-raised, ledge…) because components
+   already use them, but every one is now flat: solid fills and hairline borders, no gradients, bevels, grain or
+   cast shadows. Focus rings still work (they live in --tw-ring-* box-shadow variables).
    --------------------------------------------------------------------------------------------- */
 
-/* Fine paper grain, layered over any surface via ::before. */
 @utility grain {
     position: relative;
-    isolation: isolate;
-    &::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        border-radius: inherit;
-        pointer-events: none;
-        opacity: var(--grain-opacity);
-        mix-blend-mode: multiply;
-        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.15  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-    }
 }
 
-/* A sheet of paper: card colour, hairline, top highlight, soft layered shadow. */
+/* A sheet: card colour + hairline. */
 @utility surface-paper {
     background-color: var(--card);
     border: 1px solid var(--border);
-    box-shadow:
-        inset 0 1px 0 var(--hi),
-        var(--sh-paper);
 }
 
-/* Paper that lifts on hover (cards you can open). */
+/* A sheet you can open: hairline turns brand-tinted and the fill darkens a touch on hover. */
 @utility surface-paper-link {
     background-color: var(--card);
     border: 1px solid var(--border);
-    box-shadow:
-        inset 0 1px 0 var(--hi),
-        var(--sh-paper);
     transition:
-        box-shadow 200ms,
-        translate 200ms,
-        border-color 200ms;
+        background-color 150ms,
+        border-color 150ms;
     &:hover {
-        translate: 0 -1px;
-        border-color: color-mix(in oklch, var(--brand) 28%, var(--border));
-        box-shadow:
-            inset 0 1px 0 var(--hi),
-            var(--sh-float);
-    }
-    &:active {
-        translate: 0 0;
+        background-color: color-mix(in oklch, var(--muted) 45%, var(--card));
+        border-color: color-mix(in oklch, var(--brand) 35%, var(--border));
     }
 }
 
-/* Raised control: segmented thumbs, buttons, chips that are "on". */
+/* Control that is "on" or elevated by colour only: segmented thumbs, outline buttons. */
 @utility surface-raised {
     background-color: var(--background);
     border: 1px solid var(--border);
     box-shadow:
-        inset 0 1px 0 var(--hi),
-        var(--sh-raised),
         var(--tw-ring-offset-shadow, 0 0 #0000),
         var(--tw-ring-shadow, 0 0 #0000);
 }
 
-/* Recessed track: segmented-control rails, search fields, wells. */
+/* Track / well: segmented-control rails, search fields. */
 @utility surface-inset {
     background-color: color-mix(in oklch, var(--muted) 85%, transparent);
-    box-shadow: var(--sh-inset),
+    box-shadow:
         var(--tw-ring-offset-shadow, 0 0 #0000),
         var(--tw-ring-shadow, 0 0 #0000);
 }
 
-/* Floating surface (popovers, sticky bars, sheets). */
+/* Floating surface (popovers, sticky bars, sheets): border only. */
 @utility surface-float {
     background-color: var(--popover);
     border: 1px solid var(--border);
-    box-shadow:
-        inset 0 1px 0 var(--hi),
-        var(--sh-float);
 }
 
-/* Field: input that sits slightly into the page. */
 @utility field-inset {
     box-shadow:
-        inset 0 1px 2px var(--lo),
-        0 1px 0 var(--hi-soft),
         var(--tw-ring-offset-shadow, 0 0 #0000),
         var(--tw-ring-shadow, 0 0 #0000);
 }
 
-/* Primary button: faint top highlight, bottom edge. */
 @utility btn-raised {
     box-shadow:
-        inset 0 1px 0 oklch(1 0.02 85 / 0.22),
-        inset 0 -1px 0 oklch(0 0 0 / 0.18),
-        0 1px 2px oklch(0.2 0.04 60 / 0.3),
         var(--tw-ring-offset-shadow, 0 0 #0000),
         var(--tw-ring-shadow, 0 0 #0000);
 }
 
-/* Wooden ledge: nav bars and rails that read as a shelf edge. */
+/* Nav bars and rails: solid bar with a hairline edge. */
 @utility ledge {
-    background-image: linear-gradient(to bottom, color-mix(in oklch, var(--wood-hi) 55%, var(--background)), color-mix(in oklch, var(--wood-lo) 40%, var(--background)));
-    border-top: 1px solid color-mix(in oklch, var(--wood-lo) 70%, transparent);
-    box-shadow:
-        inset 0 1px 0 var(--hi),
-        0 -6px 16px -8px oklch(0.3 0.05 60 / 0.25);
+    background-color: var(--background);
+    border-top: 1px solid var(--border);
 }
 
-/* Hairline divider that has a highlight underneath (engraved). */
 @utility engraved {
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 1px 0 var(--hi-soft);
 }
 
 @utility text-emboss {
-    text-shadow: 0 1px 0 var(--hi);
+    text-shadow: none;
 }
 
-/* Backdrop behind a cover hero: warm wall with a soft vignette. */
+/* Backdrop behind a cover hero: a flat tinted panel. */
 @utility backdrop-wall {
-    background-color: color-mix(in oklch, var(--muted) 70%, var(--background));
-    background-image:
-        radial-gradient(120% 90% at 50% 0%, var(--hi-soft), transparent 60%),
-        radial-gradient(100% 80% at 50% 120%, var(--lo), transparent 70%);
+    background-color: color-mix(in oklch, var(--muted) 60%, var(--background));
 }
 
-/* Cover with depth: spine edge on the left + cast shadow. Wrap the BookCover. */
 @utility cover-depth {
     border-radius: 0.375rem;
-    box-shadow:
-        inset 3px 0 0 oklch(1 0 0 / 0.12),
-        0 1px 2px oklch(0.2 0.04 60 / 0.3),
-        0 14px 24px -8px oklch(0.2 0.04 60 / 0.45);
 }
 
 /* Entrance used by pages: small rise + fade, off for reduced motion. */
@@ -290,5 +240,88 @@
     scrollbar-width: none;
     &::-webkit-scrollbar {
         display: none;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Page frame. Three container widths for the whole app (max-w-page-narrow | max-w-page | max-w-page-wide)
+   and matching page utilities that also carry the gutters and vertical rhythm, so every page lines up
+   with the top bar. They set no top padding (the sticky app bar and PageHeader provide it) and expose --page-gutter:
+     page-narrow  ~42rem  forms, settings, single-column detail
+     page         ~64rem  standard lists and detail pages
+     page-wide    ~80rem  dashboards, grids, editors
+   --------------------------------------------------------------------------------------------- */
+@theme {
+    --container-page-narrow: 42rem;
+    --container-page: 64rem;
+    --container-page-wide: 80rem;
+    --spacing-gutter: 1rem;
+    --spacing-gutter-sm: 1.5rem;
+    --spacing-gutter-lg: 2rem;
+}
+
+@utility page-gutters {
+    --page-gutter: var(--spacing-gutter);
+    padding-inline: var(--page-gutter);
+    @media (min-width: 40rem) {
+        --page-gutter: var(--spacing-gutter-sm);
+    }
+    @media (min-width: 64rem) {
+        --page-gutter: var(--spacing-gutter-lg);
+    }
+}
+
+/* Shared body of the three page utilities. --page-gutter is exposed so sticky bars (PageHeader) can bleed to the edges. */
+@utility page-narrow {
+    --page-gutter: var(--spacing-gutter);
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--container-page-narrow);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 0.75rem 2rem;
+    padding-inline: var(--page-gutter);
+    @media (min-width: 40rem) {
+        --page-gutter: var(--spacing-gutter-sm);
+        gap: 1.25rem;
+    }
+}
+
+@utility page {
+    --page-gutter: var(--spacing-gutter);
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--container-page);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 0.75rem 2rem;
+    padding-inline: var(--page-gutter);
+    @media (min-width: 40rem) {
+        --page-gutter: var(--spacing-gutter-sm);
+        gap: 1.25rem;
+    }
+    @media (min-width: 64rem) {
+        --page-gutter: var(--spacing-gutter-lg);
+    }
+}
+
+@utility page-wide {
+    --page-gutter: var(--spacing-gutter);
+    margin-inline: auto;
+    width: 100%;
+    max-width: var(--container-page-wide);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 0.75rem 2rem;
+    padding-inline: var(--page-gutter);
+    @media (min-width: 40rem) {
+        --page-gutter: var(--spacing-gutter-sm);
+        gap: 1.25rem;
+    }
+    @media (min-width: 64rem) {
+        --page-gutter: var(--spacing-gutter-lg);
     }
 }

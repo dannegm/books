@@ -60,7 +60,7 @@ export const IndexRail = ({ items, available, onSelect, className }) => {
         <div className={cn('pointer-events-none fixed z-10 flex items-center justify-end', className)}>
             <div
                 className={cn(
-                    'flex-center mr-8 h-14 min-w-14 rounded-2xl bg-brand px-3 font-bold whitespace-nowrap text-brand-foreground shadow-lg shadow-brand/30 transition-[opacity,scale] duration-150 ease-out',
+                    'flex-center mr-8 h-14 min-w-14 rounded-2xl bg-brand px-3 font-bold whitespace-nowrap text-brand-foreground transition-[opacity,scale] duration-150 ease-out',
                     bubbleLabel.length > 2 ? 'text-lg' : 'text-2xl',
                     isDragging ? 'scale-100 opacity-100' : 'scale-75 opacity-0',
                 )}

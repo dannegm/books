@@ -79,7 +79,7 @@ export const SelectSearch = ({
                     <button
                         type='button'
                         className={cn(
-                            'flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-transparent px-2.5 text-left text-sm shadow-xs transition-colors hover:bg-muted',
+                            'flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-transparent px-2.5 text-left text-sm transition-colors hover:bg-muted',
                             triggerClassName,
                         )}
                     />

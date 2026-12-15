@@ -4,12 +4,10 @@ import { nanoid } from 'nanoid';
 import { toast } from 'sonner';
 import { EnvelopeSimpleIcon, SignOutIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
 import { Skeleton } from '@/ui/skeleton';
 import { Spinner } from '@/ui/spinner';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { Field, FieldLabel } from '@/ui/field';
-import { PageHeader } from '@/components/layout/page-header';
+import { SettingsLayout } from '@/components/settings/settings-layout';
 import { IdentityCard } from '@/components/profile/identity-card';
 import { SettingsGroup, SettingsRow, StickyActions } from '@/components/settings/settings-ui';
 import { useAuth } from '@/providers/auth-provider';
@@ -80,10 +78,8 @@ export const ProfilePage = () => {
     };
 
     return (
-        <section data-block='ProfilePage' className='mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pb-6'>
-            <PageHeader title='Perfil' trail={TRAIL} />
-
-            <form onSubmit={handleSubmit} className='flex flex-col gap-5'>
+        <SettingsLayout title='Perfil' subtitle={profile.email} trail={TRAIL}>
+            <form data-block='ProfilePage' onSubmit={handleSubmit} className='flex flex-col gap-5'>
                 <IdentityCard
                     identity={draft}
                     onNameChange={name => patch({ name })}
@@ -92,14 +88,6 @@ export const ProfilePage = () => {
                     onRegenerateName={() => patch({ name: generateName() })}
                     onRegenerateAvatar={() => patch({ avatarSeed: nanoid(10) })}
                 />
-
-                <Field>
-                    <FieldLabel htmlFor='profile-email'>Correo</FieldLabel>
-                    <div className='relative'>
-                        <EnvelopeSimpleIcon className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
-                        <Input id='profile-email' value={profile.email} disabled className='pl-9' />
-                    </div>
-                </Field>
 
                 {dirty && (
                     <StickyActions>
@@ -114,9 +102,10 @@ export const ProfilePage = () => {
                 )}
             </form>
 
-            <SettingsGroup>
+            <SettingsGroup title='Cuenta'>
+                <SettingsRow icon={EnvelopeSimpleIcon} label='Correo' hint={profile.email} />
                 <SettingsRow icon={SignOutIcon} label='Cerrar sesión' tone='destructive' onClick={() => signOut()} />
             </SettingsGroup>
-        </section>
+        </SettingsLayout>
     );
 };

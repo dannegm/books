@@ -17,7 +17,6 @@ export const IsbnHero = ({ value, onChange, onScan, onAutofill, onReplace, statu
 
     return (
         <section data-block='IsbnHero' className={cn(PAPER, 'relative flex flex-col gap-3 overflow-hidden p-4')}>
-            <span aria-hidden className='pointer-events-none absolute -top-2 right-0 h-16 w-40 bg-[repeating-linear-gradient(90deg,currentColor_0_2px,transparent_2px_5px,currentColor_5px_6px,transparent_6px_10px)] opacity-[0.05]' />
             <div className='flex items-center gap-2'>
                 <span className='flex-center size-7 shrink-0 rounded-lg bg-brand/10 text-brand [&>svg]:size-4'>
                     <BarcodeIcon />
@@ -39,16 +38,16 @@ export const IsbnHero = ({ value, onChange, onScan, onAutofill, onReplace, statu
                                 onAutofill();
                             }
                         }}
-                        className='h-12 pr-10 font-merriweather text-lg tracking-wide tabular-nums md:text-lg'
+                        className='pr-10 tabular-nums'
                     />
-                    <span className={cn('pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 [&>svg]:size-5', { 'text-brand': valid, 'text-amber-500': invalid })}>
+                    <span className={cn('pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 [&>svg]:size-4', { 'text-brand': valid, 'text-amber-500': invalid })}>
                         {valid && <CheckCircleIcon weight='fill' />}
                         {invalid && <WarningCircleIcon weight='fill' />}
                     </span>
                 </div>
                 <div className='flex gap-2'>
-                    <IconAction label='Escanear código de barras' icon={BarcodeIcon} size='icon-lg' className='h-12 w-12' onClick={onScan} />
-                    <Button type='button' size='lg' className='h-12 flex-1 px-4 sm:flex-none' disabled={!valid || isLoading} onClick={onAutofill}>
+                    <IconAction label='Escanear código de barras' icon={BarcodeIcon} onClick={onScan} />
+                    <Button type='button' className='flex-1 sm:flex-none' disabled={!valid || isLoading} onClick={onAutofill}>
                         {isLoading ? <Spinner data-icon='inline-start' /> : <MagicWandIcon data-icon='inline-start' />}
                         Autocompletar
                     </Button>

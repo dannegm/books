@@ -5,16 +5,19 @@ import { cn } from '@/helpers/utils';
 export const BookGrid = ({ books, mode = 'cover', query, className, renderExtra }) => {
     if (mode === 'list') {
         return (
-            <div className={cn('flex flex-col', className)}>
+            <div className={cn('grid gap-x-8 lg:grid-cols-2', className)}>
                 {books.map(book => (
-                    <BookItem key={book.id} book={book} mode='list' query={query} />
+                    <div key={book.id} className='flex min-w-0 items-center gap-2 border-b border-border/60'>
+                        <BookItem book={book} mode='list' query={query} className='min-w-0 flex-1 border-b-0' />
+                        {renderExtra && <div className='shrink-0'>{renderExtra(book)}</div>}
+                    </div>
                 ))}
             </div>
         );
     }
     if (mode === 'spine') {
         return (
-            <div className={cn('flex flex-wrap items-end gap-1 border-b-4 border-(--wood-lo) pt-3', className)}>
+            <div className={cn('flex flex-wrap items-end gap-1 border-b border-border pt-3', className)}>
                 {books.map(book => (
                     <BookItem key={book.id} book={book} mode='spine' />
                 ))}
@@ -22,7 +25,7 @@ export const BookGrid = ({ books, mode = 'cover', query, className, renderExtra 
         );
     }
     return (
-        <div className={cn('grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6', className)}>
+        <div className={cn('grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8', className)}>
             {books.map(book => (
                 <div key={book.id} className='flex min-w-0 flex-col gap-1'>
                     <BookItem book={book} mode='cover' query={query} />

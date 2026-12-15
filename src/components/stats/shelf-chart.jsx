@@ -12,7 +12,7 @@ const Row = ({ label, total, to, params, grown, max, children }) => {
     return (
         <div className='flex min-h-10 items-center gap-3'>
             {to ? <Link to={to} params={params} className='w-24 shrink-0 truncate text-sm hover:text-brand sm:w-32'>{label}</Link> : name}
-            <div className='flex h-5 flex-1 overflow-hidden rounded-md bg-muted shadow-[inset_0_1px_2px_rgb(0_0_0/0.14)]'>
+            <div className='flex h-5 flex-1 overflow-hidden rounded-md bg-muted'>
                 <div className='flex h-full w-(--w) gap-px transition-[width] duration-700 ease-out motion-reduce:transition-none' style={{ '--w': grown ? `${(total / max) * 100}%` : '0%' }}>
                     {children}
                 </div>

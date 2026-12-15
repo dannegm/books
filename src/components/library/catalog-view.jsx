@@ -39,7 +39,7 @@ export const CatalogView = ({ kind, books, query }) => {
 
     if (rows.length === 0) {
         return (
-            <Empty className='mt-6 border'>
+            <Empty className='mt-6'>
                 <EmptyHeader>
                     <EmptyTitle className='font-merriweather'>Nada por aquí</EmptyTitle>
                     <EmptyDescription>{config.empty}</EmptyDescription>
@@ -49,11 +49,11 @@ export const CatalogView = ({ kind, books, query }) => {
     }
 
     return (
-        <ul data-block='CatalogView' className='flex flex-col gap-2 py-3'>
+        <ul data-block='CatalogView' className='grid gap-2 py-3 md:grid-cols-2'>
             {rows.map(({ entry, count, rating }) => (
                 <li key={entry.id}>
-                    <Link to={config.path} params={{ id: entry.id }} className='surface-paper-link flex items-center gap-3 rounded-xl px-3.5 py-3'>
-                        <span className='min-w-0 flex-1 truncate font-merriweather'>{entry.name}</span>
+                    <Link to={config.path} params={{ id: entry.id }} className='surface-paper-link flex min-h-12 items-center gap-3 rounded-xl px-3.5 py-2.5'>
+                        <span className='min-w-0 flex-1 truncate font-merriweather text-sm'>{entry.name}</span>
                         {rating !== null && (
                             <span className='flex items-center gap-1 text-xs text-brand [&>svg]:size-3.5'>
                                 <StarIcon weight='fill' /> {rating.toFixed(1)}

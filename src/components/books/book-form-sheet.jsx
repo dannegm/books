@@ -39,6 +39,7 @@ import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Textarea } from '@/ui/textarea';
 import { Spinner } from '@/ui/spinner';
+import { NumberScrubber } from '@/ui/number-scrubber';
 import { DatePicker } from '@/ui/date-picker';
 import { StepperInput } from '@/ui/stepper-input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/ui/input-group';
@@ -51,7 +52,7 @@ import { IsbnScanDialog } from '@/components/scan/isbn-scan-dialog';
 import { CoverPanel } from '@/components/books/cover-panel';
 import { IsbnHero } from '@/components/books/isbn-hero';
 import { NameListInput } from '@/components/books/name-list-input';
-import { FieldGrid, FieldRow, FormCard, IconSegments, OptionSelect, SliderField } from '@/components/books/form-primitives';
+import { FieldGrid, FieldRow, FormCard, IconSegments, OptionSelect } from '@/components/books/form-primitives';
 import { LocationPicker } from '@/components/books/location-picker';
 import { TagPicker } from '@/components/books/tag-picker';
 import { SpineDesigner } from '@/components/books/spine-designer';
@@ -144,7 +145,7 @@ const splitNames = text => text.split(/[,;]/).map(name => name.trim()).filter(Bo
 
 // Real-size silhouettes: the taller the bar, the bigger the book (same scale the shelves use).
 const SizePicker = ({ value, onChange }) => (
-    <div role='radiogroup' className='grid grid-cols-6 gap-1.5'>
+    <div role='radiogroup' className='grid grid-cols-3 gap-1.5 sm:grid-cols-6'>
         {Object.entries(SIZE_CLASSES).map(([id, item]) => {
             const active = value === id;
             return (
@@ -161,9 +162,9 @@ const SizePicker = ({ value, onChange }) => (
                     })}
                 >
                     <span className='flex h-14 items-end'>
-                        <span className='h-(--h) w-3.5 rounded-[2px] bg-current shadow-sm shadow-black/30' />
+                        <span className='h-(--h) w-3.5 rounded-[2px] bg-current' />
                     </span>
-                    <span className='max-w-full truncate text-[0.6rem]'>{item.name}</span>
+                    <span className='max-w-full truncate text-xs'>{item.name}</span>
                 </button>
             );
         })}
@@ -493,9 +494,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const readingLabel = READING_OPTIONS.find(option => option.id === (myReading ?? 'none'))?.label;
 
     const formBody = (
-        <>
-            <IsbnHero value={form.isbn13} onChange={handleIsbn} onScan={() => setIsbnScanOpen(true)} onAutofill={handleAutofill} onReplace={handleReplaceAll} status={autofill.status} summary={autofill.summary} />
-
+        <div data-block='BookFormBody' aria-busy={isBusy} className={cn('flex flex-col gap-4 transition-opacity', { 'pointer-events-none opacity-60 select-none': isBusy })}>
             <div className='grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start'>
                 <FormCard icon={ImageSquareIcon} title='Portada' className={cn('lg:sticky', { 'lg:top-[calc(var(--app-header-h)+4.5rem)]': page, 'lg:top-0': !page })}>
                     <CoverPanel
@@ -516,6 +515,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                 </FormCard>
 
                 <div className='flex min-w-0 flex-col gap-4'>
+                <IsbnHero value={form.isbn13} onChange={handleIsbn} onScan={() => setIsbnScanOpen(true)} onAutofill={handleAutofill} onReplace={handleReplaceAll} status={autofill.status} summary={autofill.summary} />
                     <FormCard icon={BookOpenTextIcon} title='Libro'>
                         <FieldRow label='Título *'>
                             <Input value={form.title} onChange={event => set('title', event.target.value)} className='h-11 font-merriweather text-base md:text-base' />
@@ -536,12 +536,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                 </datalist>
                             </FieldRow>
                             <FieldRow label='Número'>
-                                <InputGroup>
-                                    <InputGroupAddon>
-                                        <HashIcon />
-                                    </InputGroupAddon>
-                                    <InputGroupInput type='number' inputMode='decimal' value={form.series_index} onChange={event => set('series_index', event.target.value)} />
-                                </InputGroup>
+                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={999} step={1} scrubSensitivity={0.5} value={form.series_index === '' ? '' : Number(form.series_index)} onChange={value => set('series_index', value)} />
                             </FieldRow>
                         </div>
                     </FormCard>
@@ -560,27 +555,17 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                 <Input value={form.edition} onChange={event => set('edition', event.target.value)} placeholder='2.ª ed., bolsillo…' />
                             </FieldRow>
                             <FieldRow label='Año de la edición'>
-                                <InputGroup>
-                                    <InputGroupAddon>
-                                        <CalendarBlankIcon />
-                                    </InputGroupAddon>
-                                    <InputGroupInput type='number' inputMode='numeric' value={form.edition_year} onChange={event => set('edition_year', event.target.value)} />
-                                </InputGroup>
+                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={2100} step={1} scrubSensitivity={0.5} value={form.edition_year === '' ? '' : Number(form.edition_year)} onChange={value => set('edition_year', value)} />
                             </FieldRow>
                             <FieldRow label='Año de publicación'>
-                                <InputGroup>
-                                    <InputGroupAddon>
-                                        <CalendarBlankIcon />
-                                    </InputGroupAddon>
-                                    <InputGroupInput type='number' inputMode='numeric' value={form.published_year} onChange={event => set('published_year', event.target.value)} />
-                                </InputGroup>
+                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={-3000} max={2100} step={1} scrubSensitivity={0.5} value={form.published_year === '' ? '' : Number(form.published_year)} onChange={value => set('published_year', value)} />
                             </FieldRow>
                             <FieldRow label='Idioma' as='div'>
                                 <OptionSelect icon={TranslateIcon} value={form.language} options={languageOptions} onChange={value => set('language', value)} clearLabel='Sin idioma' placeholder='Elegir' />
                             </FieldRow>
                         </FieldGrid>
                         <FieldRow label='Páginas' as='div'>
-                            <SliderField icon={BookIcon} min={0} max={1500} step={10} unit='pp' value={form.pages} onChange={value => set('pages', value)} />
+                            <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={20000} step={1} scrubSensitivity={2} value={form.pages === '' ? '' : Number(form.pages)} onChange={value => set('pages', value)} />
                         </FieldRow>
                         <FieldRow label='Traductores' as='div'>
                             <NameListInput value={form.translators} onChange={value => set('translators', value)} icon={TranslateIcon} entries={translators} placeholder='Traductor, Traductor…' />
@@ -610,12 +595,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                 <OptionSelect value={form.condition} options={optionsFor('condition')} onChange={value => set('condition', value)} clearLabel='Sin definir' placeholder='Elegir' />
                             </FieldRow>
                             <FieldRow label='Precio'>
-                                <InputGroup>
-                                    <InputGroupAddon>
-                                        <CurrencyDollarIcon />
-                                    </InputGroupAddon>
-                                    <InputGroupInput type='number' inputMode='decimal' value={form.purchase_price} onChange={event => set('purchase_price', event.target.value)} />
-                                </InputGroup>
+                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={1000000} step={0.5} scrubSensitivity={1} value={form.purchase_price === '' ? '' : Number(form.purchase_price)} onChange={value => set('purchase_price', value)} />
                             </FieldRow>
                             <FieldRow label='Adquirido' as='div'>
                                 <DatePicker clearable value={form.acquired_at} onChange={value => set('acquired_at', value)} max={new Date().toISOString().slice(0, 10)} />
@@ -655,13 +635,23 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             options={SHAPE_OPTIONS}
                             onChange={id => setShape(current => ({ ...current, cover_shape: id, cover_aspect: SHAPES[id].aspect ?? current.cover_aspect }))}
                         />
-                        {shape.cover_shape === 'free' && <SliderField icon={FrameCornersIcon} min={0.25} max={4} step={0.01} value={shape.cover_aspect} onChange={value => setShapeKey('cover_aspect', value)} />}
+                        {shape.cover_shape === 'free' && (
+                            <FieldRow label='Proporción' as='div'>
+                                <NumberScrubber wrapperClassName='w-full' className='w-full' min={0.25} max={4} step={0.01} value={shape.cover_aspect ?? ''} onChange={value => setShapeKey('cover_aspect', value)} />
+                            </FieldRow>
+                        )}
                         <SizePicker value={shape.size_class} onChange={value => setShapeKey('size_class', value)} />
-                        <div className='flex flex-col gap-3'>
-                            <SliderField icon={ArrowsVerticalIcon} min={0} max={450} step={5} unit='mm' value={shape.height_mm} onChange={value => setShapeKey('height_mm', value)} />
-                            <SliderField icon={ArrowsHorizontalIcon} min={0} max={350} step={5} unit='mm' value={shape.width_mm} onChange={value => setShapeKey('width_mm', value)} />
-                            <SliderField icon={StackIcon} min={0} max={120} step={1} unit='mm' value={shape.depth_mm} onChange={value => setShapeKey('depth_mm', value)} />
-                        </div>
+                        <FieldGrid cols={3}>
+                            {[
+                                ['height_mm', 'Alto (mm)', 450, 5],
+                                ['width_mm', 'Ancho (mm)', 350, 5],
+                                ['depth_mm', 'Grosor (mm)', 120, 1],
+                            ].map(([key, label, max, sens]) => (
+                                <FieldRow key={key} label={label} as='div'>
+                                    <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={max} step={1} scrubSensitivity={sens > 1 ? 1 : 0.5} value={shape[key] ?? ''} onChange={value => setShapeKey(key, value)} />
+                                </FieldRow>
+                            ))}
+                        </FieldGrid>
                     </FormCard>
 
                     <FormCard icon={BookIcon} title='Lomo' collapsible defaultOpen={false}>
@@ -673,7 +663,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                     </FormCard>
                 </div>
             </div>
-        </>
+        </div>
     );
 
     const heading = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
@@ -681,7 +671,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const saveButton = (
         <Button type='button' onClick={handleSave} disabled={isBusy}>
             {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-            Guardar
+            {isBusy ? 'Guardando…' : 'Guardar'}
         </Button>
     );
 
@@ -702,13 +692,13 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         }
                     />
                     {formBody}
-                    <div className='sticky bottom-20 z-10 -mx-4 flex gap-2 border-t bg-background/90 px-4 py-3 backdrop-blur-md md:hidden'>
+                    <div className='sticky bottom-(--bottom-nav-h,5rem) z-10 -mx-4 -mb-4 flex gap-2 border-t bg-background px-4 pt-2 pb-2 md:hidden'>
                         <Button type='button' variant='outline' onClick={cancel}>
                             Cancelar
                         </Button>
                         <Button type='button' className='flex-1' onClick={handleSave} disabled={isBusy}>
                             {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-                            Guardar
+                            {isBusy ? 'Guardando…' : 'Guardar'}
                         </Button>
                     </div>
                 </div>
@@ -728,7 +718,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             </Button>
                             <Button type='button' className='flex-1 sm:flex-none' onClick={handleSave} disabled={isBusy}>
                                 {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-                                Guardar
+                                {isBusy ? 'Guardando…' : 'Guardar'}
                             </Button>
                         </ResponsiveDialogFooter>
                     </ResponsiveDialogContent>

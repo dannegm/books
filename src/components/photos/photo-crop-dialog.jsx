@@ -133,7 +133,7 @@ export const PhotoCropDialog = ({ src, photo, open, onOpenChange, onSave, aspect
                 <div className='flex flex-col gap-2 px-4 sm:px-0'>
                     <div
                         style={{ aspectRatio: aspect }}
-                        className='relative mx-auto mt-4 w-full max-w-64 overflow-hidden rounded-2xl bg-muted shadow-lg ring-1 shadow-black/20 ring-foreground/10'
+                        className='relative mx-auto mt-4 w-full max-w-64 overflow-hidden rounded-2xl bg-muted ring-1 shadow-black/20 ring-foreground/10'
                     >
                         {/* Flip is applied as its own outer wrap around the
                             whole cropper viewport, not fed into it — react-

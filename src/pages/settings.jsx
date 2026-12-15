@@ -4,6 +4,7 @@ import { BuildingsIcon, CaretRightIcon, ChartBarIcon, DeviceMobileIcon, GearSixI
 import { Tabs, TabsList, TabsTrigger } from '@/ui/tabs';
 import { UserAvatar } from '@/ui/user-avatar';
 import { SettingsGroup, SettingsRow } from '@/components/settings/settings-ui';
+import { SettingsLayout } from '@/components/settings/settings-layout';
 import { ThemeSegmented } from '@/components/settings/theme-segmented';
 import { WorkspaceAvatar } from '@/components/layout/workspace-switcher';
 import { useAuth } from '@/providers/auth-provider';
@@ -31,11 +32,9 @@ export const SettingsPage = () => {
     const bookworms = isBookwormsEnabled();
 
     return (
-        <section data-block='SettingsPage' className='mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-4'>
-            <h1 className='font-merriweather text-2xl'>Ajustes</h1>
-
+        <SettingsLayout root title='Ajustes'>
             <Link to='/profile' data-block='SettingsProfileCard' className='surface-paper-link flex items-center gap-4 rounded-2xl p-4'>
-                <UserAvatar user={profile} size='lg' className='size-14 shadow-md shadow-black/10' />
+                <UserAvatar user={profile} size='lg' className='size-14' />
                 <div className='min-w-0 flex-1'>
                     <p className='truncate font-merriweather text-lg leading-tight'>{profile?.name}</p>
                     <p className='truncate text-sm text-muted-foreground'>{profile?.email ?? user?.email}</p>
@@ -62,7 +61,7 @@ export const SettingsPage = () => {
                 />
             </SettingsGroup>
 
-            <SettingsGroup title='Biblioteca'>
+            <SettingsGroup title='Biblioteca' className='lg:hidden'>
                 <Link to='/workspaces' className='flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-brand/5'>
                     <WorkspaceAvatar workspace={workspace} size='lg' />
                     <span className='min-w-0 flex-1'>
@@ -76,7 +75,7 @@ export const SettingsPage = () => {
                 <SettingsRow icon={ChartBarIcon} label='Estadísticas' to='/stats' />
             </SettingsGroup>
 
-            <SettingsGroup title='Este dispositivo'>
+            <SettingsGroup title='Este dispositivo' className='lg:hidden'>
                 <SettingsRow icon={DeviceMobileIcon} label='Dispositivo, IA y caché' to='/settings/device' />
             </SettingsGroup>
 
@@ -94,7 +93,7 @@ export const SettingsPage = () => {
             </SettingsGroup>
 
             {profile?.is_super_admin && (
-                <SettingsGroup title='Administración'>
+                <SettingsGroup title='Administración' className='lg:hidden'>
                     <SettingsRow icon={ShieldCheckIcon} label='Modo admin' hint='Usuarios, bibliotecas y mantenimiento' to='/admin' />
                     <SettingsRow icon={BuildingsIcon} label='Todas las bibliotecas' to='/admin/workspaces' />
                 </SettingsGroup>
@@ -103,6 +102,6 @@ export const SettingsPage = () => {
             <SettingsGroup>
                 <SettingsRow icon={SignOutIcon} label='Cerrar sesión' tone='destructive' onClick={() => signOut()} />
             </SettingsGroup>
-        </section>
+        </SettingsLayout>
     );
 };

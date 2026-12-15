@@ -99,7 +99,7 @@ export const EditionQualityCallout = ({ book, reading, translatorNames, onReadin
     };
 
     return (
-        <div data-block='EditionQualityCallout' className='flex flex-col gap-4 rounded-2xl border border-brand/25 bg-brand/5 p-4 shadow-sm shadow-black/5'>
+        <div data-block='EditionQualityCallout' className='flex flex-col gap-4 min-w-0 rounded-2xl border border-brand/25 bg-brand/5 p-4'>
             <div className='flex flex-wrap items-start justify-between gap-2'>
                 <div className='min-w-0'>
                     <h3 className='font-merriweather text-sm text-brand'>Calidad de la traducción y de la edición</h3>

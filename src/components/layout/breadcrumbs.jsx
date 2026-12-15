@@ -7,7 +7,7 @@ import { cn } from '@/helpers/utils';
 // current page (never a link). Items without `to` render as plain text.
 export const Breadcrumbs = ({ trail, className }) =>
     trail.length < 2 ? null : (
-    <nav data-block='Breadcrumbs' aria-label='Ruta' className={cn('pt-3', className)}>
+    <nav data-block='Breadcrumbs' aria-label='Ruta' className={cn('pt-2', className)}>
         <ol className='no-scrollbar flex items-center gap-1 overflow-x-auto text-xs whitespace-nowrap text-muted-foreground'>
             {trail.map((item, index) => {
                 const last = index === trail.length - 1;

@@ -39,7 +39,7 @@ export const BookItem = ({ book, mode = 'cover', query, className }) => {
     if (mode === 'spine') {
         return (
             <Link to='/book/$id' params={{ id: book.id }} aria-label={book.title} className={cn('group block shrink-0 self-end', className)}>
-                <BookSpine book={book} className='transition-[translate,box-shadow] duration-200 group-hover:-translate-y-1.5 group-hover:shadow-lg group-hover:shadow-black/40' />
+                <BookSpine book={book} className='transition-[translate] duration-200 group-hover:-translate-y-1.5' />
             </Link>
         );
     }
@@ -78,7 +78,7 @@ export const BookItem = ({ book, mode = 'cover', query, className }) => {
 
     return (
         <Link to='/book/$id' params={{ id: book.id }} aria-label={book.title} className={cn('group block', className)}>
-            <BookCover book={book} className='transition-[translate,scale,box-shadow] duration-200 group-hover:-translate-y-1 group-hover:scale-[1.03] group-hover:shadow-lg group-hover:shadow-black/30 group-active:scale-[0.97]'>
+            <BookCover book={book} className='transition-[translate,scale] duration-200 group-hover:-translate-y-1 group-hover:scale-[1.03] group-active:scale-[0.97]'>
                 <QuantityBadge quantity={book.quantity} className='absolute top-1 right-1' />
                 <TraitBadges book={book} className='absolute top-1 left-1' />
                 {status && (

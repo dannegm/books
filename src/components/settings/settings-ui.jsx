@@ -73,7 +73,7 @@ export const StatTile = ({ icon: Icon, value, label, className }) => (
 
 // Sticky action bar for forms: sits above the mobile bottom nav, floats at the bottom on desktop.
 export const StickyActions = ({ children, className }) => (
-    <div data-block='StickyActions' className={cn('surface-float sticky bottom-20 z-20 flex items-center justify-end gap-2 rounded-2xl p-2 md:bottom-4', className)}>
+    <div data-block='StickyActions' className={cn('surface-float sticky bottom-[calc(var(--bottom-nav-h,5rem)+0.5rem)] z-20 flex items-center justify-end gap-2 rounded-2xl p-2 md:bottom-4', className)}>
         {children}
     </div>
 );

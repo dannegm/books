@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/tabs';
 import { BookSpine } from '@/components/books/book-spine';
 import { ColorSwatch, FieldRow, IconAction, IconSegments, PillToggle, SliderField } from '@/components/books/form-primitives';
 import { SCALE_MAX, SCALE_MIN, SPINE_DECORS, SPINE_FONTS, normalizeSpineDesign } from '@/helpers/spine-design';
+import { getSpineWidth } from '@/helpers/spine';
 import { cn } from '@/helpers/utils';
 
 const LINES = [
@@ -15,12 +16,28 @@ const ORIENTATIONS = [
     { id: 'down', label: 'Texto hacia abajo', icon: ArrowDownIcon },
 ];
 
-// A small wooden ledge with the spine standing on it (plus a thin neighbour for scale), like the stands.
+// Placeholder neighbours so the spine reads as part of a shelf: blank spines, all one colour, with the
+// same widths (from pages) and similar heights as real ones.
+const NEIGHBOURS_LEFT = [
+    { id: 'l1', pages: 180, h: 160 },
+    { id: 'l2', pages: 320, h: 176 },
+    { id: 'l3', pages: 240, h: 150 },
+];
+const NEIGHBOURS_RIGHT = [
+    { id: 'r1', pages: 400, h: 168 },
+    { id: 'r2', pages: 150, h: 156 },
+];
+const Neighbour = ({ pages, h }) => (
+    <span aria-hidden style={{ '--w': `${getSpineWidth(pages)}px`, '--h': `${h}px` }} className='h-(--h) w-(--w) shrink-0 rounded-xs bg-foreground/10' />
+);
+
+// A small wooden ledge with the spine standing on it like the stands.
 const Preview = ({ book, spine }) => (
-    <div data-block='SpinePreview' className='relative flex h-52 items-end justify-center gap-2 overflow-hidden rounded-xl bg-linear-to-b from-muted/30 to-muted/70 px-8 pb-3 shadow-inner shadow-black/10'>
+    <div data-block='SpinePreview' className='relative flex h-52 items-end justify-center gap-1.5 overflow-hidden rounded-xl border border-border bg-muted/40 px-4 pb-3'>
+        {NEIGHBOURS_LEFT.map(item => <Neighbour key={item.id} {...item} />)}
         <BookSpine book={{ ...book, spine }} />
-        <BookSpine book={{ ...book, spine, id: `${book.id}-b`, pages: 120 }} className='opacity-50' />
-        <span aria-hidden className='absolute inset-x-0 bottom-0 h-3 bg-linear-to-b from-amber-900/35 to-amber-950/45 shadow-sm shadow-black/30' />
+        {NEIGHBOURS_RIGHT.map(item => <Neighbour key={item.id} {...item} />)}
+        <span aria-hidden className='absolute inset-x-0 bottom-0 h-3 bg-foreground/15' />
     </div>
 );
 
@@ -47,7 +64,7 @@ export const SpineDesigner = ({ book, spine, onSpine, spineColor, spineAuto, onS
             <Preview book={book} spine={spine} />
 
             <Tabs defaultValue='color' className='gap-4'>
-                <TabsList className='w-full group-data-horizontal/tabs:h-10'>
+                <TabsList className='w-full group-data-[orientation=horizontal]/tabs:h-10'>
                     <TabsTrigger value='color'>
                         <PaletteIcon /> Color
                     </TabsTrigger>
@@ -123,7 +140,7 @@ export const SpineDesigner = ({ book, spine, onSpine, spineColor, spineAuto, onS
 
                 <TabsContent value='decor'>
                     <FieldRow as='div'>
-                        <div className='grid grid-cols-5 gap-2'>
+                        <div className='grid grid-cols-4 gap-2'>
                             {SPINE_DECORS.map(decor => {
                                 const active = design.decor === decor.id;
                                 return (
@@ -143,7 +160,7 @@ export const SpineDesigner = ({ book, spine, onSpine, spineColor, spineAuto, onS
                                                 <BookSpine book={{ ...book, title: '', authors: [], pages: 260, id: 'decor-thumb', spine: { ...spine, decor: decor.id } }} />
                                             </span>
                                         </span>
-                                        <span className='max-w-full truncate text-[0.6rem] text-muted-foreground'>{decor.label}</span>
+                                        <span className='line-clamp-2 min-h-7 max-w-full text-center text-[0.65rem] leading-tight text-muted-foreground'>{decor.label}</span>
                                     </button>
                                 );
                             })}

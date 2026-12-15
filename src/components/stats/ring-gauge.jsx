@@ -8,7 +8,7 @@ export const RingGauge = ({ value, size = 'size-24', stroke = 9, label, classNam
     const ratio = Math.max(0, Math.min(1, value));
     return (
         <div className={cn('relative shrink-0', size, className)} role='img' aria-label={label ?? `${Math.round(ratio * 100)} %`}>
-            <svg viewBox='0 0 100 100' className='size-full -rotate-90 drop-shadow-[0_0.1rem_0.15rem_rgb(0_0_0/0.22)]'>
+            <svg viewBox='0 0 100 100' className='size-full -rotate-90'>
                 <circle cx='50' cy='50' r='40' fill='none' strokeWidth={stroke} className='stroke-muted' />
                 <circle
                     cx='50'
@@ -33,10 +33,10 @@ export const RingGauge = ({ value, size = 'size-24', stroke = 9, label, classNam
 export const ProgressBar = ({ value, className }) => {
     const grown = useGrow();
     return (
-        <span className={cn('block h-2 overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_1px_rgb(0_0_0/0.12)]', className)}>
+        <span className={cn('block h-2 overflow-hidden rounded-full bg-muted', className)}>
             <span
                 style={{ '--bar': grown ? `${Math.min(1, value) * 100}%` : '0%' }}
-                className={cn('block h-full w-(--bar) rounded-full bg-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] transition-[width] duration-700 ease-out motion-reduce:transition-none', { 'bg-chart-3': value >= 1 })}
+                className={cn('block h-full w-(--bar) rounded-full bg-brand transition-[width] duration-700 ease-out motion-reduce:transition-none', { 'bg-chart-3': value >= 1 })}
             />
         </span>
     );

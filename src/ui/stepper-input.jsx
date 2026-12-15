@@ -89,7 +89,7 @@ export const StepperInput = ({
     return (
         <div
             className={cn(
-                'flex h-9 w-fit items-stretch divide-x divide-input overflow-hidden rounded-md border border-input bg-transparent shadow-xs dark:bg-input/30',
+                'flex h-9 w-fit items-stretch divide-x divide-input overflow-hidden rounded-md border border-input bg-transparent dark:bg-input/30',
                 className,
             )}
             data-block='StepperInput'

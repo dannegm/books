@@ -167,8 +167,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
             <div
                 ref={setNodeRef}
                 style={ghostRoomStyle(feedback)}
-                className={cn('flex min-h-24 items-end gap-1.5 px-1 pt-2', {
-                    'min-h-40': !wrap && books.length === 0,
+                className={cn('flex min-h-32 items-end gap-1.5 px-1 pt-2', {
                     'pt-8': !wrap && books.length === 0 && feedback.cross,
                     'flex-wrap overflow-y-auto': wrap,
                     'touch-pan-x overflow-x-auto overflow-y-hidden pb-0': !wrap,
@@ -184,7 +183,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                     </div>
                 ))}
                 {feedback.cross && feedback.index >= books.length && <DropGap inFlow={books.length === 0} />}
-                {books.length === 0 && !selecting && !feedback.cross && (id === TRAY ? <BookSilhouettes mode={mode} /> : <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>)}
+                {books.length === 0 && !selecting && !feedback.cross && (id === TRAY ? <BookSilhouettes mode={mode} /> : <p className='self-center rounded-full bg-background/90 px-3 py-1.5 text-sm text-foreground/75 italic ring-1 ring-black/10'>Arrastra libros aquí</p>)}
             </div>
         </SortableContext>
     );
@@ -193,7 +192,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
 // Visual editor (page /stand/$id/edit): drag within/across shelves and from the "Sin ubicar" tray.
 // Touch uses a ~250 ms long-press so scrolling still works; mobile fallback: tap to select
 // (multi) then tap a "mover aquí" gap. Optimistic via TanStack Query with rollback.
-export const StandEditor = ({ stand, mode }) => {
+export const StandEditor = ({ stand, mode, toolbarEnd }) => {
     const { workspaceId, books, shelves } = useLibraryData();
     const queryClient = useQueryClient();
     const confirm = useConfirm();
@@ -327,8 +326,20 @@ export const StandEditor = ({ stand, mode }) => {
 
     return (
         <div data-block='StandEditor' data-dragging={Boolean(activeId) && !activeId.startsWith('shelf:')} className='group/dnd flex flex-col gap-4'>
+            <div data-block='EditorToolbar' className='flex flex-wrap items-center gap-2'>
+                <Button variant='outline' onClick={handleAddShelf} disabled={createShelf.isPending}>
+                    <PlusIcon /> Agregar repisa
+                </Button>
+                {standShelves.length > 1 && (
+                    <Button variant='ghost' onClick={() => setCollapsed(collapsed.size === standShelves.length ? new Set() : new Set(standShelves.map(shelf => shelf.id)))}>
+                        <CaretDownIcon className={cn({ '-rotate-90': collapsed.size !== standShelves.length })} />
+                        {collapsed.size === standShelves.length ? 'Expandir todas' : 'Colapsar todas'}
+                    </Button>
+                )}
+                {toolbarEnd && <div className='ml-auto'>{toolbarEnd}</div>}
+            </div>
             {selecting && (
-                <div className='sticky top-[calc(var(--app-header-h)+3.5rem)] z-20 flex items-center justify-between gap-2 rounded-xl bg-brand px-3 py-2 text-sm text-brand-foreground shadow-md'>
+                <div className='sticky top-[calc(var(--app-header-h)+3.5rem)] z-20 flex items-center justify-between gap-2 rounded-xl bg-brand px-3 py-2 text-sm text-brand-foreground'>
                     <span>
                         {selection.size} {selection.size === 1 ? 'seleccionado' : 'seleccionados'} · toca un “+” para moverlos ahí
                     </span>
@@ -382,17 +393,9 @@ export const StandEditor = ({ stand, mode }) => {
                         ))}
                     </SortableContext>
                 </StandFrame>
-                <div className='flex flex-wrap items-center gap-2'>
-                    <Button variant='outline' size='sm' onClick={handleAddShelf} disabled={createShelf.isPending}>
-                        <PlusIcon /> Agregar repisa
-                    </Button>
-                    {standShelves.length > 1 && (
-                        <Button variant='ghost' size='sm' onClick={() => setCollapsed(collapsed.size === standShelves.length ? new Set() : new Set(standShelves.map(shelf => shelf.id)))}>
-                            <CaretDownIcon className={cn({ '-rotate-90': collapsed.size !== standShelves.length })} />
-                            {collapsed.size === standShelves.length ? 'Expandir todas' : 'Colapsar todas'}
-                        </Button>
-                    )}
-                </div>
+                <Button variant='outline' className='h-10 w-full border-dashed text-muted-foreground' onClick={handleAddShelf} disabled={createShelf.isPending}>
+                    <PlusIcon /> Agregar repisa
+                </Button>
 
                 <div>
                     <TraySection containerId={TRAY} className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>

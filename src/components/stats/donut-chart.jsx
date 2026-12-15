@@ -21,7 +21,7 @@ export const DonutChart = ({ rows, centerLabel = 'total', format = n, className 
     return (
         <div data-block='DonutChart' className={cn('flex flex-col items-center gap-4 sm:flex-row', className)}>
             <div className='relative size-36 shrink-0'>
-                <svg viewBox='0 0 100 100' className='size-full -rotate-90 drop-shadow-[0_0.1rem_0.15rem_rgb(0_0_0/0.25)]' role='img' aria-label='Gráfica circular'>
+                <svg viewBox='0 0 100 100' className='size-full -rotate-90' role='img' aria-label='Gráfica circular'>
                     <circle cx='50' cy='50' r='38' fill='none' strokeWidth='14' className='stroke-muted' />
                     {items.map((item, index) => {
                         const share = (item.value / total) * 100;
@@ -68,7 +68,7 @@ export const DonutChart = ({ rows, centerLabel = 'total', format = n, className 
             <ul className='grid w-full min-w-0 flex-1 gap-0.5'>
                 {items.map((item, index) => (
                     <li key={item.label} onMouseEnter={() => setActive(index)} onMouseLeave={() => setActive(null)} className={cn('flex min-h-8 items-center gap-2 rounded-lg px-2 text-sm transition-colors', { 'bg-muted/60': active === index })}>
-                        <span className='size-2.5 shrink-0 rounded-full bg-(--c) shadow-[inset_0_1px_0_rgb(255_255_255/0.4)]' style={{ '--c': item.color }} />
+                        <span className='size-2.5 shrink-0 rounded-full bg-(--c)' style={{ '--c': item.color }} />
                         <span className='min-w-0 flex-1 truncate'>{item.label}</span>
                         <span className='font-merriweather text-xs tabular-nums'>{format(item.value)}</span>
                         <span className='w-9 text-right text-xs tabular-nums text-muted-foreground'>{percent(item.value, total)}%</span>

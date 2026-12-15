@@ -220,7 +220,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
 
                     {step === 'corners' && (
                         <div ref={$stage} className='relative mx-auto inline-block max-w-full touch-none select-none'>
-                            <img src={preview} alt='' className='block max-h-[50dvh] w-auto max-w-full rounded-xl shadow-md shadow-black/20' draggable={false} />
+                            <img src={preview} alt='' className='block max-h-[50dvh] w-auto max-w-full rounded-xl' draggable={false} />
                             <svg viewBox='0 0 1 1' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 size-full'>
                                 <path d={dim} fillRule='evenodd' fill='rgb(0 0 0 / 0.5)' />
                                 <polygon points={polygon} fill='none' stroke='white' strokeWidth='2' vectorEffect='non-scaling-stroke' />
@@ -232,7 +232,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                                     aria-label={`Esquina ${index + 1}`}
                                     onPointerDown={event => dragCorner(index, event)}
                                     style={{ '--x': `${x * 100}%`, '--y': `${y * 100}%` }}
-                                    className='absolute top-(--y) left-(--x) size-8 -translate-1/2 cursor-grab rounded-full border-2 border-brand bg-white/90 shadow-md shadow-black/40 active:cursor-grabbing active:scale-110'
+                                    className='absolute top-(--y) left-(--x) size-8 -translate-1/2 cursor-grab rounded-full border-2 border-brand bg-white/90 active:cursor-grabbing active:scale-110'
                                 />
                             ))}
                             {isDetecting && (
@@ -252,7 +252,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                                 </span>
                             </div>
 
-                            <div style={{ '--cover-aspect': aspect, '--clip': `${compare}%` }} className='relative mx-auto aspect-(--cover-aspect) max-h-[40dvh] overflow-hidden rounded-lg bg-muted shadow-lg ring-1 shadow-black/25 ring-black/10'>
+                            <div style={{ '--cover-aspect': aspect, '--clip': `${compare}%` }} className='relative mx-auto aspect-(--cover-aspect) max-h-[40dvh] overflow-hidden rounded-lg bg-muted ring-1 shadow-black/25 ring-black/10'>
                                 <img src={toUrl(shown)} alt='' className='absolute inset-0 size-full object-cover' />
                                 {choice !== 'original' && <img src={toUrl(versions.original)} alt='' className='absolute inset-0 size-full [clip-path:inset(0_calc(100%-var(--clip))_0_0)] object-cover' />}
                                 {choice === 'ai' && <span className='absolute top-1 right-1 rounded bg-black/65 px-1 text-[0.6rem] leading-4 font-semibold text-white'>IA</span>}

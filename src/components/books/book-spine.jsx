@@ -41,6 +41,44 @@ const Decor = ({ id }) => {
                     <span aria-hidden className='absolute inset-x-0 bottom-0 h-[12%] bg-(--spine-accent)' />
                 </>
             );
+        case 'cap-top':
+            return <span aria-hidden className='absolute inset-x-0 top-0 h-[12%] bg-(--spine-accent)' />;
+        case 'cap-bottom':
+            return <span aria-hidden className='absolute inset-x-0 bottom-0 h-[12%] bg-(--spine-accent)' />;
+        case 'diagonal':
+            return (
+                <>
+                    <span aria-hidden style={{ clipPath: 'polygon(0 0, 100% 0, 100% 5%, 0 14%)' }} className='absolute inset-0 bg-(--spine-accent)' />
+                    <span aria-hidden style={{ clipPath: 'polygon(0 86%, 100% 95%, 100% 100%, 0 100%)' }} className='absolute inset-0 bg-(--spine-accent)' />
+                </>
+            );
+        case 'chevron':
+            return (
+                <>
+                    <span aria-hidden style={{ clipPath: 'polygon(0 0, 100% 0, 100% 5%, 50% 13%, 0 5%)' }} className='absolute inset-0 bg-(--spine-accent)' />
+                    <span aria-hidden style={{ clipPath: 'polygon(0 95%, 50% 87%, 100% 95%, 100% 100%, 0 100%)' }} className='absolute inset-0 bg-(--spine-accent)' />
+                </>
+            );
+        case 'scallop': {
+            const top = { backgroundImage: 'radial-gradient(circle at 50% 0, var(--spine-accent) 0 0.4rem, transparent 0.42rem)', backgroundSize: '0.8rem 0.45rem', backgroundRepeat: 'repeat-x', backgroundPosition: 'center top' };
+            const bottom = { ...top, backgroundImage: 'radial-gradient(circle at 50% 100%, var(--spine-accent) 0 0.4rem, transparent 0.42rem)', backgroundPosition: 'center bottom' };
+            return (
+                <>
+                    <span aria-hidden style={top} className='absolute inset-x-0 top-0 h-[0.45rem]' />
+                    <span aria-hidden style={bottom} className='absolute inset-x-0 bottom-0 h-[0.45rem]' />
+                </>
+            );
+        }
+        case 'diag-top':
+            return <span aria-hidden style={{ clipPath: 'polygon(0 0, 100% 0, 100% 5%, 0 14%)' }} className='absolute inset-0 bg-(--spine-accent)' />;
+        case 'diag-top-inv':
+            return <span aria-hidden style={{ clipPath: 'polygon(0 0, 100% 0, 100% 14%, 0 5%)' }} className='absolute inset-0 bg-(--spine-accent)' />;
+        case 'diag-bottom':
+            return <span aria-hidden style={{ clipPath: 'polygon(0 86%, 100% 95%, 100% 100%, 0 100%)' }} className='absolute inset-0 bg-(--spine-accent)' />;
+        case 'diag-bottom-inv':
+            return <span aria-hidden style={{ clipPath: 'polygon(0 95%, 100% 86%, 100% 100%, 0 100%)' }} className='absolute inset-0 bg-(--spine-accent)' />;
+        case 'gradient':
+            return <span aria-hidden style={{ backgroundImage: 'linear-gradient(to bottom, var(--spine-bg), var(--spine-accent))' }} className='absolute inset-0' />;
         case 'stripes': {
             const style = { backgroundImage: 'repeating-linear-gradient(45deg, var(--spine-accent) 0 2px, transparent 2px 5px)' };
             return (
@@ -82,7 +120,7 @@ const Decor = ({ id }) => {
 
 // "Espina": only the spine. The text lives in a box as long as the spine and rotated 90°, so it is
 // ordinary horizontal text (1 or 2 title lines, any font/size) and not browser vertical writing.
-export const BookSpine = ({ book, className }) => {
+export const BookSpine = ({ book, className, fill = false }) => {
     const design = normalizeSpineDesign(book.spine);
     const font = getSpineFont(design.font);
     const color = book.spine_color ?? fallbackSpineColor(book.title);
@@ -104,8 +142,8 @@ export const BookSpine = ({ book, className }) => {
                 '--spine-bg': color,
                 '--spine-fg': textColor,
                 '--spine-accent': design.accent_color,
-                '--spine-w': `${width}px`,
-                '--spine-h': `${height}px`,
+                '--spine-w': fill ? '100cqw' : `${width}px`,
+                '--spine-h': fill ? '100cqh' : `${height}px`,
                 '--spine-rot': design.orientation === 'down' ? '90deg' : '-90deg',
                 '--spine-title': `${titleRem}rem`,
                 '--spine-author': `${authorRem}rem`,
@@ -113,8 +151,9 @@ export const BookSpine = ({ book, className }) => {
                 fontFamily: font.family,
             }}
             className={cn(
-                'relative h-(--spine-h) w-(--spine-w) shrink-0 self-end overflow-hidden rounded-xs bg-(--spine-bg) text-(--spine-fg) shadow-[var(--cover-shadow,0_1px_3px_rgb(0_0_0/0.25))]',
+                'relative h-(--spine-h) w-(--spine-w) shrink-0 self-end overflow-hidden rounded-xs bg-(--spine-bg) text-(--spine-fg) shadow-(--cover-shadow,0_1px_3px_rgb(0_0_0/0.25))',
                 'before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-1 before:bg-black/15',
+                { 'size-full! @container-size': fill },
                 className,
             )}
         >

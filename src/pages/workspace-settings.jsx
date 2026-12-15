@@ -1,7 +1,7 @@
-import { PageHeader } from '@/components/layout/page-header';
+import { SettingsLayout } from '@/components/settings/settings-layout';
 import { WorkspaceAvatar } from '@/components/layout/workspace-switcher';
 import { WorkspaceColorField } from '@/components/workspaces/workspace-color-field';
-import { StickyActions } from '@/components/settings/settings-ui';
+import { SettingsBody, SettingsGroup, SettingsRow, StickyActions } from '@/components/settings/settings-ui';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -13,7 +13,7 @@ import { Spinner } from '@/ui/spinner';
 import { Skeleton } from '@/ui/skeleton';
 import { Switch } from '@/ui/switch';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { Field, FieldContent, FieldGroup, FieldLabel } from '@/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/ui/field';
 import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -23,6 +23,7 @@ import { DECK_FILTER_KEY, setWorkspaceSettingMutation, workspaceSettingQuery } f
 import { removeWorkspaceMemberMutation } from '@/queries/collaborators';
 import { DeckFilter } from '@/components/deck/deck-filter';
 import { resolveWorkspaceColor } from '@/helpers/workspace-color';
+import { cn } from '@/helpers/utils';
 
 const COLLABORATION_KEY = 'collaborationSettings';
 const DEFAULT_COLLABORATION = { allowMemberInvites: false, allowMemberRemove: false, allowMemberEditSettings: false };
@@ -30,24 +31,20 @@ const DEFAULT_COLLABORATION = { allowMemberInvites: false, allowMemberRemove: fa
 const TOGGLES = [
     {
         key: 'allowMemberInvites',
-        label: 'Colaboradores pueden invitar',
+        label: 'Pueden invitar',
+        hint: 'Los colaboradores generan enlaces de invitación',
     },
     {
         key: 'allowMemberRemove',
-        label: 'Colaboradores pueden quitar colaboradores',
+        label: 'Pueden quitar personas',
+        hint: 'Los colaboradores pueden sacar a otros colaboradores',
     },
     {
         key: 'allowMemberEditSettings',
-        label: 'Colaboradores pueden modificar ajustes',
+        label: 'Pueden cambiar ajustes',
+        hint: 'Nombre, color y filtro de calificar',
     },
 ];
-
-const SectionCard = ({ title, children }) => (
-    <section className='flex flex-col gap-2'>
-        <h2 className='px-1 font-merriweather text-xs tracking-wide text-muted-foreground uppercase'>{title}</h2>
-        <div className='surface-paper flex flex-col gap-4 rounded-2xl p-4'>{children}</div>
-    </section>
-);
 
 const DangerZone = ({ block, description, children }) => (
     <div data-block={block} className='flex flex-col items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4'>
@@ -196,49 +193,51 @@ export const WorkspaceSettingsPage = () => {
     };
 
     return (
-        <section data-block='WorkspaceSettingsPage' className='mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pb-6'>
-            <PageHeader title='Ajustes de la biblioteca' subtitle={workspace.name} trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Bibliotecas', to: '/workspaces' }, { label: workspace.name, to: '/workspace/$id', params: { id: workspace.id } }, { label: 'Ajustes' }]} />
-
-            <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
-                <SectionCard title='General'>
-                    <FieldGroup>
+        <SettingsLayout title='Ajustes de la biblioteca' subtitle={workspace.name} trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Bibliotecas', to: '/workspaces' }, { label: workspace.name, to: '/workspace/$id', params: { id: workspace.id } }, { label: 'Ajustes' }]}>
+            <form data-block='WorkspaceSettingsPage' onSubmit={handleSubmit} className='flex flex-col gap-5'>
+                <SettingsGroup title='General'>
+                    <SettingsBody className='gap-4'>
                         <div className='flex items-center gap-3'>
                             <WorkspaceAvatar workspace={{ name: name || '?', color }} size='lg' />
                             <Field className='flex-1'>
-                                <FieldLabel htmlFor='workspace-settings-name' className='sr-only'>Nombre</FieldLabel>
+                                <FieldLabel htmlFor='workspace-settings-name' className='sr-only'>
+                                    Nombre
+                                </FieldLabel>
                                 <Input id='workspace-settings-name' value={name} onChange={event => setName(event.target.value)} disabled={!canEditGeneral} className='font-merriweather' />
                             </Field>
                         </div>
-                        <Field>
-                            <FieldLabel>Color</FieldLabel>
-                            <WorkspaceColorField value={color} onChange={setColor} disabled={!canEditGeneral} />
-                        </Field>
-                    </FieldGroup>
-                    {!canEditGeneral && <p className='text-xs text-muted-foreground'>Solo el dueño puede modificar estos ajustes.</p>}
-                </SectionCard>
+                        <FieldGroup>
+                            <Field>
+                                <FieldLabel>Color</FieldLabel>
+                                <WorkspaceColorField value={color} onChange={setColor} disabled={!canEditGeneral} />
+                            </Field>
+                        </FieldGroup>
+                        {!canEditGeneral && <p className='text-xs text-muted-foreground'>Solo el dueño puede modificar estos ajustes.</p>}
+                    </SettingsBody>
+                </SettingsGroup>
 
-                <SectionCard title='Calificar (baraja)'>
-                    <Field>
-                        <FieldLabel>Filtro por defecto al calificar</FieldLabel>
-                        <div className={canEditGeneral ? '' : 'pointer-events-none opacity-60'}>
-                            <DeckFilter value={deckDefault.data ?? null} onChange={value => saveDeckDefault.mutate({ workspaceId: workspace.id, key: DECK_FILTER_KEY, value })} />
-                        </div>
-                    </Field>
-                </SectionCard>
+                <SettingsGroup title='Calificar (baraja)'>
+                    <SettingsBody>
+                        <Field>
+                            <FieldLabel>Filtro por defecto al calificar</FieldLabel>
+                            <div className={cn({ 'pointer-events-none opacity-60': !canEditGeneral })}>
+                                <DeckFilter value={deckDefault.data ?? null} onChange={value => saveDeckDefault.mutate({ workspaceId: workspace.id, key: DECK_FILTER_KEY, value })} />
+                            </div>
+                        </Field>
+                    </SettingsBody>
+                </SettingsGroup>
 
                 {isOwner && (
-                    <SectionCard title='Colaboración'>
-                        <FieldGroup>
-                            {TOGGLES.map(toggle => (
-                                <Field key={toggle.key} orientation='horizontal'>
-                                    <FieldContent>
-                                        <FieldLabel htmlFor={`workspace-settings-${toggle.key}`}>{toggle.label}</FieldLabel>
-                                    </FieldContent>
-                                    <Switch id={`workspace-settings-${toggle.key}`} checked={flags[toggle.key]} onCheckedChange={checked => setFlags(current => ({ ...current, [toggle.key]: checked }))} />
-                                </Field>
-                            ))}
-                        </FieldGroup>
-                    </SectionCard>
+                    <SettingsGroup title='Colaboración'>
+                        {TOGGLES.map(toggle => (
+                            <SettingsRow
+                                key={toggle.key}
+                                label={toggle.label}
+                                hint={toggle.hint}
+                                trailing={<Switch id={`workspace-settings-${toggle.key}`} aria-label={toggle.label} checked={flags[toggle.key]} onCheckedChange={checked => setFlags(current => ({ ...current, [toggle.key]: checked }))} />}
+                            />
+                        ))}
+                    </SettingsGroup>
                 )}
 
                 {dirty && canEditGeneral && (
@@ -266,6 +265,6 @@ export const WorkspaceSettingsPage = () => {
                     </Button>
                 </DangerZone>
             )}
-        </section>
+        </SettingsLayout>
     );
 };

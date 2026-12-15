@@ -1,11 +1,11 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { BooksIcon } from '@phosphor-icons/react';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator, SidebarTrigger } from '@/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator, SidebarTrigger } from '@/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/layout/workspace-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { ProfileMenu } from '@/components/layout/profile-menu';
-import { SIDEBAR_ADMIN, SIDEBAR_LIBRARY, SIDEBAR_MAIN } from '@/constants/nav';
+import { SIDEBAR_ACCOUNT, SIDEBAR_ADMIN, SIDEBAR_LIBRARY, SIDEBAR_MAIN } from '@/constants/nav';
 import { useAuth } from '@/providers/auth-provider';
 import { myProfileQuery } from '@/queries/workspaces';
 import { cn } from '@/helpers/utils';
@@ -30,9 +30,10 @@ const NavItem = ({ item, active, className }) => (
     </SidebarMenuItem>
 );
 
-const NavGroup = ({ items, pathname, view, className }) => (
-    <SidebarGroup className={className}>
-        <SidebarMenu>
+const NavGroup = ({ items, pathname, view, className, label }) => (
+    <SidebarGroup className={cn('gap-0.5 px-2 py-1.5', className)}>
+        {label && <SidebarGroupLabel className='h-6 px-2 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase'>{label}</SidebarGroupLabel>}
+        <SidebarMenu className='gap-0.5'>
             {items.map(item => (
                 <NavItem key={item.label} item={item} active={item.match(pathname, view)} />
             ))}
@@ -40,8 +41,8 @@ const NavGroup = ({ items, pathname, view, className }) => (
     </SidebarGroup>
 );
 
-// Desktop sidebar (>= md). Same structure as stuffbox's: header (name + collapse trigger + library
-// switcher), grouped nav, admin pinned at the bottom, footer (theme + profile). Mobile uses the bottom nav.
+// Desktop sidebar (>= md): header (brand + collapse trigger + library switcher), primary actions, "Biblioteca" group,
+// admin pinned to the bottom, footer (account / theme / profile). Collapses to an icon rail. Mobile uses the bottom nav.
 export const AppSidebar = () => {
     const { pathname, searchStr } = useLocation();
     const { user } = useAuth();
@@ -53,10 +54,10 @@ export const AppSidebar = () => {
             <SidebarHeader>
                 <div className='flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center'>
                     <Link to='/' className='flex min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:hidden'>
-                        <span className='surface-raised flex size-8 shrink-0 items-center justify-center rounded-lg text-brand [&>svg]:size-5'>
-                            <BooksIcon weight='duotone' />
+                        <span className='flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground [&>svg]:size-4'>
+                            <BooksIcon weight='fill' />
                         </span>
-                        <span className='text-emboss truncate font-merriweather text-base font-bold tracking-tight'>Books</span>
+                        <span className='truncate font-merriweather text-base font-bold tracking-tight'>Books</span>
                     </Link>
                     <SidebarTrigger className='hidden md:flex' />
                 </div>
@@ -64,13 +65,15 @@ export const AppSidebar = () => {
             </SidebarHeader>
             <SidebarContent>
                 <NavGroup items={SIDEBAR_MAIN} pathname={pathname} view={view} />
-                <SidebarSeparator />
-                <NavGroup items={SIDEBAR_LIBRARY} pathname={pathname} view={view} />
-                {profile?.is_super_admin && <NavGroup items={SIDEBAR_ADMIN} pathname={pathname} view={view} className='mt-auto' />}
+                <NavGroup items={SIDEBAR_LIBRARY} pathname={pathname} view={view} label='Biblioteca' />
+                {profile?.is_super_admin && <NavGroup items={SIDEBAR_ADMIN} pathname={pathname} view={view} label='Administración' className='mt-auto' />}
             </SidebarContent>
             <SidebarSeparator />
             <SidebarFooter>
-                <SidebarMenu>
+                <SidebarMenu className='gap-0.5'>
+                    {SIDEBAR_ACCOUNT.map(item => (
+                        <NavItem key={item.label} item={item} active={item.match(pathname, view)} />
+                    ))}
                     <SidebarMenuItem>
                         <ThemeToggle />
                     </SidebarMenuItem>

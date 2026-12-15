@@ -8,6 +8,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { UserAvatar } from '@/ui/user-avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { StatTile } from '@/components/settings/settings-ui';
 import { useAuth } from '@/providers/auth-provider';
@@ -100,38 +101,81 @@ export const AdminUsersPage = () => {
             );
         }
         if (data.rows.length === 0) return <Message block='AdminUsersEmpty' icon={UsersIcon} tone='bg-brand/15 text-brand' title='Sin usuarios' description={search ? 'No hay resultados para tu búsqueda.' : 'Todavía no se ha registrado ningún usuario.'} />;
+        const adminAction = row => (
+            <Tooltip>
+                <TooltipTrigger
+                    render={
+                        <Button
+                            size='icon-sm'
+                            variant='ghost'
+                            aria-label={row.is_super_admin ? 'Quitar admin' : 'Hacer admin'}
+                            disabled={row.uuid === user?.id || toggleAdmin.isPending}
+                            onClick={() => handleToggleAdmin(row)}
+                            className={cn('[&>svg]:size-5', { 'text-brand': row.is_super_admin })}
+                        />
+                    }
+                >
+                    <ShieldCheckIcon weight={row.is_super_admin ? 'fill' : 'regular'} />
+                </TooltipTrigger>
+                <TooltipContent>{row.is_super_admin ? 'Quitar admin' : 'Hacer admin'}</TooltipContent>
+            </Tooltip>
+        );
+        const roleBadge = row => (
+            <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', { 'bg-brand/15 text-brand': row.is_super_admin, 'bg-muted text-muted-foreground': !row.is_super_admin })}>{row.is_super_admin ? 'Admin' : 'Usuario'}</span>
+        );
         return (
-            <ul className='surface-paper flex flex-col overflow-hidden rounded-2xl px-4 [&>li:last-child]:border-b-0'>
-                {data.rows.map(row => (
-                    <li key={row.uuid} className='flex items-center gap-3 border-b border-border/60 py-2.5'>
-                        <UserAvatar user={row} className='size-9' />
-                        <div className='min-w-0 flex-1'>
-                            <p className='truncate text-sm font-medium'>{row.name}</p>
-                            <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
-                            <p className='text-xs text-muted-foreground'>
-                                {row.workspace_members?.[0]?.count ?? 0} bibliotecas · {new Date(row.created_at).toLocaleDateString('es-MX')}
-                            </p>
-                        </div>
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        size='icon-sm'
-                                        variant='ghost'
-                                        aria-label={row.is_super_admin ? 'Quitar admin' : 'Hacer admin'}
-                                        disabled={row.uuid === user?.id || toggleAdmin.isPending}
-                                        onClick={() => handleToggleAdmin(row)}
-                                        className={cn('[&>svg]:size-5', { 'text-brand': row.is_super_admin })}
-                                    />
-                                }
-                            >
-                                <ShieldCheckIcon weight={row.is_super_admin ? 'fill' : 'regular'} />
-                            </TooltipTrigger>
-                            <TooltipContent>{row.is_super_admin ? 'Quitar admin' : 'Hacer admin'}</TooltipContent>
-                        </Tooltip>
-                    </li>
-                ))}
-            </ul>
+            <>
+                <ul className='surface-paper flex flex-col divide-y divide-border/60 overflow-hidden rounded-2xl md:hidden'>
+                    {data.rows.map(row => (
+                        <li key={row.uuid} className='flex min-h-16 items-center gap-3 px-4 py-2.5'>
+                            <UserAvatar user={row} className='size-9' />
+                            <div className='min-w-0 flex-1'>
+                                <p className='flex items-center gap-2 text-sm font-medium'>
+                                    <span className='truncate'>{row.name}</span>
+                                    {row.is_super_admin && roleBadge(row)}
+                                </p>
+                                <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
+                                <p className='text-xs text-muted-foreground'>
+                                    {row.workspace_members?.[0]?.count ?? 0} bibliotecas · {new Date(row.created_at).toLocaleDateString('es-MX')}
+                                </p>
+                            </div>
+                            {adminAction(row)}
+                        </li>
+                    ))}
+                </ul>
+                <div className='surface-paper hidden overflow-hidden rounded-2xl md:block'>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className='pl-4'>Usuario</TableHead>
+                                <TableHead>Rol</TableHead>
+                                <TableHead className='text-right'>Bibliotecas</TableHead>
+                                <TableHead>Creado</TableHead>
+                                <TableHead className='w-12 pr-4' />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data.rows.map(row => (
+                                <TableRow key={row.uuid}>
+                                    <TableCell className='pl-4'>
+                                        <div className='flex items-center gap-3'>
+                                            <UserAvatar user={row} className='size-8' />
+                                            <div className='min-w-0'>
+                                                <p className='truncate font-medium'>{row.name}</p>
+                                                <p className='truncate text-xs text-muted-foreground'>{row.email}</p>
+                                            </div>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>{roleBadge(row)}</TableCell>
+                                    <TableCell className='text-right tabular-nums'>{row.workspace_members?.[0]?.count ?? 0}</TableCell>
+                                    <TableCell className='text-muted-foreground'>{new Date(row.created_at).toLocaleDateString('es-MX')}</TableCell>
+                                    <TableCell className='pr-4 text-right'>{adminAction(row)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            </>
         );
     };
 

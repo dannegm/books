@@ -1,19 +1,21 @@
-import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/ui/card';
 import { cn } from '@/helpers/utils';
 
-// Paper-like panel: hairline ring, inner highlight and a soft layered drop shadow.
-export const PAPER = 'bg-card ring-1 ring-foreground/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_1px_2px_rgb(0_0_0/0.06),0_0.75rem_1.5rem_-1rem_rgb(0_0_0/0.2)]';
+// Flat panel: solid card fill + hairline border. No ring/shadow.
+export const PAPER = 'bg-card border border-border';
 
-export const ChartCard = ({ title, action, children, className, ...props }) => (
-    <Card size='sm' data-block='ChartCard' className={cn('rounded-2xl', PAPER, className)} {...props}>
-        <CardHeader>
-            <CardTitle className='font-merriweather text-sm'>{title}</CardTitle>
-            {action && <CardAction className='col-start-1 row-span-1 row-start-2 max-w-full justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-self-end'>{action}</CardAction>}
-        </CardHeader>
-        <CardContent className='flex min-w-0 flex-1 flex-col gap-3'>{children}</CardContent>
-    </Card>
+// One anatomy for every stats card: header (title left, controls right — controls drop under the title on narrow
+// screens and scroll sideways), body, optional footer line.
+export const ChartCard = ({ title, action, footer, children, className, ...props }) => (
+    <section data-block='ChartCard' className={cn('flex flex-col gap-3 rounded-2xl p-4', PAPER, className)} {...props}>
+        <header className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
+            <h2 className='shrink-0 font-merriweather text-sm font-bold'>{title}</h2>
+            {action && <div className='min-w-0 sm:max-w-[70%]'>{action}</div>}
+        </header>
+        <div className='flex min-w-0 flex-1 flex-col gap-3'>{children}</div>
+        {footer && <footer className='border-t border-border pt-2 text-xs text-muted-foreground'>{footer}</footer>}
+    </section>
 );
 
 export const EmptyChart = ({ children = 'Sin datos todavía' }) => (
-    <div className='flex min-h-24 flex-1 items-center justify-center rounded-xl border border-dashed border-border/60 px-3 text-center text-xs text-muted-foreground'>{children}</div>
+    <div className='flex min-h-16 flex-1 items-center justify-center rounded-xl border border-dashed border-border px-3 text-center text-xs text-muted-foreground'>{children}</div>
 );

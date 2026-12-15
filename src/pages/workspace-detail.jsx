@@ -6,7 +6,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { AvatarGroup, AvatarGroupCount } from '@/ui/avatar';
 import { UserAvatar } from '@/ui/user-avatar';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { PageHeader } from '@/components/layout/page-header';
+import { SettingsLayout } from '@/components/settings/settings-layout';
 import { WorkspaceAvatar } from '@/components/layout/workspace-switcher';
 import { SettingsGroup, SettingsRow, StatTile } from '@/components/settings/settings-ui';
 import { useAuth } from '@/providers/auth-provider';
@@ -61,8 +61,7 @@ export const WorkspaceDetailPage = () => {
     };
 
     return (
-        <section data-block='WorkspaceDetailPage' className='mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-6'>
-            <PageHeader title={data.name} trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Bibliotecas', to: '/workspaces' }, { label: data.name }]} />
+        <SettingsLayout title={data.name} trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Bibliotecas', to: '/workspaces' }, { label: data.name }]}>
 
             <div className='surface-paper flex flex-col gap-4 rounded-2xl p-4'>
                 <div className='flex items-center gap-4'>
@@ -111,6 +110,6 @@ export const WorkspaceDetailPage = () => {
             <SettingsGroup>
                 <SettingsRow icon={GearSixIcon} label='Ajustes de la biblioteca' onClick={() => go('/workspace/settings')} />
             </SettingsGroup>
-        </section>
+        </SettingsLayout>
     );
 };

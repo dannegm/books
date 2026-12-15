@@ -1,11 +1,12 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BarcodeIcon, HeartIcon, PencilSimpleLineIcon, PlusIcon, ShoppingCartIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, HeartIcon, PlusIcon, ShoppingCartIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { BookGrid } from '@/components/library/book-grid';
-import { DisplayModeToggle } from '@/components/library/library-header';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/ui/collapsible';
+import { AddBookMenu, DisplayModeToggle } from '@/components/library/library-header';
 import { updateBookMutation } from '@/queries/books';
 import { useLibraryData } from '@/providers/library-provider';
 import { useSettings } from '@/hooks/use-settings';
@@ -31,25 +32,20 @@ export const WishlistPage = () => {
     };
 
     return (
-        <div data-block='WishlistPage' className='mx-auto flex max-w-5xl flex-col gap-6 px-4 py-4'>
-            <header data-block='WishlistHeader' className='engraved flex items-center justify-between gap-2 pb-3'>
-                <div className='flex items-baseline gap-2'>
-                    <h1 className='text-emboss font-merriweather text-2xl font-bold'>Deseos</h1>
-                    {wishlist.length > 0 && <span className='font-merriweather text-sm text-muted-foreground tabular-nums'>{wishlist.length}</span>}
+        <div data-block='WishlistPage' className='mx-auto flex max-w-6xl flex-col gap-5 px-4 pb-6'>
+            <header data-block='WishlistHeader' className='sticky top-(--app-header-h) z-20 -mx-4 flex items-center gap-2 border-b border-border/60 bg-background px-4 py-2.5'>
+                <div className='min-w-0 flex-1'>
+                    <h1 className='font-merriweather text-xl leading-tight font-bold'>Deseos</h1>
+                    <p className='truncate text-xs text-muted-foreground'>
+                        {wishlist.length > 0 ? `${wishlist.length} ${wishlist.length === 1 ? 'libro por conseguir' : 'libros por conseguir'}` : 'Lo que quieres conseguir'}
+                    </p>
                 </div>
-                <div className='flex items-center gap-2'>
-                    <DisplayModeToggle value={mode} onChange={setMode} />
-                    <Button variant='outline' className='h-10 rounded-xl' aria-label='Escanear' render={<Link to='/scan' search={{ status: 'wishlist' }} />} nativeButton={false}>
-                        <BarcodeIcon /> <span className='hidden sm:inline'>Escanear</span>
-                    </Button>
-                    <Button className='h-10 rounded-xl' aria-label='A mano' onClick={openNew}>
-                        <PencilSimpleLineIcon /> <span className='hidden sm:inline'>A mano</span>
-                    </Button>
-                </div>
+                <DisplayModeToggle value={mode} onChange={setMode} />
+                <AddBookMenu onManual={openNew} scanSearch={{ status: 'wishlist' }} />
             </header>
 
             {wishlist.length === 0 ? (
-                <Empty className='border'>
+                <Empty>
                     <EmptyHeader>
                         <EmptyMedia variant='icon'>
                             <HeartIcon />
@@ -68,7 +64,7 @@ export const WishlistPage = () => {
                     books={wishlist}
                     mode={mode}
                     renderExtra={book => (
-                        <Button variant='outline' size='xs' onClick={() => markOwned(book)}>
+                        <Button variant='outline' size='xs' className='w-full' onClick={() => markOwned(book)}>
                             <ShoppingCartIcon /> Ya lo tengo
                         </Button>
                     )}
@@ -76,12 +72,17 @@ export const WishlistPage = () => {
             )}
 
             {archived.length > 0 && (
-                <section className='flex flex-col gap-2'>
-                    <h2 className='engraved pb-2 font-merriweather text-sm font-bold text-muted-foreground'>Vendidos y perdidos</h2>
-                    <BookGrid books={archived} mode='list' />
-                </section>
+                <Collapsible data-block='WishlistArchive' className='flex flex-col gap-2'>
+                    <CollapsibleTrigger className='group flex items-center gap-2 border-b border-border/60 pb-2 text-left font-merriweather text-sm font-bold text-muted-foreground outline-none hover:text-foreground'>
+                        Vendidos y perdidos
+                        <span className='font-sans text-xs font-normal tabular-nums'>{archived.length}</span>
+                        <CaretDownIcon className='ml-auto size-4 transition-transform group-data-panel-open:rotate-180' />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                        <BookGrid books={archived} mode='list' />
+                    </CollapsibleContent>
+                </Collapsible>
             )}
-
         </div>
     );
 };

@@ -7,6 +7,7 @@ import { Input } from '@/ui/input';
 import { Skeleton } from '@/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { StatTile } from '@/components/settings/settings-ui';
 import { useAuth } from '@/providers/auth-provider';
@@ -101,27 +102,62 @@ export const AdminWorkspacesPage = () => {
             );
         }
         if (data.rows.length === 0) return <Message block='AdminWorkspacesEmpty' icon={HouseIcon} tone='bg-brand/15 text-brand' title='Sin bibliotecas' description={search ? 'No hay resultados para tu búsqueda.' : 'Todavía no se ha creado ninguna biblioteca.'} />;
+        const deleteAction = row => (
+            <Tooltip>
+                <TooltipTrigger render={<Button size='icon-sm' variant='ghost' aria-label='Eliminar biblioteca' disabled={destroy.isPending} onClick={() => handleDelete(row)} className='[&>svg]:size-4' />}>
+                    <TrashIcon />
+                </TooltipTrigger>
+                <TooltipContent>Eliminar biblioteca</TooltipContent>
+            </Tooltip>
+        );
+        const dot = row => <span className='size-3 shrink-0 rounded-full bg-(--workspace-color)' style={{ '--workspace-color': resolveWorkspaceColor(row) }} />;
         return (
-            <ul className='surface-paper flex flex-col overflow-hidden rounded-2xl px-4 [&>li:last-child]:border-b-0'>
-                {data.rows.map(row => (
-                    <li key={row.id} className='flex items-center gap-3 border-b border-border/60 py-2.5'>
-                        <span className='size-3 shrink-0 rounded-full bg-(--workspace-color)' style={{ '--workspace-color': resolveWorkspaceColor(row) }} />
-                        <div className='min-w-0 flex-1'>
-                            <p className='truncate text-sm font-medium'>{row.name}</p>
-                            <p className='truncate text-xs text-muted-foreground'>Dueño: {row.profiles?.name ?? '—'}</p>
-                            <p className='text-xs text-muted-foreground'>
-                                {row.workspace_members?.[0]?.count ?? 0} miembros · {new Date(row.created_at).toLocaleDateString('es-MX')}
-                            </p>
-                        </div>
-                        <Tooltip>
-                            <TooltipTrigger render={<Button size='icon-sm' variant='ghost' aria-label='Eliminar biblioteca' disabled={destroy.isPending} onClick={() => handleDelete(row)} className='[&>svg]:size-4' />}>
-                                <TrashIcon />
-                            </TooltipTrigger>
-                            <TooltipContent>Eliminar biblioteca</TooltipContent>
-                        </Tooltip>
-                    </li>
-                ))}
-            </ul>
+            <>
+                <ul className='surface-paper flex flex-col divide-y divide-border/60 overflow-hidden rounded-2xl md:hidden'>
+                    {data.rows.map(row => (
+                        <li key={row.id} className='flex min-h-16 items-center gap-3 px-4 py-2.5'>
+                            {dot(row)}
+                            <div className='min-w-0 flex-1'>
+                                <p className='truncate text-sm font-medium'>{row.name}</p>
+                                <p className='truncate text-xs text-muted-foreground'>Dueño: {row.profiles?.name ?? '—'}</p>
+                                <p className='text-xs text-muted-foreground'>
+                                    {row.workspace_members?.[0]?.count ?? 0} miembros · {new Date(row.created_at).toLocaleDateString('es-MX')}
+                                </p>
+                            </div>
+                            {deleteAction(row)}
+                        </li>
+                    ))}
+                </ul>
+                <div className='surface-paper hidden overflow-hidden rounded-2xl md:block'>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className='pl-4'>Biblioteca</TableHead>
+                                <TableHead>Dueño</TableHead>
+                                <TableHead className='text-right'>Miembros</TableHead>
+                                <TableHead>Creada</TableHead>
+                                <TableHead className='w-12 pr-4' />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {data.rows.map(row => (
+                                <TableRow key={row.id}>
+                                    <TableCell className='pl-4'>
+                                        <div className='flex items-center gap-3'>
+                                            {dot(row)}
+                                            <span className='truncate font-medium'>{row.name}</span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className='text-muted-foreground'>{row.profiles?.name ?? '—'}</TableCell>
+                                    <TableCell className='text-right tabular-nums'>{row.workspace_members?.[0]?.count ?? 0}</TableCell>
+                                    <TableCell className='text-muted-foreground'>{new Date(row.created_at).toLocaleDateString('es-MX')}</TableCell>
+                                    <TableCell className='pr-4 text-right'>{deleteAction(row)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            </>
         );
     };
 
