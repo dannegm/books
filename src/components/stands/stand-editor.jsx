@@ -16,7 +16,7 @@ import {
 import { SortableContext, arrayMove, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { toast } from 'sonner';
-import { CheckCircleIcon, DotsSixVerticalIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CheckCircleIcon, DotsSixVerticalIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { BookCover } from '@/components/books/book-cover';
@@ -24,6 +24,7 @@ import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
+import { DropFeedbackProvider, DropGap, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -64,12 +65,12 @@ const EditBook = ({ book, mode, selected, dragging }) => (
     </div>
 );
 
-const SortableBook = ({ book, mode, selected, onToggle }) => {
+const SortableBook = ({ book, mode, selected, onToggle, shift }) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id, data: { type: 'book' }, transition: SORT_TRANSITION });
     return (
         <div
             ref={setNodeRef}
-            style={{ transform: CSS.Translate.toString(transform), transition }}
+            style={{ ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
             className='shrink-0 cursor-grab touch-manipulation select-none active:cursor-grabbing'
             onClick={() => onToggle(book.id)}
             {...attributes}
@@ -81,7 +82,7 @@ const SortableBook = ({ book, mode, selected, onToggle }) => {
 };
 
 // A repisa that can be reordered by its handle (drag, or keyboard via the handle's focus).
-const ShelfBlock = ({ shelf, children, header }) => {
+const ShelfBlock = ({ shelf, children, header, collapsed, onToggleCollapse }) => {
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
         id: `shelf:${shelf.id}`,
         data: { type: 'shelf' },
@@ -104,6 +105,15 @@ const ShelfBlock = ({ shelf, children, header }) => {
                 >
                     <DotsSixVerticalIcon weight='bold' />
                 </button>
+                <button
+                    type='button'
+                    aria-label={collapsed ? 'Expandir repisa' : 'Colapsar repisa'}
+                    aria-expanded={!collapsed}
+                    onClick={onToggleCollapse}
+                    className='flex size-8 shrink-0 items-center justify-center rounded-md bg-background/75 text-muted-foreground hover:bg-background [&>svg]:size-5 [&>svg]:transition-transform'
+                >
+                    <CaretDownIcon weight='bold' className={cn({ '-rotate-90': collapsed })} />
+                </button>
                 {header}
             </div>
             {children}
@@ -117,9 +127,51 @@ const GapButton = ({ onClick }) => (
     </button>
 );
 
+// A repisa of ANOTHER librero, shown only while dragging: drop here to move the book there (appended at the end).
+const ShelfTarget = ({ shelf, label, count }) => {
+    const { setNodeRef, isOver } = useDroppable({ id: `drop:${shelf.id}`, data: { type: 'container' } });
+    const { isTarget } = useDropFeedback(shelf.id);
+    return (
+        <div
+            ref={setNodeRef}
+            className={cn('flex min-w-28 items-center justify-between gap-2 rounded-lg border bg-background/80 px-3 py-2 text-xs transition-colors duration-200', {
+                'border-brand bg-brand/15 text-brand shadow-[0_0_0_2px_var(--color-brand)]': isOver || isTarget,
+                'border-border': !(isOver || isTarget),
+            })}
+        >
+            <span className='truncate'>{label}</span>
+            <span className='text-muted-foreground'>{count}</span>
+        </div>
+    );
+};
+
+// A collapsed repisa still accepts drops (appended at the end) so you can park books in it while others are hidden.
+const CollapsedShelf = ({ id, count, onExpand }) => {
+    const { setNodeRef, isOver } = useDroppable({ id: `drop:${id}`, data: { type: 'container' } });
+    const { isTarget } = useDropFeedback(id);
+    return (
+        <button
+            ref={setNodeRef}
+            type='button'
+            onClick={onExpand}
+            className={cn('mx-2 mb-1 flex h-8 items-center justify-between rounded-md border border-dashed bg-background/60 px-3 text-xs text-muted-foreground transition-colors duration-200', {
+                'border-brand bg-brand/15 text-brand': isOver || isTarget,
+                'border-border': !(isOver || isTarget),
+            })}
+        >
+            <span>
+                {count} {count === 1 ? 'libro' : 'libros'} · oculta
+            </span>
+            <span>Mostrar</span>
+        </button>
+    );
+};
+
 // One droppable repisa (or the tray): sortable books + optional "mover aquí" gaps for the tap fallback.
 const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, selecting }) => {
-    const { setNodeRef, isOver } = useDroppable({ id: `drop:${id}`, data: { type: 'container' } });
+    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${id}`, data: { type: 'container' } });
+    const feedback = useDropFeedback(id);
+    const isOver = isOverContainer || feedback.isTarget;
     return (
         <SortableContext items={books.map(book => book.id)} strategy={wrap ? rectSortingStrategy : horizontalListSortingStrategy}>
             <div
@@ -133,10 +185,12 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                 {selecting && <GapButton onClick={() => onMoveHere(id, 0)} />}
                 {books.map((book, index) => (
                     <div key={book.id} className='flex items-end gap-1.5'>
-                        <SortableBook book={book} mode={mode} selected={selection.has(book.id)} onToggle={onToggle} />
+                        {feedback.cross && feedback.index === index && <DropGap width={feedback.width} />}
+                        <SortableBook book={book} mode={mode} selected={selection.has(book.id)} onToggle={onToggle} shift={gapShiftStyle(feedback, index)} />
                         {selecting && <GapButton onClick={() => onMoveHere(id, index + 1)} />}
                     </div>
                 ))}
+                {feedback.cross && feedback.index >= books.length && <DropGap width={feedback.width} />}
                 {books.length === 0 && !selecting && <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>}
             </div>
         </SortableContext>
@@ -153,6 +207,14 @@ export const StandEditor = ({ stand, mode }) => {
     const [activeId, setActiveId] = useState(null);
     const [selection, setSelection] = useState(new Set());
     const [trayQuery, setTrayQuery] = useState('');
+    const [collapsed, setCollapsed] = useState(new Set());
+    const toggleCollapsed = id =>
+        setCollapsed(current => {
+            const next = new Set(current);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
 
     const createShelf = useMutation(createShelfMutation());
     const updateShelf = useMutation(updateShelfMutation());
@@ -162,14 +224,14 @@ export const StandEditor = ({ stand, mode }) => {
 
     const owned = useMemo(() => books.filter(book => book.status === 'owned' || book.status === 'lent'), [books]);
     const byContainer = useMemo(() => {
-        const map = new Map([[TRAY, []], ...standShelves.map(shelf => [shelf.id, []])]);
+        const map = new Map([[TRAY, []], ...shelves.map(shelf => [shelf.id, []])]);
         owned.forEach(book => {
             const key = containerOf(book);
             if (map.has(key)) map.get(key).push(book);
         });
         map.forEach((list, key) => map.set(key, sortByShelfOrder(list)));
         return map;
-    }, [owned, standShelves]);
+    }, [owned, shelves]);
 
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -180,6 +242,9 @@ export const StandEditor = ({ stand, mode }) => {
     const refreshKey = ['books', workspaceId];
 
     const { moveTo, resolveDrop } = useBookMoves(byContainer);
+    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned });
+    const { stands } = useLibraryData();
+    const otherStands = stands.filter(other => other.id !== stand.id);
 
     const handleToggle = id =>
         setSelection(current => {
@@ -226,6 +291,7 @@ export const StandEditor = ({ stand, mode }) => {
 
     const handleDragEnd = ({ active, over }) => {
         setActiveId(null);
+        clear();
         if (!over) return;
         if (String(active.id).startsWith('shelf:')) return handleShelfDragEnd(active, over);
         const movedIds = selection.has(active.id) && selection.size > 1 ? [...selection] : [active.id];
@@ -276,13 +342,16 @@ export const StandEditor = ({ stand, mode }) => {
                     </Button>
                 </div>
             )}
-            <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => setActiveId(String(active.id))} onDragEnd={handleDragEnd} onDragCancel={() => setActiveId(null)}>
+            <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => setActiveId(String(active.id))} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => { setActiveId(null); clear(); }}>
+                <DropFeedbackProvider value={feedback}>
                 <StandFrame style={stand.style}>
                     <SortableContext items={standShelves.map(shelf => `shelf:${shelf.id}`)} strategy={verticalListSortingStrategy}>
                         {standShelves.map((shelf, index) => (
                             <ShelfBlock
                                 key={shelf.id}
                                 shelf={shelf}
+                                collapsed={collapsed.has(shelf.id)}
+                                onToggleCollapse={() => toggleCollapsed(shelf.id)}
                                 header={
                                     <>
                                         <Input
@@ -300,15 +369,46 @@ export const StandEditor = ({ stand, mode }) => {
                                     </>
                                 }
                             >
-                                <Container id={shelf.id} books={byContainer.get(shelf.id) ?? []} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
+                                {collapsed.has(shelf.id) ? (
+                                    <CollapsedShelf id={shelf.id} count={byContainer.get(shelf.id)?.length ?? 0} onExpand={() => toggleCollapsed(shelf.id)} />
+                                ) : (
+                                    <Container id={shelf.id} books={byContainer.get(shelf.id) ?? []} mode={mode} selection={selection} onToggle={handleToggle} onMoveHere={handleMoveHere} selecting={selecting} />
+                                )}
                                 <Plank />
                             </ShelfBlock>
                         ))}
                     </SortableContext>
                 </StandFrame>
-                <Button variant='outline' size='sm' className='self-start' onClick={handleAddShelf} disabled={createShelf.isPending}>
-                    <PlusIcon /> Agregar repisa
-                </Button>
+                <div className='flex flex-wrap items-center gap-2'>
+                    <Button variant='outline' size='sm' onClick={handleAddShelf} disabled={createShelf.isPending}>
+                        <PlusIcon /> Agregar repisa
+                    </Button>
+                    {standShelves.length > 1 && (
+                        <Button variant='ghost' size='sm' onClick={() => setCollapsed(collapsed.size === standShelves.length ? new Set() : new Set(standShelves.map(shelf => shelf.id)))}>
+                            <CaretDownIcon className={cn({ '-rotate-90': collapsed.size !== standShelves.length })} />
+                            {collapsed.size === standShelves.length ? 'Expandir todas' : 'Colapsar todas'}
+                        </Button>
+                    )}
+                </div>
+
+                {activeBook && otherStands.length > 0 && (
+                    <section data-block='OtherStands' className='flex flex-col gap-2 rounded-2xl border border-dashed border-brand/50 bg-brand/5 p-3'>
+                        <h2 className='font-merriweather text-sm'>Mover a otro librero</h2>
+                        {otherStands.map(other => (
+                            <div key={other.id} className='flex flex-col gap-1'>
+                                <p className='text-xs font-medium text-muted-foreground'>{other.name}</p>
+                                <div className='flex flex-wrap gap-1.5'>
+                                    {shelves
+                                        .filter(shelf => shelf.stand_id === other.id)
+                                        .sort((a, b) => a.sort_order - b.sort_order)
+                                        .map((shelf, index) => (
+                                            <ShelfTarget key={shelf.id} shelf={shelf} label={shelfLabel(shelf, index)} count={byContainer.get(shelf.id)?.length ?? 0} />
+                                        ))}
+                                </div>
+                            </div>
+                        ))}
+                    </section>
+                )}
 
                 <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
                     <div className='flex items-center justify-between gap-3'>
@@ -322,6 +422,7 @@ export const StandEditor = ({ stand, mode }) => {
                 </section>
 
                 <DragOverlay dropAnimation={DROP_ANIMATION}>{activeBook ? <LiftedBook book={activeBook} mode={mode} /> : null}</DragOverlay>
+                </DropFeedbackProvider>
             </DndContext>
         </div>
     );

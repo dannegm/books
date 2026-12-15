@@ -7,6 +7,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { ShelfRow, StandSection } from '@/components/stands/stand-sections';
 import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { useLibraryData } from '@/providers/library-provider';
+import { DropFeedbackProvider, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { TRAY, useBookMoves } from '@/hooks/use-book-moves';
 import { sortByShelfOrder } from '@/helpers/library';
 
@@ -38,12 +39,14 @@ export const StandsView = ({ books, mode }) => {
         return map;
     }, [owned, shelves]);
     const { moveTo, resolveDrop } = useBookMoves(byContainer);
+    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned });
 
     // Mouse: short drag. Touch: ~250 ms long-press so scrolling the shelf still works.
     const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }));
 
     const handleDragEnd = ({ active, over }) => {
         setActiveId(null);
+        clear();
         if (!over) return;
         const drop = resolveDrop(active, over, [active.id], owned);
         if (drop) moveTo([active.id], drop.containerId, drop.index);
@@ -51,7 +54,8 @@ export const StandsView = ({ books, mode }) => {
     const activeBook = activeId ? owned.find(book => book.id === activeId) : null;
 
     return (
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={({ active }) => setActiveId(String(active.id))} onDragEnd={handleDragEnd} onDragCancel={() => setActiveId(null)}>
+        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={({ active }) => setActiveId(String(active.id))} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => { setActiveId(null); clear(); }}>
+        <DropFeedbackProvider value={feedback}>
         <div data-block='StandsView' className='flex flex-col gap-4'>
             {stands.length === 0 && (
                 <Empty className='border'>
@@ -91,6 +95,7 @@ export const StandsView = ({ books, mode }) => {
                 </div>
             )}
         </DragOverlay>
+        </DropFeedbackProvider>
         </DndContext>
     );
 };

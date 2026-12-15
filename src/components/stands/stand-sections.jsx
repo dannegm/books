@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -8,6 +9,7 @@ import { Button } from '@/ui/button';
 import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
+import { DropGap, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
 import { cn } from '@/helpers/utils';
 
 const SORT_TRANSITION = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
@@ -15,12 +17,12 @@ const SORT_TRANSITION = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)
 const StaticCell = ({ children, ...props }) => <div {...props}>{children}</div>;
 
 // Drag by press-and-hold (touch) or a short drag (mouse); a plain tap still opens the book.
-const SortableCell = ({ id, className, style, children }) => {
+const SortableCell = ({ id, className, style, shift, children }) => {
     const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, data: { type: 'book' }, transition: SORT_TRANSITION });
     return (
         <div
             ref={setNodeRef}
-            style={{ ...style, transform: CSS.Translate.toString(transform), transition }}
+            style={{ ...style, ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
             className={cn(className, 'cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'opacity-40': isDragging })}
             {...listeners}
         >
@@ -30,7 +32,9 @@ const SortableCell = ({ id, className, style, children }) => {
 };
 
 const DroppableScroller = ({ containerId, bookIds, className, label, children }) => {
-    const { setNodeRef, isOver } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
+    const { setNodeRef, isOver: isOverContainer } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
+    const { isTarget } = useDropFeedback(containerId);
+    const isOver = isOverContainer || isTarget;
     return (
         <SortableContext items={bookIds} strategy={horizontalListSortingStrategy}>
             <div ref={setNodeRef} aria-label={label} className={cn(className, 'transition-colors duration-200', { 'bg-brand/10 shadow-[inset_0_0_0_2px_var(--color-brand)]': isOver })}>
@@ -46,19 +50,23 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
     const skin = useStandSkin();
     const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', { 'min-h-28 px-3 pt-5': skin });
     const Cell = containerId ? SortableCell : StaticCell;
+    const feedback = useDropFeedback(containerId);
     const cells = (
         <>
             {books.length === 0 && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
-            {books.map(book => (
+            {books.map((book, position) => (
+                <Fragment key={book.id}>
+                {feedback.cross && feedback.index === position && <DropGap width={feedback.width} />}
                 <Cell
-                    key={book.id}
-                    {...(containerId ? { id: book.id } : {})}
+                    {...(containerId ? { id: book.id, shift: gapShiftStyle(feedback, position) } : {})}
                     style={{ '--book-w': `${5 * getBookScale(book)}rem` }}
                     className={cn('shrink-0 [--cover-radius:0.125rem]', { 'w-(--book-w)': mode !== 'spine', 'pb-2': mode !== 'spine' && !skin, 'rounded-[2px] shadow-[0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}
                 >
                     <BookItem book={book} mode={mode === 'spine' ? 'spine' : 'cover'} />
                 </Cell>
+                </Fragment>
             ))}
+            {feedback.cross && feedback.index >= books.length && <DropGap width={feedback.width} />}
         </>
     );
     return (

@@ -9,8 +9,14 @@ import Color from 'color';
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const ok = (l, c, h, a = 1) => `oklch(${clamp(l, 0, 1).toFixed(3)} ${c.toFixed(3)} ${h} / ${a})`;
 
+// Tiles repeat, so the noise must wrap seamlessly: feTurbulence only tiles without a visible seam when each
+// axis holds a whole number of base-frequency cycles. Snap the frequencies to that (min 1 cycle per tile).
+const snapFrequency = (frequency, size) => Math.max(1, Math.round(frequency * size)) / size;
+
 const noise = ({ fx, fy, alpha, octaves = 2, size = 240, seed = 3, type = 'fractalNoise' }) => {
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'><filter id='n'><feTurbulence type='${type}' baseFrequency='${fx} ${fy}' numOctaves='${octaves}' seed='${seed}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
+    fx = snapFrequency(fx, size);
+    fy = snapFrequency(fy, size);
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='${type}' baseFrequency='${fx} ${fy}' numOctaves='${octaves}' seed='${seed}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${alpha} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
     return { image: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, size: `${size}px ${size}px` };
 };
 
@@ -41,7 +47,7 @@ const materialSkin = (material, orient, tone) => {
         const g = material.grain ?? 1;
         return toSkin(ok(l, c, hue), [
             { image: `linear-gradient(${toward}, ${ok(l + 0.08, c, hue, 0.5)}, transparent 40%, ${ok(l - 0.08, c, hue, 0.4)})` },
-            { ...noise({ fx: horizontal ? 0.008 : 0.35, fy: horizontal ? 0.35 : 0.008, alpha: 0.22 * g, octaves: 2 }) },
+            { ...noise({ fx: horizontal ? 0.008 : 0.35, fy: horizontal ? 0.35 : 0.008, alpha: 0.22 * g, octaves: 2, size: 480 }) },
             { image: `repeating-linear-gradient(${angle}deg, ${ok(l - 0.04, c, hue, 0.07 * g)} 0 1px, transparent 1px 0.3rem)` },
             { image: `repeating-linear-gradient(${angle}deg, transparent 0 0.5rem, ${ok(l + 0.03, c, hue, 0.06 * g)} 0.5rem calc(0.5rem + 1px), transparent calc(0.5rem + 1px) 0.83rem)` },
             ...(material.distress
