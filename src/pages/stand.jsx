@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CheckIcon, DotsThreeVerticalIcon, PaletteIcon, PencilSimpleIcon, SlidersHorizontalIcon, TrashIcon } from '@phosphor-icons/react';
+import { DotsThreeVerticalIcon, PaletteIcon, PencilSimpleIcon, SlidersHorizontalIcon, TrashIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { PageHeader } from '@/components/layout/page-header';
 import { DisplayModeToggle } from '@/components/library/library-header';
 import { StandSection } from '@/components/stands/stand-sections';
-import { StandEditor } from '@/components/stands/stand-editor';
 import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { StandDesignDialog } from '@/components/stands/stand-design-dialog';
 import { groupBooksByShelf } from '@/components/stands/stands-view';
@@ -18,11 +17,9 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { useSettings } from '@/hooks/use-settings';
 import { usePageTitle } from '@/hooks/use-page-title';
 
-// Stand detail + visual editor share this page: /stand/$id (view) and /stand/$id?edit=1 (editor).
+// Stand detail (/stand/$id). The visual editor lives on its own page: /stand/$id/edit (pages/stand-edit.jsx).
 export const StandPage = () => {
     const { id } = useParams({ strict: false });
-    const { edit } = useSearch({ strict: false });
-    const isEditing = Boolean(edit);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const confirm = useConfirm();
@@ -61,8 +58,6 @@ export const StandPage = () => {
         navigate({ to: '/', search: { view: 'stands' }, replace: true });
     };
 
-    const toggleEdit = () => navigate({ to: '/stand/$id', params: { id }, search: isEditing ? {} : { edit: 1 }, replace: true });
-
     return (
         <div data-block='StandPage' className='mx-auto flex max-w-5xl flex-col gap-3 px-4 pb-10'>
             <PageHeader
@@ -74,9 +69,8 @@ export const StandPage = () => {
                         <Button variant='outline' size='sm' onClick={() => setDesignOpen(true)}>
                             <PaletteIcon /> Diseño
                         </Button>
-                        <Button variant={isEditing ? 'default' : 'outline'} size='sm' onClick={toggleEdit}>
-                            {isEditing ? <CheckIcon /> : <SlidersHorizontalIcon />}
-                            {isEditing ? 'Listo' : 'Acomodar'}
+                        <Button variant='outline' size='sm' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
+                            <SlidersHorizontalIcon /> Acomodar
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger render={<Button variant='ghost' size='icon' aria-label='Más acciones' />}>
@@ -98,16 +92,10 @@ export const StandPage = () => {
                     </>
                 }
             />
-            {isEditing ? (
-                <StandEditor stand={stand} mode={mode} />
-            ) : (
-                <>
-                    <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showEdit={false} />
-                    <Button variant='outline' className='self-start' render={<Link to='/stand/$id' params={{ id }} search={{ edit: 1 }} />} nativeButton={false}>
-                        <SlidersHorizontalIcon /> Acomodar libros
-                    </Button>
-                </>
-            )}
+            <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showEdit={false} />
+            <Button variant='outline' className='self-start' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
+                <SlidersHorizontalIcon /> Acomodar libros
+            </Button>
             <StandFormDialog open={renameOpen} onOpenChange={setRenameOpen} stand={stand} />
             <StandDesignDialog open={designOpen} onOpenChange={setDesignOpen} stand={stand} />
         </div>

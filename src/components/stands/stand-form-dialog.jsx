@@ -43,7 +43,7 @@ export const StandFormDialog = ({ open, onOpenChange, stand = null }) => {
                     sortOrder: stands.length + 1,
                     shelfCount: Math.min(20, Math.max(1, Number(shelfCount) || 1)),
                 });
-                navigate({ to: '/stand/$id', params: { id }, search: { edit: 1 } });
+                navigate({ to: '/stand/$id/edit', params: { id } });
             }
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['stands', workspaceId] }),

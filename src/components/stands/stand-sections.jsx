@@ -1,4 +1,7 @@
 import { Link } from '@tanstack/react-router';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { CaretRightIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { BookItem } from '@/components/books/book-item';
 import { Button } from '@/ui/button';
@@ -7,20 +10,69 @@ import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
 import { cn } from '@/helpers/utils';
 
+const SORT_TRANSITION = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+
+const StaticCell = ({ children, ...props }) => <div {...props}>{children}</div>;
+
+// Drag by press-and-hold (touch) or a short drag (mouse); a plain tap still opens the book.
+const SortableCell = ({ id, className, style, children }) => {
+    const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, data: { type: 'book' }, transition: SORT_TRANSITION });
+    return (
+        <div
+            ref={setNodeRef}
+            style={{ ...style, transform: CSS.Translate.toString(transform), transition }}
+            className={cn(className, 'cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'opacity-40': isDragging })}
+            {...listeners}
+        >
+            {children}
+        </div>
+    );
+};
+
+const DroppableScroller = ({ containerId, bookIds, className, label, children }) => {
+    const { setNodeRef, isOver } = useDroppable({ id: `drop:${containerId}`, data: { type: 'container' } });
+    return (
+        <SortableContext items={bookIds} strategy={horizontalListSortingStrategy}>
+            <div ref={setNodeRef} aria-label={label} className={cn(className, 'transition-colors duration-200', { 'bg-brand/10 shadow-[inset_0_0_0_2px_var(--color-brand)]': isOver })}>
+                {children}
+            </div>
+        </SortableContext>
+    );
+};
+
 // One repisa: a horizontally scrolling row of books (vertical scroll stays with the page) resting on a plank.
-export const ShelfRow = ({ title, books, mode, className }) => {
+// With `containerId` (shelf id, or '__tray' for "Sin ubicar") the books can be dragged inside a DndContext.
+export const ShelfRow = ({ title, books, mode, className, containerId }) => {
     const skin = useStandSkin();
+    const scrollerClass = cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', { 'min-h-28 px-3 pt-5': skin });
+    const Cell = containerId ? SortableCell : StaticCell;
+    const cells = (
+        <>
+            {books.length === 0 && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
+            {books.map(book => (
+                <Cell
+                    key={book.id}
+                    {...(containerId ? { id: book.id } : {})}
+                    style={{ '--book-w': `${5 * getBookScale(book)}rem` }}
+                    className={cn('shrink-0 [--cover-radius:0.125rem]', { 'w-(--book-w)': mode !== 'spine', 'pb-2': mode !== 'spine' && !skin, 'rounded-[2px] shadow-[0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}
+                >
+                    <BookItem book={book} mode={mode === 'spine' ? 'spine' : 'cover'} />
+                </Cell>
+            ))}
+        </>
+    );
     return (
         <div data-block='ShelfRow' className={cn('flex flex-col', { 'gap-1.5': !skin }, className)}>
             {title && !skin && <p className='px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase'>{title}</p>}
-            <div aria-label={title} className={cn('flex touch-pan-x touch-pan-y items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-2 [scrollbar-width:none]', { 'min-h-28 px-3 pt-5': skin })}>
-                {books.length === 0 && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>Repisa vacía</p>}
-                {books.map(book => (
-                    <div key={book.id} style={{ '--book-w': `${5 * getBookScale(book)}rem` }} className={cn('shrink-0', { 'w-(--book-w)': mode !== 'spine', 'pb-2': mode !== 'spine' && !skin, 'rounded-[2px] shadow-[0_0.2rem_0.35rem_rgb(0_0_0/0.35)]': skin })}>
-                        <BookItem book={book} mode={mode === 'spine' ? 'spine' : 'cover'} />
-                    </div>
-                ))}
-            </div>
+            {containerId ? (
+                <DroppableScroller containerId={containerId} bookIds={books.map(book => book.id)} label={title} className={scrollerClass}>
+                    {cells}
+                </DroppableScroller>
+            ) : (
+                <div aria-label={title} className={scrollerClass}>
+                    {cells}
+                </div>
+            )}
             <Plank />
         </div>
     );
@@ -28,7 +80,7 @@ export const ShelfRow = ({ title, books, mode, className }) => {
 
 export const shelfLabel = (shelf, index) => shelf.name || `Repisa ${index + 1}`;
 
-export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = true }) => {
+export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = true, draggable = false }) => {
     const total = shelves.reduce((sum, shelf) => sum + (booksByShelf.get(shelf.id)?.length ?? 0), 0);
     return (
         <section data-block='StandSection' className='flex flex-col gap-2'>
@@ -39,14 +91,14 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
                     <CaretRightIcon className='size-4 text-muted-foreground transition-transform group-hover:translate-x-1' />
                 </Link>
                 {showEdit && (
-                    <Button variant='ghost' size='icon-sm' render={<Link to='/stand/$id' params={{ id: stand.id }} search={{ edit: 1 }} />} nativeButton={false} aria-label='Editar librero'>
+                    <Button variant='ghost' size='icon-sm' render={<Link to='/stand/$id/edit' params={{ id: stand.id }} />} nativeButton={false} aria-label='Acomodar librero'>
                         <PencilSimpleIcon />
                     </Button>
                 )}
             </header>
             <StandFrame style={stand.style}>
                 {shelves.map((shelf, index) => (
-                    <ShelfRow key={shelf.id} title={shelfLabel(shelf, index)} books={sortByShelfOrder(booksByShelf.get(shelf.id) ?? [])} mode={mode} />
+                    <ShelfRow key={shelf.id} title={shelfLabel(shelf, index)} books={sortByShelfOrder(booksByShelf.get(shelf.id) ?? [])} mode={mode} containerId={draggable ? shelf.id : undefined} />
                 ))}
             </StandFrame>
         </section>

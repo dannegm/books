@@ -4,6 +4,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { SidebarInset, SidebarProvider } from '@/ui/sidebar';
+import { GlobalSearchProvider, SearchTrigger } from '@/components/layout/global-search';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { BOTTOM_NAV_ITEMS } from '@/constants/nav';
 import { cn } from '@/helpers/utils';
@@ -59,13 +60,21 @@ export const AppShell = () => {
 
     return (
         <LibraryProvider>
-            <SidebarProvider>
-                <AppSidebar />
-                <SidebarInset className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6'>
-                    <Outlet />
-                </SidebarInset>
-                <BottomNav pathname={pathname} />
-            </SidebarProvider>
+            <GlobalSearchProvider>
+                <SidebarProvider>
+                    <AppSidebar />
+                    <SidebarInset className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6'>
+                        {/* The home has its own search field; every other page gets this slim bar on mobile. */}
+                        {pathname !== '/' && (
+                            <div data-block='MobileSearchBar' className='sticky top-0 z-20 bg-background/95 px-4 pt-3 pb-1 backdrop-blur md:hidden'>
+                                <SearchTrigger />
+                            </div>
+                        )}
+                        <Outlet />
+                    </SidebarInset>
+                    <BottomNav pathname={pathname} />
+                </SidebarProvider>
+            </GlobalSearchProvider>
         </LibraryProvider>
     );
 };

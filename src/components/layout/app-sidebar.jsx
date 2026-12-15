@@ -1,7 +1,8 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { BooksIcon } from '@phosphor-icons/react';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator, SidebarTrigger } from '@/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator, SidebarTrigger, useSidebar } from '@/ui/sidebar';
+import { SearchTrigger } from '@/components/layout/global-search';
 import { WorkspaceSwitcher } from '@/components/layout/workspace-switcher';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { ProfileMenu } from '@/components/layout/profile-menu';
@@ -47,6 +48,8 @@ export const AppSidebar = () => {
     const { user } = useAuth();
     const { data: profile } = useQuery(myProfileQuery(user?.id, { enabled: !!user }));
     const view = new URLSearchParams(searchStr).get('view');
+    const { state, isMobile } = useSidebar();
+    const collapsed = state === 'collapsed' && !isMobile;
 
     return (
         <Sidebar collapsible='icon' data-block='AppSidebar'>
@@ -61,6 +64,7 @@ export const AppSidebar = () => {
                 <WorkspaceSwitcher />
             </SidebarHeader>
             <SidebarContent>
+                <SidebarGroup className='pb-0'>{collapsed ? <SearchTrigger compact className='mx-auto' /> : <SearchTrigger />}</SidebarGroup>
                 <NavGroup items={SIDEBAR_MAIN} pathname={pathname} view={view} />
                 <SidebarSeparator />
                 <NavGroup items={SIDEBAR_LIBRARY} pathname={pathname} view={view} />

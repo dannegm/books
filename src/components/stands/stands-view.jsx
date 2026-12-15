@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, closestCorners, useSensor, useSensors } from '@dnd-kit/core';
 import { PlusIcon, StackIcon } from '@phosphor-icons/react';
+import { BookItem } from '@/components/books/book-item';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { ShelfRow, StandSection } from '@/components/stands/stand-sections';
 import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { useLibraryData } from '@/providers/library-provider';
+import { TRAY, useBookMoves } from '@/hooks/use-book-moves';
 import { sortByShelfOrder } from '@/helpers/library';
 
 export const groupBooksByShelf = books => {
@@ -20,12 +23,35 @@ export const groupBooksByShelf = books => {
 // Stands tab: a vertical stack of stands; each repisa is a horizontally scrolling row,
 // then a final "Sin ubicar" row. No A–Z rail here.
 export const StandsView = ({ books, mode }) => {
-    const { stands, shelves } = useLibraryData();
+    const { stands, shelves, books: allBooks } = useLibraryData();
     const [createOpen, setCreateOpen] = useState(false);
+    const [activeId, setActiveId] = useState(null);
     const booksByShelf = useMemo(() => groupBooksByShelf(books), [books]);
     const unplaced = booksByShelf.get('__none') ?? [];
 
+    // Ordering is always computed against the full library (a search may hide siblings of the drop spot).
+    const owned = useMemo(() => allBooks.filter(book => book.status === 'owned' || book.status === 'lent'), [allBooks]);
+    const byContainer = useMemo(() => {
+        const map = new Map([[TRAY, []], ...shelves.map(shelf => [shelf.id, []])]);
+        owned.forEach(book => map.get(book.shelf_id ?? TRAY)?.push(book));
+        map.forEach((list, key) => map.set(key, sortByShelfOrder(list)));
+        return map;
+    }, [owned, shelves]);
+    const { moveTo, resolveDrop } = useBookMoves(byContainer);
+
+    // Mouse: short drag. Touch: ~250 ms long-press so scrolling the shelf still works.
+    const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }));
+
+    const handleDragEnd = ({ active, over }) => {
+        setActiveId(null);
+        if (!over) return;
+        const drop = resolveDrop(active, over, [active.id], owned);
+        if (drop) moveTo([active.id], drop.containerId, drop.index);
+    };
+    const activeBook = activeId ? owned.find(book => book.id === activeId) : null;
+
     return (
+        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={({ active }) => setActiveId(String(active.id))} onDragEnd={handleDragEnd} onDragCancel={() => setActiveId(null)}>
         <div data-block='StandsView' className='flex flex-col gap-4'>
             {stands.length === 0 && (
                 <Empty className='border'>
@@ -44,11 +70,11 @@ export const StandsView = ({ books, mode }) => {
                 </Empty>
             )}
             {stands.map(stand => (
-                <StandSection key={stand.id} stand={stand} shelves={shelves.filter(shelf => shelf.stand_id === stand.id)} booksByShelf={booksByShelf} mode={mode} />
+                <StandSection key={stand.id} stand={stand} shelves={shelves.filter(shelf => shelf.stand_id === stand.id)} booksByShelf={booksByShelf} mode={mode} draggable />
             ))}
-            {unplaced.length > 0 && (
+            {(unplaced.length > 0 || stands.length > 0) && (
                 <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-3'>
-                    <ShelfRow title='Sin ubicar' books={sortByShelfOrder(unplaced)} mode={mode} />
+                    <ShelfRow title='Sin ubicar' books={sortByShelfOrder(unplaced)} mode={mode} containerId={TRAY} />
                 </section>
             )}
             {stands.length > 0 && (
@@ -58,5 +84,13 @@ export const StandsView = ({ books, mode }) => {
             )}
             <StandFormDialog open={createOpen} onOpenChange={setCreateOpen} />
         </div>
+        <DragOverlay>
+            {activeBook && (
+                <div className={mode === 'spine' ? '-rotate-3 [--cover-radius:0.125rem]' : 'w-20 -rotate-3 scale-110 [--cover-radius:0.125rem]'}>
+                    <BookItem book={activeBook} mode={mode === 'spine' ? 'spine' : 'cover'} className='pointer-events-none shadow-2xl shadow-black/40' />
+                </div>
+            )}
+        </DragOverlay>
+        </DndContext>
     );
 };

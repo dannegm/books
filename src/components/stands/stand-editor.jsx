@@ -24,16 +24,13 @@ import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
-import { moveBooksMutation } from '@/queries/books';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
-import { planMove, sortByShelfOrder } from '@/helpers/library';
+import { TRAY, containerOf, useBookMoves } from '@/hooks/use-book-moves';
+import { sortByShelfOrder } from '@/helpers/library';
 import { normalizeText } from '@/helpers/strings';
 import { cn } from '@/helpers/utils';
-
-const TRAY = '__tray';
-const containerOf = book => book.shelf_id ?? TRAY;
 
 const SORT_TRANSITION = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 
@@ -45,13 +42,13 @@ const DROP_ANIMATION = {
 
 // The book lifted by the pointer: bigger, slightly tilted, with a deeper shadow.
 const LiftedBook = ({ book, mode }) => (
-    <div className='-rotate-3 scale-110 rounded-md shadow-2xl shadow-black/40 transition-transform'>
+    <div className='-rotate-3 scale-110 rounded-xs [--cover-radius:0.125rem] shadow-2xl shadow-black/40 transition-transform'>
         <EditBook book={book} mode={mode} />
     </div>
 );
 
 const EditBook = ({ book, mode, selected, dragging }) => (
-    <div className={cn('relative shrink-0 rounded-md transition-[box-shadow,opacity,transform] duration-200', { 'w-20': mode !== 'spine', 'ring-2 ring-brand ring-offset-2 ring-offset-background': selected, 'opacity-40': dragging })}>
+    <div className={cn('relative shrink-0 rounded-xs [--cover-radius:0.125rem] transition-[box-shadow,opacity,transform] duration-200', { 'w-20': mode !== 'spine', 'ring-2 ring-brand ring-offset-2 ring-offset-background': selected, 'opacity-40': dragging })}>
         {mode === 'spine' ? (
             <BookSpine book={book} />
         ) : (
@@ -146,7 +143,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
     );
 };
 
-// Visual editor (/stand/$id?edit=1): drag within/across shelves and from the "Sin ubicar" tray.
+// Visual editor (page /stand/$id/edit): drag within/across shelves and from the "Sin ubicar" tray.
 // Touch uses a ~250 ms long-press so scrolling still works; mobile fallback: tap to select
 // (multi) then tap a "mover aquí" gap. Optimistic via TanStack Query with rollback.
 export const StandEditor = ({ stand, mode }) => {
@@ -157,7 +154,6 @@ export const StandEditor = ({ stand, mode }) => {
     const [selection, setSelection] = useState(new Set());
     const [trayQuery, setTrayQuery] = useState('');
 
-    const move = useMutation(moveBooksMutation());
     const createShelf = useMutation(createShelfMutation());
     const updateShelf = useMutation(updateShelfMutation());
     const deleteShelf = useMutation(deleteShelfMutation());
@@ -183,26 +179,7 @@ export const StandEditor = ({ stand, mode }) => {
 
     const refreshKey = ['books', workspaceId];
 
-    const applyMoves = async updates => {
-        const previous = queryClient.getQueryData(refreshKey);
-        const byId = new Map(updates.map(update => [update.id, update]));
-        queryClient.setQueryData(refreshKey, current => current.map(book => (byId.has(book.id) ? { ...book, ...byId.get(book.id) } : book)));
-        try {
-            await move.mutateAsync(updates);
-        } catch {
-            queryClient.setQueryData(refreshKey, previous);
-            toast.error('No se pudo mover; se deshizo el cambio');
-        } finally {
-            queryClient.invalidateQueries({ queryKey: refreshKey });
-        }
-    };
-
-    const moveTo = (movedIds, containerId, index) => {
-        const siblings = (byContainer.get(containerId) ?? []).filter(book => !movedIds.includes(book.id));
-        const shelfId = containerId === TRAY ? null : containerId;
-        const updates = planMove({ movedIds, siblings, index: Math.min(index, siblings.length), shelfId });
-        return applyMoves(updates);
-    };
+    const { moveTo, resolveDrop } = useBookMoves(byContainer);
 
     const handleToggle = id =>
         setSelection(current => {
@@ -253,23 +230,9 @@ export const StandEditor = ({ stand, mode }) => {
         if (String(active.id).startsWith('shelf:')) return handleShelfDragEnd(active, over);
         const movedIds = selection.has(active.id) && selection.size > 1 ? [...selection] : [active.id];
 
-        let containerId;
-        let index;
-        const overId = String(over.id);
-        if (overId.startsWith('drop:')) {
-            containerId = overId.slice(5);
-            index = byContainer.get(containerId)?.length ?? 0;
-        } else {
-            const overBook = owned.find(book => book.id === overId);
-            if (!overBook) return;
-            containerId = containerOf(overBook);
-            const list = (byContainer.get(containerId) ?? []).filter(book => !movedIds.includes(book.id));
-            const overIndex = list.findIndex(book => book.id === overId);
-            const translated = active.rect.current.translated;
-            const isAfter = translated && translated.left + translated.width / 2 > over.rect.left + over.rect.width / 2;
-            index = overIndex + (isAfter ? 1 : 0);
-        }
-        if (!byContainer.has(containerId)) return;
+        const drop = resolveDrop(active, over, movedIds, owned);
+        if (!drop) return;
+        const { containerId, index } = drop;
         moveTo(movedIds, containerId, index);
         setSelection(new Set());
     };

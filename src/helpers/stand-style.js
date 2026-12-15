@@ -41,20 +41,48 @@ const materialSkin = (material, orient, tone) => {
         const g = material.grain ?? 1;
         return toSkin(ok(l, c, hue), [
             { image: `linear-gradient(${toward}, ${ok(l + 0.08, c, hue, 0.5)}, transparent 40%, ${ok(l - 0.08, c, hue, 0.4)})` },
-            { ...noise({ fx: horizontal ? 0.012 : 0.5, fy: horizontal ? 0.5 : 0.012, alpha: 0.6 * g, octaves: 3 }) },
-            { image: `repeating-linear-gradient(${angle}deg, ${ok(l - 0.07, c, hue, 0.2 * g)} 0 1px, transparent 1px 0.3rem)` },
-            { image: `repeating-linear-gradient(${angle}deg, transparent 0 0.5rem, ${ok(l + 0.05, c, hue, 0.16 * g)} 0.5rem calc(0.5rem + 1px), transparent calc(0.5rem + 1px) 0.83rem)` },
+            { ...noise({ fx: horizontal ? 0.008 : 0.35, fy: horizontal ? 0.35 : 0.008, alpha: 0.22 * g, octaves: 2 }) },
+            { image: `repeating-linear-gradient(${angle}deg, ${ok(l - 0.04, c, hue, 0.07 * g)} 0 1px, transparent 1px 0.3rem)` },
+            { image: `repeating-linear-gradient(${angle}deg, transparent 0 0.5rem, ${ok(l + 0.03, c, hue, 0.06 * g)} 0.5rem calc(0.5rem + 1px), transparent calc(0.5rem + 1px) 0.83rem)` },
             ...(material.distress
-                ? [noise({ fx: horizontal ? 0.02 : 0.07, fy: horizontal ? 0.07 : 0.02, alpha: 1.6 * material.distress, octaves: 4, size: 320, seed: 9 })]
+                ? [noise({ fx: horizontal ? 0.02 : 0.07, fy: horizontal ? 0.07 : 0.02, alpha: 0.9 * material.distress, octaves: 4, size: 320, seed: 9 })]
                 : []),
         ]);
     }
 
     if (material.kind === 'concrete-floor') {
-        return toSkin('#8f8c87', [
+        return toSkin(material.color ?? '#8f8c87', [
             { image: 'linear-gradient(to bottom, rgb(0 0 0 / 0.2), transparent 50%)' },
             noise({ fx: 0.02, fy: 0.02, alpha: 0.8, octaves: 4, size: 420, seed: 12 }),
             noise({ fx: 0.9, fy: 0.9, alpha: 0.16, size: 200 }),
+        ]);
+    }
+
+    // Microcemento: smooth, only soft cloudy variation and a faint trowel sheen.
+    if (material.kind === 'microcement') {
+        return toSkin(material.color ?? '#cdc7bd', [
+            { image: 'linear-gradient(to bottom, rgb(0 0 0 / 0.14), transparent 55%)' },
+            { image: 'linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.14) 45%, transparent 70%)' },
+            noise({ fx: 0.008, fy: 0.012, alpha: 0.35, octaves: 3, size: 480, seed: 21 }),
+            noise({ fx: 0.7, fy: 0.7, alpha: 0.05, size: 160, seed: 5 }),
+        ]);
+    }
+
+    // Azulejo: square tiles with grout lines; pattern 'checker' alternates two colors.
+    if (material.kind === 'tile') {
+        const size = material.size ?? 2.25;
+        const grout = material.grout ?? 'rgb(0 0 0 / 0.22)';
+        const base =
+            material.pattern === 'checker'
+                ? { image: `conic-gradient(${material.color} 25%, ${material.color2} 0 50%, ${material.color} 0 75%, ${material.color2} 0)`, size: `${size * 2}rem ${size * 2}rem` }
+                : null;
+        return toSkin(material.color, [
+            { image: 'linear-gradient(to bottom, rgb(0 0 0 / 0.16), transparent 50%)' },
+            { image: `repeating-linear-gradient(0deg, ${grout} 0 2px, transparent 2px ${size}rem)` },
+            { image: `repeating-linear-gradient(90deg, ${grout} 0 2px, transparent 2px ${size}rem)` },
+            { image: 'linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 40%)' },
+            noise({ fx: 0.02, fy: 0.02, alpha: 0.12, octaves: 3, size: 300, seed: 8 }),
+            ...(base ? [base] : []),
         ]);
     }
 
@@ -320,15 +348,30 @@ export const buildSkinVars = (style, { compact = false } = {}) => {
     };
 };
 
+const floorOption = (name, material, baseboard = null) => ({ name, value: { material, baseboard } });
+
 export const FLOORS = {
-    none: { name: 'Sin piso', value: { material: null, baseboard: null } },
-    light: { name: 'Madera clara', value: { material: wood(78, 0.72, 0.08, 1), baseboard: '#f4f1ea' } },
-    dark: { name: 'Madera oscura', value: { material: wood(50, 0.42, 0.07, 1.2), baseboard: '#f4f1ea' } },
-    concrete: { name: 'Concreto', value: { material: { kind: 'concrete-floor' }, baseboard: null } },
+    none: floorOption('Sin piso', null),
+    light: floorOption('Madera clara', wood(78, 0.72, 0.08, 1), '#f4f1ea'),
+    dark: floorOption('Madera oscura', wood(50, 0.42, 0.07, 1.2), '#f4f1ea'),
+    concrete: floorOption('Concreto', { kind: 'concrete-floor' }),
+    'concrete-light': floorOption('Concreto claro', { kind: 'concrete-floor', color: '#b9b6b0' }),
+    'concrete-dark': floorOption('Concreto grafito', { kind: 'concrete-floor', color: '#5d5b58' }),
+    'microcement-light': floorOption('Microcemento claro', { kind: 'microcement', color: '#d6d1c8' }, '#efece6'),
+    'microcement-warm': floorOption('Microcemento arena', { kind: 'microcement', color: '#c4b8a4' }, '#efece6'),
+    'microcement-dark': floorOption('Microcemento oscuro', { kind: 'microcement', color: '#6e6a65' }),
+    'tile-white': floorOption('Azulejo blanco', { kind: 'tile', color: '#f1efea', grout: 'rgb(0 0 0 / 0.16)' }),
+    'tile-terracotta': floorOption('Azulejo terracota', { kind: 'tile', color: '#b5603f', grout: 'rgb(0 0 0 / 0.28)' }, '#f4f1ea'),
+    'tile-blue': floorOption('Azulejo azul', { kind: 'tile', color: '#3f6f8a', grout: 'rgb(255 255 255 / 0.4)' }),
+    'tile-checker': floorOption('Azulejo ajedrez', { kind: 'tile', pattern: 'checker', color: '#f1efea', color2: '#2b2a29', grout: 'rgb(0 0 0 / 0.2)' }),
 };
+
+const sameMaterial = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 export const floorId = floor => {
     if (!floor?.material) return 'none';
+    const found = Object.entries(FLOORS).find(([, item]) => sameMaterial(item.value.material, floor.material));
+    if (found) return found[0];
     if (floor.material.kind === 'concrete-floor') return 'concrete';
     return (floor.material.lightness ?? 0.7) > 0.55 ? 'light' : 'dark';
 };
