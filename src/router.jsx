@@ -1,0 +1,62 @@
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from '@tanstack/react-router';
+import { Providers } from '@/providers/providers';
+import { AppShell } from '@/components/layout/app-shell';
+import { HomePage } from '@/pages/home';
+import { LoginPage } from '@/pages/login';
+import { InvitePage } from '@/pages/invite';
+import { SettingsPage } from '@/pages/settings';
+import { WishlistPage } from '@/pages/wishlist';
+import { BookDetailPage } from '@/pages/book-detail';
+import { AuthorPage, SeriePage, TagPage } from '@/pages/collection';
+import { PublisherPage, TranslatorPage } from '@/pages/catalog';
+import { CollaboratorsPage } from '@/pages/collaborators';
+import { WorkspaceSettingsPage } from '@/pages/workspace-settings';
+import { AdminUsersPage } from '@/pages/admin-users';
+import { AdminWorkspacesPage } from '@/pages/admin-workspaces';
+import { NotFoundPage } from '@/pages/not-found';
+
+const rootRoute = createRootRoute({
+    component: () => (
+        <Providers>
+            <Outlet />
+        </Providers>
+    ),
+    notFoundComponent: NotFoundPage,
+});
+
+const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage });
+const inviteRoute = createRoute({ getParentRoute: () => rootRoute, path: '/invite/$token', component: InvitePage });
+
+const shellRoute = createRoute({ getParentRoute: () => rootRoute, id: 'shell', component: AppShell });
+
+const child = (path, component, extra = {}) => createRoute({ getParentRoute: () => shellRoute, path, component, ...extra });
+
+const homeRoute = child('/', HomePage);
+// Heavy pages (camera scanner, drag-and-drop editor) load on demand.
+const scanRoute = child('/scan', lazyRouteComponent(() => import('@/pages/scan'), 'ScanPage'), {
+    validateSearch: search => ({ status: search.status === 'wishlist' ? 'wishlist' : undefined }),
+});
+const wishlistRoute = child('/wishlist', WishlistPage);
+const deckRoute = child('/deck', lazyRouteComponent(() => import('@/pages/deck'), 'DeckPage'));
+const settingsRoute = child('/settings', SettingsPage);
+const bookRoute = child('/book/$id', BookDetailPage);
+const standRoute = child('/stand/$id', lazyRouteComponent(() => import('@/pages/stand'), 'StandPage'), {
+    validateSearch: search => ({ edit: search.edit ? 1 : undefined }),
+});
+const authorRoute = child('/author/$key', AuthorPage);
+const serieRoute = child('/serie/$key', SeriePage);
+const tagRoute = child('/tag/$id', TagPage);
+const collaboratorsRoute = child('/collaborators', CollaboratorsPage);
+const workspaceSettingsRoute = child('/workspace/settings', WorkspaceSettingsPage);
+const adminUsersRoute = child('/admin/users', AdminUsersPage);
+const adminWorkspacesRoute = child('/admin/workspaces', AdminWorkspacesPage);
+const publisherRoute = child('/publisher/$id', PublisherPage);
+const translatorRoute = child('/translator/$id', TranslatorPage);
+
+const routeTree = rootRoute.addChildren([
+    loginRoute,
+    inviteRoute,
+    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, bookRoute, standRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminUsersRoute, adminWorkspacesRoute]),
+]);
+
+export const router = createRouter({ routeTree });

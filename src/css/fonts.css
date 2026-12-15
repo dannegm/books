@@ -1,0 +1,14 @@
+/* Self-hosted (not the Google Fonts @import bookworms uses) so the PWA works
+   offline. Same three families as bookworms. */
+@import '@fontsource-variable/merriweather';
+@import '@fontsource-variable/noto-sans';
+@import '@fontsource/radley/400.css';
+@import '@fontsource/radley/400-italic.css';
+
+@theme {
+    --font-merriweather: 'Merriweather Variable', serif;
+    --font-noto: 'Noto Sans Variable', sans-serif;
+    --font-radley: 'Radley', serif;
+    --font-sans: 'Noto Sans Variable', sans-serif;
+    --font-heading: 'Merriweather Variable', serif;
+}

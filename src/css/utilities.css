@@ -1,0 +1,79 @@
+/* Every cover in the app uses this ratio (340 / 510 = 2:3) — see BookCover. */
+@theme {
+    --aspect-book: 340 / 510;
+}
+
+@utility flex-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+@utility z-max {
+    z-index: 999999;
+}
+
+@utility pt-safe {
+    padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility interpolate-size {
+    interpolate-size: allow-keywords;
+}
+
+.debug,
+.debug * {
+    outline: 1px pink dashed;
+}
+
+[data-debug='true'] [data-block] {
+    outline: 1px dashed color-mix(in oklch, var(--brand) 60%, transparent);
+    outline-offset: -1px;
+}
+
+/* Stand skins: layered backgrounds (grain, sheen, patterns) come from CSS vars set by <StandFrame>. */
+@utility skin-wall {
+    background-color: var(--wall-color);
+    background-image: var(--wall-img);
+    background-size: var(--wall-size);
+    background-position: var(--wall-pos);
+}
+
+@utility skin-plank {
+    background-color: var(--plank-color);
+    background-image: var(--plank-img);
+    background-size: var(--plank-size);
+    background-position: var(--plank-pos);
+}
+
+@utility skin-top {
+    background-color: var(--top-color);
+    background-image: var(--top-img);
+    background-size: var(--top-size);
+    background-position: var(--top-pos);
+}
+
+@utility skin-side {
+    background-color: var(--side-color);
+    background-image: var(--side-img);
+    background-size: var(--side-size);
+    background-position: var(--side-pos);
+}
+
+@utility skin-back {
+    background-color: var(--back-color);
+    background-image: var(--back-img);
+    background-size: var(--back-size);
+    background-position: var(--back-pos);
+}
+
+@utility skin-floor {
+    background-color: var(--floor-color);
+    background-image: var(--floor-img);
+    background-size: var(--floor-size);
+    background-position: var(--floor-pos);
+}
