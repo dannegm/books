@@ -66,7 +66,7 @@ export const PhotoGallery = ({ workspaceId, bookId }) => {
         <div data-block='PhotoGallery' className='flex flex-col gap-3'>
             <div className='grid grid-cols-3 gap-2 sm:grid-cols-4'>
                 {photos.map(photo => (
-                    <button key={photo.id} type='button' onClick={() => open(photo)} className='relative aspect-square overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10'>
+                    <button key={photo.id} type='button' onClick={() => open(photo)} className='relative aspect-square overflow-hidden rounded-xl bg-muted shadow-sm ring-1 shadow-black/10 ring-foreground/10 transition-transform hover:-translate-y-0.5'>
                         <CroppedPhoto src={photoUrl(photo.r2_key, PHOTO_SIZE.CARD)} photo={photo} />
                     </button>
                 ))}

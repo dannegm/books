@@ -1,5 +1,6 @@
 import { BOOK_TRAITS, traitsOf } from '@/constants/book-traits';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
+import { PillToggle } from '@/components/books/form-primitives';
 import { cn } from '@/helpers/utils';
 
 // Read-only chips of a copy's special traits (detail page).
@@ -43,19 +44,9 @@ export const TraitPicker = ({ value, onChange }) => (
         {BOOK_TRAITS.map(trait => {
             const active = value.includes(trait.id);
             return (
-                <button
-                    key={trait.id}
-                    type='button'
-                    aria-pressed={active}
-                    onClick={() => onChange(active ? value.filter(id => id !== trait.id) : [...value, trait.id])}
-                    className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors [&>svg]:size-3.5', {
-                        'border-brand bg-brand/10 font-medium text-brand': active,
-                        'border-border text-muted-foreground hover:bg-brand/5': !active,
-                    })}
-                >
-                    <trait.icon weight={active ? 'fill' : 'regular'} />
+                <PillToggle key={trait.id} active={active} icon={trait.icon} onClick={() => onChange(active ? value.filter(id => id !== trait.id) : [...value, trait.id])}>
                     {trait.label}
-                </button>
+                </PillToggle>
             );
         })}
     </div>

@@ -183,7 +183,7 @@ export const DeckPage = () => {
         <div data-block='DeckPage' className='mx-auto flex h-[calc(100dvh-5.5rem)] max-w-md flex-col gap-3 px-4 py-4 md:h-[calc(100dvh-2rem)]'>
             <header className='flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-1.5'>
-                    <h1 className='font-merriweather text-2xl'>Calificar</h1>
+                    <h1 className='text-emboss font-merriweather text-2xl font-bold'>Calificar</h1>
                     <Tooltip>
                         <TooltipTrigger render={<Button variant='ghost' size='icon-sm' disabled={actions.length === 0} onClick={undo} />}>
                             <ArrowUUpLeftIcon />
@@ -225,13 +225,13 @@ export const DeckPage = () => {
             </Deck>
 
             <div className='flex items-center gap-3'>
-                <Button variant='outline' disabled={isExhausted} onClick={() => vote(false)} className='h-11 flex-1 rounded-full border-rose-500/30 text-rose-500 hover:bg-rose-500/10 [&>svg]:size-5'>
+                <Button variant='outline' disabled={isExhausted} onClick={() => vote(false)} className='h-12 flex-1 rounded-full border-rose-500/30 text-rose-500 hover:bg-rose-500/10 [&>svg]:size-5'>
                     <ThumbsDownIcon weight='bold' /> NOPE
                 </Button>
-                <Button variant='outline' disabled={isExhausted} onClick={skip} className='h-11 flex-1 rounded-full text-muted-foreground hover:bg-muted [&>svg]:size-5'>
+                <Button variant='outline' disabled={isExhausted} onClick={skip} className='h-12 flex-1 rounded-full text-muted-foreground hover:bg-muted [&>svg]:size-5'>
                     <ShuffleIcon weight='bold' /> SKIP
                 </Button>
-                <Button variant='outline' disabled={isExhausted} onClick={() => vote(true)} className='h-11 flex-1 rounded-full border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10 [&>svg]:size-5'>
+                <Button variant='outline' disabled={isExhausted} onClick={() => vote(true)} className='h-12 flex-1 rounded-full border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10 [&>svg]:size-5'>
                     <ThumbsUpIcon weight='bold' /> YUP
                 </Button>
             </div>

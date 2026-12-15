@@ -1,8 +1,8 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
+import { PageHeader } from '@/components/layout/page-header';
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { BuildingsIcon, GearIcon, ShieldCheckIcon, UsersIcon } from '@phosphor-icons/react';
+import { BuildingsIcon, GearIcon, ShieldCheckIcon, SquaresFourIcon, UsersIcon } from '@phosphor-icons/react';
 import { Skeleton } from '@/ui/skeleton';
 import { useIsAdmin } from '@/hooks/use-admin';
 import { supabase } from '@/services/supabase';
@@ -21,14 +21,14 @@ const adminCount = table => ({
 const NavTab = ({ to, icon: Icon, label, count, active }) => (
     <Link
         to={to}
-        className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors [&>svg]:size-4', {
-            'bg-brand/10 text-brand': active,
-            'text-muted-foreground hover:bg-muted hover:text-foreground': !active,
+        className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors [&>svg]:size-4', {
+            'surface-raised text-brand': active,
+            'text-muted-foreground hover:text-foreground': !active,
         })}
     >
         <Icon />
         {label}
-        {count != null && <span className={cn('rounded-md px-1.5 py-0.5 text-xs tabular-nums', { 'bg-brand/15': active, 'bg-muted': !active })}>{count}</span>}
+        {count != null && <span className={cn('rounded-md px-1.5 py-0.5 text-xs tabular-nums', { 'bg-brand/15': active, 'bg-background/60': !active })}>{count}</span>}
     </Link>
 );
 
@@ -48,7 +48,7 @@ export const AdminLayout = () => {
 
     if (isLoading || !isAdmin) {
         return (
-            <div data-block='AdminLoading' className='mx-auto flex max-w-2xl flex-col gap-3 px-4 py-4'>
+            <div data-block='AdminLoading' className='mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4'>
                 <Skeleton className='h-16 w-full rounded-2xl' />
                 <Skeleton className='h-48 w-full rounded-2xl' />
             </div>
@@ -56,18 +56,19 @@ export const AdminLayout = () => {
     }
 
     return (
-        <div data-block='AdminLayout' className='mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4'>
-            <Breadcrumbs trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Modo admin' }]} />
-            <div className='flex items-center gap-3 rounded-2xl bg-muted/25 p-4'>
-                <span className='flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand [&>svg]:size-5'>
-                    <ShieldCheckIcon weight='fill' />
-                </span>
-                <div className='min-w-0'>
-                    <h1 className='font-merriweather text-xl leading-tight'>Admin</h1>
-                    <p className='truncate text-xs text-muted-foreground'>Bibliotecas, usuarios y ajustes globales de books</p>
-                </div>
-            </div>
-            <nav data-block='AdminNav' className='flex gap-1 overflow-x-auto'>
+        <div data-block='AdminLayout' className='mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6'>
+            <PageHeader
+                title='Admin'
+                subtitle='Consola de books'
+                leading={
+                    <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand [&>svg]:size-5'>
+                        <ShieldCheckIcon weight='fill' />
+                    </span>
+                }
+                trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Modo admin' }]}
+            />
+            <nav data-block='AdminNav' className='surface-inset flex gap-1 overflow-x-auto rounded-xl p-1'>
+                <NavTab to='/admin' icon={SquaresFourIcon} label='Resumen' active={pathname === '/admin' || pathname === '/admin/'} />
                 <NavTab to='/admin/workspaces' icon={BuildingsIcon} label='Bibliotecas' count={workspaces.data} active={pathname.startsWith('/admin/workspaces')} />
                 <NavTab to='/admin/users' icon={UsersIcon} label='Usuarios' count={users.data} active={pathname.startsWith('/admin/users')} />
                 <NavTab to='/admin/settings' icon={GearIcon} label='Ajustes' active={pathname.startsWith('/admin/settings')} />

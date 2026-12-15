@@ -1,6 +1,7 @@
 import { SIZE_CLASSES } from '@/helpers/book-shape';
 import { keyCase } from '@/helpers/strings';
 import { normalizeLanguage } from '@/helpers/languages';
+import { TRAITS_BY_ID } from '@/constants/book-traits';
 
 const qty = book => book.quantity ?? 1;
 const count = (map, key, by = 1) => map.set(key, (map.get(key) ?? 0) + by);
@@ -122,6 +123,52 @@ export const computeLibraryStats = ({ books, shelves, stands, tags, publishers, 
     ];
     const filled = mine.length ? 1 - quality.slice(0, 6).reduce((sum, row) => sum + row.books.length, 0) / (mine.length * 6) : 0;
 
+
+    // Linkable rows ({ label, value, to, params }) for the ranked charts.
+    const idByName = list => new Map(list.map(item => [item.name, item.id]));
+    const publisherIds = idByName(publishers);
+    const translatorIds = idByName(translators);
+    const tagIds = idByName(tags);
+    const linked = (rows, link) => rows.map(([label, value]) => ({ label, value, ...(link?.(label) ?? {}) }));
+    const authorRows = linked(authorsTally, label => ({ to: '/author/$key', params: { key: keyCase(label) } }));
+    const publisherRows = linked(publishersTally, label => publisherIds.has(label) && { to: '/publisher/$id', params: { id: publisherIds.get(label) } });
+    const translatorRows = linked(translatorsTally, label => translatorIds.has(label) && { to: '/translator/$id', params: { id: translatorIds.get(label) } });
+    const tagRows = linked(tagsTally, label => tagIds.has(label) && { to: '/tag/$id', params: { id: tagIds.get(label) } });
+
+    // Traits of the physical copies.
+    const traitsTally = tally(book => (book.traits ?? []).map(id => TRAITS_BY_ID.get(id)?.label));
+
+    // Publication year (column chart) and acquisition by month (last 24 months, gaps filled with 0).
+    const published = new Map();
+    mine.forEach(book => book.published_year && count(published, Number(book.published_year), qty(book)));
+    const byPublishedYear = [...published.entries()].sort((a, b) => a[0] - b[0]);
+    const monthly = new Map();
+    mine.forEach(book => book.acquired_at && count(monthly, String(book.acquired_at).slice(0, 7), qty(book)));
+    const now = new Date();
+    const byMonth = Array.from({ length: 24 }, (_, index) => {
+        const date = new Date(now.getFullYear(), now.getMonth() - (23 - index), 1);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        return [key, monthly.get(key) ?? 0];
+    });
+
+    // Stands with their shelves, for the stacked "bookcase" chart.
+    const countByShelf = new Map();
+    placed.forEach(book => count(countByShelf, book.shelf_id, qty(book)));
+    const standRows = stands
+        .map(stand => {
+            const rows = shelves
+                .filter(shelf => shelf.stand_id === stand.id)
+                .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+                .map(shelf => ({ id: shelf.id, name: shelf.name ?? 'Repisa', count: countByShelf.get(shelf.id) ?? 0 }));
+            return { id: stand.id, name: stand.name, shelves: rows, total: rows.reduce((sum, row) => sum + row.count, 0) };
+        })
+        .sort((a, b) => b.total - a.total);
+
+    // Estimated reading time for what is still unread (~40 pages per hour).
+    const unreadIds = new Set(mine.filter(book => readingByBook.get(book.id)?.status !== 'read').map(book => book.id));
+    const unreadPages = withPages.filter(book => unreadIds.has(book.id)).reduce((sum, book) => sum + book.pages * qty(book), 0);
+    const seriesProgress = seriesRows.filter(row => row.total).map(row => ({ ...row, ratio: Math.min(1, row.owned / row.total) })).sort((a, b) => a.ratio - b.ratio || b.total - a.total);
+
     return {
         titles: mine.length,
         copies,
@@ -180,5 +227,16 @@ export const computeLibraryStats = ({ books, shelves, stands, tags, publishers, 
         quality,
         completeness: filled,
         tagCatalog: tags.length,
+        authorRows,
+        publisherRows,
+        translatorRows,
+        tagRows,
+        traitsTally,
+        byPublishedYear,
+        byMonth,
+        standRows,
+        seriesProgress,
+        unreadPages,
+        readingHours: unreadPages / 40,
     };
 };

@@ -1,6 +1,5 @@
-// Placeholder palette for the workspace switcher's color bullet — stable per
-// workspace id (hashed, not re-rolled per render) until `workspaces.color`
-// exists in the DB and this becomes a real per-workspace value.
+// Preset swatches for a library's color (workspaces.color holds the chosen hex). Also the hash
+// fallback palette for libraries that never picked one (helpers/workspace-color.js).
 export const WORKSPACE_COLORS = [
     '#f43f5e', // rose
     '#f97316', // orange

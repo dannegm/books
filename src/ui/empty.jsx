@@ -7,7 +7,7 @@ function Empty({ className, ...props }) {
         <div
             data-slot='empty'
             className={cn(
-                'flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-lg border-dashed p-12 text-center text-balance',
+                'flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-2xl border-dashed bg-muted/15 p-10 sm:p-12 text-center text-balance',
                 'animate-in fade-in-0 zoom-in-95 duration-300',
                 className,
             )}
@@ -32,7 +32,7 @@ const emptyMediaVariants = cva(
         variants: {
             variant: {
                 default: 'bg-transparent',
-                icon: "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted text-foreground ring-1 ring-foreground/5 [&_svg:not([class*='size-'])]:size-6",
+                icon: "flex size-12 shrink-0 items-center justify-center surface-raised rounded-2xl text-brand [&_svg:not([class*='size-'])]:size-6",
             },
         },
         defaultVariants: {
@@ -56,7 +56,7 @@ function EmptyTitle({ className, ...props }) {
     return (
         <div
             data-slot='empty-title'
-            className={cn('font-heading text-lg font-medium tracking-tight', className)}
+            className={cn('font-merriweather text-lg font-medium tracking-tight', className)}
             {...props}
         />
     );

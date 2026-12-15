@@ -8,6 +8,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { StatTile } from '@/components/settings/settings-ui';
 import { useAuth } from '@/providers/auth-provider';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -16,16 +17,6 @@ import { ADMIN_PER_PAGE, adminWorkspacesQuery, deleteWorkspaceMutation, myProfil
 import { resolveWorkspaceColor } from '@/helpers/workspace-color';
 
 const SORT_OPTIONS = { created_at: 'Creada', name: 'Nombre' };
-
-const Stat = ({ icon: Icon, value, label }) => (
-    <div className='flex items-center gap-3 rounded-2xl bg-muted/25 p-3 [&>svg]:size-5 [&>svg]:text-brand'>
-        <Icon />
-        <div>
-            <p className='font-merriweather text-lg leading-none'>{value}</p>
-            <p className='text-xs text-muted-foreground'>{label}</p>
-        </div>
-    </div>
-);
 
 const AdminWorkspacesLoading = () => (
     <div data-block='AdminWorkspacesLoading' className='flex flex-col gap-2'>
@@ -111,7 +102,7 @@ export const AdminWorkspacesPage = () => {
         }
         if (data.rows.length === 0) return <Message block='AdminWorkspacesEmpty' icon={HouseIcon} tone='bg-brand/15 text-brand' title='Sin bibliotecas' description={search ? 'No hay resultados para tu búsqueda.' : 'Todavía no se ha creado ninguna biblioteca.'} />;
         return (
-            <ul className='flex flex-col'>
+            <ul className='surface-paper flex flex-col overflow-hidden rounded-2xl px-4 [&>li:last-child]:border-b-0'>
                 {data.rows.map(row => (
                     <li key={row.id} className='flex items-center gap-3 border-b border-border/60 py-2.5'>
                         <span className='size-3 shrink-0 rounded-full bg-(--workspace-color)' style={{ '--workspace-color': resolveWorkspaceColor(row) }} />
@@ -136,11 +127,11 @@ export const AdminWorkspacesPage = () => {
 
     return (
         <section data-block='AdminWorkspacesPage' className='flex w-full flex-col gap-4'>
-            <h1 className='font-merriweather text-2xl'>Bibliotecas</h1>
+            <h1 className='sr-only'>Bibliotecas</h1>
 
             <div className='grid grid-cols-2 gap-2 sm:flex sm:gap-4'>
-                <Stat icon={HouseIcon} value={total} label={search ? 'resultados' : 'bibliotecas en total'} />
-                <Stat icon={UsersIcon} value={membersOnPage} label='miembros en esta página' />
+                <StatTile icon={HouseIcon} value={total} label={search ? 'resultados' : 'bibliotecas en total'} />
+                <StatTile icon={UsersIcon} value={membersOnPage} label='miembros en esta página' />
             </div>
 
             <div className='flex items-center gap-2'>

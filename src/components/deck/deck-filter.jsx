@@ -11,7 +11,7 @@ export const DeckFilter = ({ value, onChange, className }) => {
     const hasSelection = Boolean(value);
 
     return (
-        <div data-block='DeckFilter' className={cn('flex h-9 min-w-0 items-center gap-1 rounded-md border border-input px-2.5 text-sm shadow-xs transition-colors', { 'border-brand/40 bg-brand/5': hasSelection }, className)}>
+        <div data-block='DeckFilter' className={cn('surface-inset flex h-10 min-w-0 items-center gap-1 rounded-xl px-3 text-sm transition-colors', { 'border-brand/40 bg-brand/5': hasSelection }, className)}>
             <DropdownMenu>
                 <DropdownMenuTrigger render={<button type='button' className='flex min-w-0 flex-1 items-center gap-1.5 text-left [&>svg]:size-4 [&>svg]:shrink-0' />}>
                     <FunnelSimpleIcon className={cn({ 'text-brand': hasSelection, 'text-muted-foreground': !hasSelection })} />

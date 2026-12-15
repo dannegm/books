@@ -121,3 +121,174 @@
         --fade-l 200ms,
         --fade-r 200ms;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Tactile vocabulary (restrained, same family as the stand skins). All colours live in theme.css
+   tokens (--hi, --lo, --sh-*), so light and warm-dark stay in step.
+   --------------------------------------------------------------------------------------------- */
+
+/* Fine paper grain, layered over any surface via ::before. */
+@utility grain {
+    position: relative;
+    isolation: isolate;
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: var(--grain-opacity);
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.15  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+}
+
+/* A sheet of paper: card colour, hairline, top highlight, soft layered shadow. */
+@utility surface-paper {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    box-shadow:
+        inset 0 1px 0 var(--hi),
+        var(--sh-paper);
+}
+
+/* Paper that lifts on hover (cards you can open). */
+@utility surface-paper-link {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    box-shadow:
+        inset 0 1px 0 var(--hi),
+        var(--sh-paper);
+    transition:
+        box-shadow 200ms,
+        translate 200ms,
+        border-color 200ms;
+    &:hover {
+        translate: 0 -1px;
+        border-color: color-mix(in oklch, var(--brand) 28%, var(--border));
+        box-shadow:
+            inset 0 1px 0 var(--hi),
+            var(--sh-float);
+    }
+    &:active {
+        translate: 0 0;
+    }
+}
+
+/* Raised control: segmented thumbs, buttons, chips that are "on". */
+@utility surface-raised {
+    background-color: var(--background);
+    border: 1px solid var(--border);
+    box-shadow:
+        inset 0 1px 0 var(--hi),
+        var(--sh-raised),
+        var(--tw-ring-offset-shadow, 0 0 #0000),
+        var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* Recessed track: segmented-control rails, search fields, wells. */
+@utility surface-inset {
+    background-color: color-mix(in oklch, var(--muted) 85%, transparent);
+    box-shadow: var(--sh-inset),
+        var(--tw-ring-offset-shadow, 0 0 #0000),
+        var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* Floating surface (popovers, sticky bars, sheets). */
+@utility surface-float {
+    background-color: var(--popover);
+    border: 1px solid var(--border);
+    box-shadow:
+        inset 0 1px 0 var(--hi),
+        var(--sh-float);
+}
+
+/* Field: input that sits slightly into the page. */
+@utility field-inset {
+    box-shadow:
+        inset 0 1px 2px var(--lo),
+        0 1px 0 var(--hi-soft),
+        var(--tw-ring-offset-shadow, 0 0 #0000),
+        var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* Primary button: faint top highlight, bottom edge. */
+@utility btn-raised {
+    box-shadow:
+        inset 0 1px 0 oklch(1 0.02 85 / 0.22),
+        inset 0 -1px 0 oklch(0 0 0 / 0.18),
+        0 1px 2px oklch(0.2 0.04 60 / 0.3),
+        var(--tw-ring-offset-shadow, 0 0 #0000),
+        var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* Wooden ledge: nav bars and rails that read as a shelf edge. */
+@utility ledge {
+    background-image: linear-gradient(to bottom, color-mix(in oklch, var(--wood-hi) 55%, var(--background)), color-mix(in oklch, var(--wood-lo) 40%, var(--background)));
+    border-top: 1px solid color-mix(in oklch, var(--wood-lo) 70%, transparent);
+    box-shadow:
+        inset 0 1px 0 var(--hi),
+        0 -6px 16px -8px oklch(0.3 0.05 60 / 0.25);
+}
+
+/* Hairline divider that has a highlight underneath (engraved). */
+@utility engraved {
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 0 var(--hi-soft);
+}
+
+@utility text-emboss {
+    text-shadow: 0 1px 0 var(--hi);
+}
+
+/* Backdrop behind a cover hero: warm wall with a soft vignette. */
+@utility backdrop-wall {
+    background-color: color-mix(in oklch, var(--muted) 70%, var(--background));
+    background-image:
+        radial-gradient(120% 90% at 50% 0%, var(--hi-soft), transparent 60%),
+        radial-gradient(100% 80% at 50% 120%, var(--lo), transparent 70%);
+}
+
+/* Cover with depth: spine edge on the left + cast shadow. Wrap the BookCover. */
+@utility cover-depth {
+    border-radius: 0.375rem;
+    box-shadow:
+        inset 3px 0 0 oklch(1 0 0 / 0.12),
+        0 1px 2px oklch(0.2 0.04 60 / 0.3),
+        0 14px 24px -8px oklch(0.2 0.04 60 / 0.45);
+}
+
+/* Entrance used by pages: small rise + fade, off for reduced motion. */
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        translate: 0 0.5rem;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+@utility animate-rise {
+    animation: rise-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-rise,
+    .animate-book-place {
+        animation: none;
+    }
+    * {
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Slim scrollbars for horizontal chip rows. */
+@utility no-scrollbar {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}

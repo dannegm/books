@@ -7,8 +7,8 @@ import { cn } from '@/helpers/utils';
 // current page (never a link). Items without `to` render as plain text.
 export const Breadcrumbs = ({ trail, className }) =>
     trail.length < 2 ? null : (
-    <nav data-block='Breadcrumbs' aria-label='Ruta' className={cn('pt-2', className)}>
-        <ol className='flex flex-wrap items-center gap-1 text-xs text-muted-foreground'>
+    <nav data-block='Breadcrumbs' aria-label='Ruta' className={cn('pt-3', className)}>
+        <ol className='no-scrollbar flex items-center gap-1 overflow-x-auto text-xs whitespace-nowrap text-muted-foreground'>
             {trail.map((item, index) => {
                 const last = index === trail.length - 1;
                 return (
@@ -18,13 +18,13 @@ export const Breadcrumbs = ({ trail, className }) =>
                                 <CaretRightIcon />
                             </li>
                         )}
-                        <li className='min-w-0'>
+                        <li className='shrink-0'>
                             {last || !item.to ? (
-                                <span aria-current={last ? 'page' : undefined} className='block max-w-[14rem] truncate text-foreground/80'>
+                                <span aria-current={last ? 'page' : undefined} className='block max-w-56 truncate px-1 font-medium text-foreground/80'>
                                     {item.label}
                                 </span>
                             ) : (
-                                <Link to={item.to} params={item.params} search={item.search} className='rounded transition-colors hover:text-brand hover:underline'>
+                                <Link to={item.to} params={item.params} search={item.search} className='rounded-md px-1 py-0.5 transition-colors hover:bg-brand/10 hover:text-brand'>
                                     {item.label}
                                 </Link>
                             )}

@@ -41,7 +41,7 @@
 }
 
 :root {
-    --radius: 0.625rem;
+    --radius: 0.75rem;
     --brand: oklch(0.52 0.17 44);
     --brand-foreground: oklch(0.963 0.013 80);
     --background: oklch(0.963 0.022 80);
@@ -75,6 +75,19 @@
     --sidebar-accent-foreground: oklch(0.14 0.022 60);
     --sidebar-border: oklch(0.36 0.044 60 / 15%);
     --sidebar-ring: oklch(0.52 0.17 44 / 40%);
+
+    /* Tactile surfaces (see utilities.css: surface-*, ledge, field-inset). Warm-tinted, layered, never pure black. */
+    --tint: 0.3 0.05 60;
+    --hi: oklch(1 0.02 85 / 0.7);
+    --hi-soft: oklch(1 0.02 85 / 0.35);
+    --lo: oklch(0.3 0.05 60 / 0.12);
+    --sh-paper: 0 1px 1px oklch(0.3 0.05 60 / 0.06), 0 2px 6px -1px oklch(0.3 0.05 60 / 0.08);
+    --sh-raised: 0 1px 1px oklch(0.3 0.05 60 / 0.12), 0 2px 4px -1px oklch(0.3 0.05 60 / 0.14);
+    --sh-float: 0 1px 2px oklch(0.3 0.05 60 / 0.1), 0 8px 24px -6px oklch(0.3 0.05 60 / 0.22);
+    --sh-inset: inset 0 1px 2px oklch(0.3 0.05 60 / 0.14), inset 0 -1px 0 oklch(1 0.02 85 / 0.5);
+    --grain-opacity: 0.35;
+    --wood-hi: oklch(0.80 0.045 68);
+    --wood-lo: oklch(0.72 0.05 62);
 }
 
 .dark {
@@ -111,6 +124,18 @@
     --sidebar-accent-foreground: oklch(0.95 0.016 78);
     --sidebar-border: oklch(0.65 0.059 65 / 20%);
     --sidebar-ring: oklch(0.65 0.18 45 / 40%);
+
+    --tint: 0 0 0;
+    --hi: oklch(1 0.02 85 / 0.09);
+    --hi-soft: oklch(1 0.02 85 / 0.05);
+    --lo: oklch(0 0 0 / 0.4);
+    --sh-paper: 0 1px 1px oklch(0 0 0 / 0.3), 0 2px 8px -1px oklch(0 0 0 / 0.35);
+    --sh-raised: 0 1px 1px oklch(0 0 0 / 0.45), 0 2px 5px -1px oklch(0 0 0 / 0.45);
+    --sh-float: 0 1px 2px oklch(0 0 0 / 0.4), 0 10px 28px -6px oklch(0 0 0 / 0.6);
+    --sh-inset: inset 0 1px 3px oklch(0 0 0 / 0.5), inset 0 -1px 0 oklch(1 0.02 85 / 0.05);
+    --grain-opacity: 0.5;
+    --wood-hi: oklch(0.27 0.02 58);
+    --wood-lo: oklch(0.21 0.016 58);
 }
 
 @layer base {

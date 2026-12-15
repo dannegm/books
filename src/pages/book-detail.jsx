@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CopyIcon, DotsThreeVerticalIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon, StarIcon, TrashIcon } from '@phosphor-icons/react';
+import { BookOpenTextIcon, BuildingsIcon, CopyIcon, DotsThreeVerticalIcon, FileTextIcon, GlobeIcon, HandshakeIcon, ImagesIcon, MapPinIcon, MinusIcon, NotebookIcon, PencilSimpleIcon, PlusIcon, RulerIcon, StackIcon, StarIcon, TranslateIcon, TrashIcon, TagIcon } from '@phosphor-icons/react';
 import { normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
 import { BookDetailSkeleton } from '@/components/library/loading-states';
 import { homeTab } from '@/components/layout/breadcrumbs';
 import { IsbnText } from '@/components/books/isbn-input';
 import { TraitList } from '@/components/books/trait-chips';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuSeparator, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
 import { LocationPicker } from '@/components/books/location-picker';
 import { EditionQualityCallout } from '@/components/books/edition-quality-callout';
@@ -34,12 +35,34 @@ import { cn } from '@/helpers/utils';
 
 const STATUS_LABEL = { owned: 'En mi biblioteca', wishlist: 'Lista de deseos', lent: 'Prestado', sold: 'Vendido', lost: 'Perdido' };
 
-const Section = ({ title, children }) => (
-    <section className='flex flex-col gap-2'>
-        <h2 className='font-merriweather text-sm text-brand'>{title}</h2>
+// A sheet of paper with a small heading; every block of the detail page sits in one.
+const Section = ({ title, icon: Icon, aside, children, className }) => (
+    <section data-block='DetailSection' className={cn('surface-paper grain flex flex-col gap-3 rounded-2xl p-4', className)}>
+        <div className='flex items-center justify-between gap-2'>
+            <h2 className='flex items-center gap-2 font-merriweather text-sm font-bold [&>svg]:size-4 [&>svg]:text-brand'>
+                {Icon && <Icon weight='duotone' />}
+                {title}
+            </h2>
+            {aside}
+        </div>
         {children}
     </section>
 );
+
+// One cell of the facts grid (icon, small label, value).
+const Fact = ({ icon: Icon, label, children }) => (
+    <div className='flex min-w-0 items-start gap-2.5'>
+        <span className='surface-inset mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg text-brand [&>svg]:size-4'>
+            <Icon />
+        </span>
+        <div className='min-w-0'>
+            <dt className='text-[0.6875rem] tracking-wide text-muted-foreground uppercase'>{label}</dt>
+            <dd className='text-sm leading-snug wrap-break-word'>{children}</dd>
+        </div>
+    </div>
+);
+
+const brandLink = 'text-brand hover:underline';
 
 export const BookDetailPage = () => {
     const { id } = useParams({ strict: false });
@@ -68,7 +91,7 @@ export const BookDetailPage = () => {
     if (isLoading) return <BookDetailSkeleton />;
     if (!book) {
         return (
-            <div className='mx-auto max-w-3xl px-4 pt-6'>
+            <div className='mx-auto max-w-4xl px-4 pt-6'>
                 <PageHeader title='Libro no encontrado' />
                 <p className='text-sm text-muted-foreground'>Este libro ya no existe en tu biblioteca.</p>
             </div>
@@ -120,8 +143,70 @@ export const BookDetailPage = () => {
         toast.success('Vinculado con bookworms');
     };
 
+    const hasIsbn = book.isbn13 || book.isbn10;
+    const coverBook = showOriginal && book.cover_original_r2_key ? { ...book, cover_r2_key: book.cover_original_r2_key, cover_treatment: 'none' } : book;
+    const translatorNames = (book.book_translators ?? []).map(row => translatorsById.get(row.translator_id)?.name).filter(Boolean);
+
+    const facts = [
+        book.publisher && {
+            key: 'publisher',
+            icon: BuildingsIcon,
+            label: 'Editorial',
+            value: book.publisher_id ? (
+                <Link to='/publisher/$id' params={{ id: book.publisher_id }} className={brandLink}>
+                    {book.publisher}
+                </Link>
+            ) : (
+                book.publisher
+            ),
+        },
+        (book.edition || book.edition_year || book.published_year) && { key: 'edition', icon: StackIcon, label: 'Edición', value: [book.edition, book.edition_year ?? book.published_year].filter(Boolean).join(' · ') },
+        book.pages && { key: 'pages', icon: FileTextIcon, label: 'Páginas', value: book.pages },
+        book.language && { key: 'language', icon: GlobeIcon, label: 'Idioma', value: normalizeLanguage(book.language) },
+        book.format && { key: 'format', icon: RulerIcon, label: 'Formato', value: book.format },
+        translatorNames.length > 0 && {
+            key: 'translators',
+            icon: TranslateIcon,
+            label: 'Traducción',
+            value: book.book_translators.map((row, index) => (
+                <span key={row.translator_id}>
+                    {index > 0 && ', '}
+                    <Link to='/translator/$id' params={{ id: row.translator_id }} className={brandLink}>
+                        {translatorsById.get(row.translator_id)?.name}
+                    </Link>
+                </span>
+            )),
+        },
+        (book.original_title || book.original_language) && {
+            key: 'original',
+            icon: BookOpenTextIcon,
+            label: 'Original',
+            value: [book.original_title, book.original_language && normalizeLanguage(book.original_language)].filter(Boolean).join(' · '),
+        },
+    ].filter(Boolean);
+
+    const moreMenu = (
+        <ResponsiveDropdownMenu>
+            <ResponsiveDropdownMenuTrigger render={<Button variant='outline' size='icon' aria-label='Más acciones' />}>
+                <DotsThreeVerticalIcon weight='bold' />
+            </ResponsiveDropdownMenuTrigger>
+            <ResponsiveDropdownMenuContent align='end'>
+                <ResponsiveDropdownMenuItem render={<Link to='/book/$id/edit' params={{ id }} />}>
+                    <PencilSimpleIcon /> Editar
+                </ResponsiveDropdownMenuItem>
+                <ResponsiveDropdownMenuItem onClick={handleDuplicate}>
+                    <CopyIcon /> Duplicar como otra entrada
+                </ResponsiveDropdownMenuItem>
+                <ResponsiveDropdownMenuSeparator />
+                <ResponsiveDropdownMenuItem variant='destructive' onClick={handleDelete}>
+                    <TrashIcon /> Eliminar
+                </ResponsiveDropdownMenuItem>
+            </ResponsiveDropdownMenuContent>
+        </ResponsiveDropdownMenu>
+    );
+
     return (
-        <div data-block='BookDetailPage' className='mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-10'>
+        <div data-block='BookDetailPage' className='mx-auto flex max-w-4xl flex-col gap-4 px-4 pb-10'>
             <PageHeader
                 trail={[
                     ...(stand
@@ -135,34 +220,23 @@ export const BookDetailPage = () => {
                 ]}
                 title={book.title}
                 actions={
-                    <>
-                        <Button variant='ghost' size='icon' aria-label='Editar' render={<Link to='/book/$id/edit' params={{ id }} />} nativeButton={false}>
-                            <PencilSimpleIcon />
+                    <div className='hidden items-center gap-1.5 md:flex'>
+                        <Button variant='outline' render={<Link to='/book/$id/edit' params={{ id }} />} nativeButton={false}>
+                            <PencilSimpleIcon /> Editar
                         </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger render={<Button variant='ghost' size='icon' aria-label='Más acciones' />}>
-                                <DotsThreeVerticalIcon weight='bold' />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align='end'>
-                                <DropdownMenuItem onClick={handleDuplicate}>
-                                    <CopyIcon /> Duplicar como otra entrada
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem variant='destructive' onClick={handleDelete}>
-                                    <TrashIcon /> Eliminar
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </>
+                        {moreMenu}
+                    </div>
                 }
             />
 
-            <div className='flex gap-4'>
-                <div className='w-36 shrink-0 sm:w-48'>
-                    <BookCover book={showOriginal && book.cover_original_r2_key ? { ...book, cover_r2_key: book.cover_original_r2_key, cover_treatment: 'none' } : book} size={PHOTO_SIZE.LIGHTBOX} className='shadow-md' />
+            <section data-block='BookHero' className='backdrop-wall surface-paper grain animate-rise flex flex-col gap-5 rounded-3xl p-5 sm:flex-row sm:p-7'>
+                <div className='mx-auto w-40 shrink-0 sm:mx-0 sm:w-52'>
+                    <div className='cover-depth'>
+                        <BookCover book={coverBook} size={PHOTO_SIZE.LIGHTBOX} />
+                    </div>
                     {book.cover_treatment === 'ai' && (
-                        <p className='mt-2 text-xs text-muted-foreground'>
-                            Portada redibujada con IA{book.cover_ai_reviewed ? ' (revisada)' : '; puede contener errores'}.{' '}
+                        <p className='mt-3 text-center text-xs text-muted-foreground'>
+                            Portada con IA{book.cover_ai_reviewed ? ' (revisada)' : ', puede tener errores'}.{' '}
                             {book.cover_original_r2_key && (
                                 <button type='button' className='underline' onClick={() => setShowOriginal(value => !value)}>
                                     {showOriginal ? 'Ver redibujada' : 'Ver original'}
@@ -171,52 +245,42 @@ export const BookDetailPage = () => {
                         </p>
                     )}
                 </div>
-                <div className='flex min-w-0 flex-1 flex-col gap-2'>
-                    <h2 className='font-merriweather text-xl leading-snug'>{book.title}</h2>
-                    {book.subtitle && <p className='text-sm text-muted-foreground'>{book.subtitle}</p>}
-                    <p className='text-sm'>
-                        {(book.authors ?? []).map((author, index) => (
-                            <span key={author}>
-                                {index > 0 && ', '}
-                                <Link to='/author/$key' params={{ key: keyCase(author) }} className='text-brand hover:underline'>
-                                    {author}
-                                </Link>
-                            </span>
-                        ))}
-                    </p>
+                <div className='flex min-w-0 flex-1 flex-col gap-3 text-center sm:text-left'>
+                    <div className='flex flex-col gap-1'>
+                        <h2 className='text-emboss font-merriweather text-2xl leading-tight font-bold text-balance sm:text-3xl'>{book.title}</h2>
+                        {book.subtitle && <p className='text-sm text-muted-foreground'>{book.subtitle}</p>}
+                    </div>
+                    {(book.authors ?? []).length > 0 && (
+                        <p className='text-base'>
+                            {book.authors.map((author, index) => (
+                                <span key={author}>
+                                    {index > 0 && ', '}
+                                    <Link to='/author/$key' params={{ key: keyCase(author) }} className={brandLink}>
+                                        {author}
+                                    </Link>
+                                </span>
+                            ))}
+                        </p>
+                    )}
                     {book.series_name && (
-                        <Link to='/serie/$key' params={{ key: keyCase(book.series_name) }} className='text-sm text-brand hover:underline'>
+                        <Link to='/serie/$key' params={{ key: keyCase(book.series_name) }} className='surface-raised inline-flex w-fit items-center gap-1.5 self-center rounded-full px-3 py-1 text-xs text-brand sm:self-start [&>svg]:size-3.5'>
+                            <StackIcon weight='duotone' />
                             {book.series_name}
                             {book.series_index ? ` · #${book.series_index}` : ''}
                         </Link>
                     )}
-                    <p className='text-xs text-muted-foreground'>
-                        {book.publisher_id ? (
-                            <Link to='/publisher/$id' params={{ id: book.publisher_id }} className='text-brand hover:underline'>
-                                {book.publisher}
-                            </Link>
-                        ) : (
-                            book.publisher
-                        )}
-                        {book.publisher && ' · '}
-                        {[book.edition, book.edition_year ?? book.published_year, book.pages && `${book.pages} págs.`, normalizeLanguage(book.language), book.original_language && `original: ${normalizeLanguage(book.original_language)}`, book.format].filter(Boolean).join(' · ')}
-                    </p>
-                    {(book.book_translators?.length ?? 0) > 0 && (
-                        <p className='text-xs text-muted-foreground'>
-                            Traducción:{' '}
-                            {book.book_translators.map((row, index) => (
-                                <span key={row.translator_id}>
-                                    {index > 0 && ', '}
-                                    <Link to='/translator/$id' params={{ id: row.translator_id }} className='text-brand hover:underline'>
-                                        {translatorsById.get(row.translator_id)?.name}
-                                    </Link>
-                                </span>
+                    {(book.book_tags?.length ?? 0) > 0 && (
+                        <div className='flex flex-wrap justify-center gap-1.5 sm:justify-start'>
+                            {book.book_tags.map(row => (
+                                <Link key={row.tag_id} to='/tag/$id' params={{ id: row.tag_id }} className='flex items-center gap-1 rounded-full border border-brand/15 bg-brand/10 px-2.5 py-1 text-xs text-brand transition-colors hover:bg-brand/15 [&>svg]:size-3'>
+                                    <TagIcon weight='fill' />
+                                    {tagsById.get(row.tag_id)?.name}
+                                </Link>
                             ))}
-                            {book.original_title && ` · Título original: ${book.original_title}`}
-                        </p>
+                        </div>
                     )}
-                    {(book.isbn13 || book.isbn10) && (
-                        <div data-block='BookIsbn' className='flex flex-wrap gap-2'>
+                    {hasIsbn && (
+                        <div data-block='BookIsbn' className='flex flex-wrap justify-center gap-2 sm:justify-start'>
                             {[
                                 ['ISBN-13', book.isbn13],
                                 ['ISBN-10', book.isbn10],
@@ -231,7 +295,7 @@ export const BookDetailPage = () => {
                                             await navigator.clipboard?.writeText(value);
                                             toast.success(`${label} copiado`);
                                         }}
-                                        className='flex items-center gap-1.5 rounded-lg bg-muted/40 px-2 py-1 text-xs transition-colors hover:bg-muted/70 [&>svg]:size-3'
+                                        className='surface-inset flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors hover:bg-muted [&>svg]:size-3'
                                     >
                                         <span className='text-muted-foreground'>{label}</span>
                                         <IsbnText value={value} className='font-mono tabular-nums' />
@@ -240,121 +304,139 @@ export const BookDetailPage = () => {
                                 ))}
                         </div>
                     )}
-                    {(book.book_tags?.length ?? 0) > 0 && (
-                        <div className='flex flex-wrap gap-1.5'>
-                            {book.book_tags.map(row => (
-                                <Link key={row.tag_id} to='/tag/$id' params={{ id: row.tag_id }} className='rounded-full bg-brand/10 px-2.5 py-1 text-xs text-brand'>
-                                    {tagsById.get(row.tag_id)?.name}
-                                </Link>
-                            ))}
-                        </div>
-                    )}
                 </div>
+            </section>
+
+            <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
+                <div className='flex min-w-0 flex-col gap-4'>
+                    <Section title='Mi lectura' icon={BookOpenTextIcon}>
+                        <div role='radiogroup' aria-label='Estado de lectura' className='surface-inset no-scrollbar flex gap-0.5 overflow-x-auto rounded-xl p-0.75'>
+                            {[[null, 'Sin marcar', null], ...Object.entries(READING_STATUS).map(([value, info]) => [value, info.label, info.icon])].map(([value, label, Icon]) => {
+                                const selected = (reading?.status ?? null) === value;
+                                return (
+                                    <button
+                                        key={label}
+                                        type='button'
+                                        role='radio'
+                                        aria-checked={selected}
+                                        onClick={() => handleReading(value)}
+                                        className={cn('flex h-9 min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg border border-transparent px-3 text-xs font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground [&>svg]:size-4', {
+                                            'surface-raised text-brand': selected,
+                                        })}
+                                    >
+                                        {Icon && <Icon weight={selected ? 'fill' : 'regular'} />}
+                                        {label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {reading && (
+                            <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                                <div className='flex items-center'>
+                                    {[1, 2, 3, 4, 5].map(value => (
+                                        <button key={value} type='button' aria-label={`${value} estrellas`} onClick={() => handleReading(reading.status, { rating: reading.rating === value ? null : value })} className='rounded-md p-0.5 text-brand transition-transform hover:scale-110 [&>svg]:size-6'>
+                                            <StarIcon weight={(reading.rating ?? 0) >= value ? 'fill' : 'regular'} />
+                                        </button>
+                                    ))}
+                                </div>
+                                <span className='text-xs text-muted-foreground'>
+                                    {[reading.started_at && `Empezado ${reading.started_at}`, reading.finished_at && `Terminado ${reading.finished_at}`].filter(Boolean).join(' · ')}
+                                </span>
+                            </div>
+                        )}
+                        <EditionQualityCallout book={book} reading={reading} translatorNames={translatorNames} onReading={handleReading} />
+                    </Section>
+
+                    {facts.length > 0 && (
+                        <Section title='Ficha' icon={FileTextIcon}>
+                            <dl className='grid grid-cols-2 gap-x-4 gap-y-3.5 sm:grid-cols-3'>
+                                {facts.map(fact => (
+                                    <Fact key={fact.key} icon={fact.icon} label={fact.label}>
+                                        {fact.value}
+                                    </Fact>
+                                ))}
+                            </dl>
+                        </Section>
+                    )}
+
+                    {book.description && (
+                        <Section title='Descripción' icon={NotebookIcon}>
+                            <p className='text-sm leading-relaxed whitespace-pre-line text-foreground/80'>{book.description}</p>
+                        </Section>
+                    )}
+
+                    <ContentsSection bookId={id} contents={contents} />
+
+                    {book.notes && (
+                        <Section title='Notas' icon={NotebookIcon}>
+                            <p className='surface-inset rounded-xl p-3 text-sm whitespace-pre-line'>{book.notes}</p>
+                        </Section>
+                    )}
+
+                    <Section title='Fotos' icon={ImagesIcon}>
+                        <PhotoGallery workspaceId={workspaceId} bookId={id} />
+                    </Section>
+                </div>
+
+                <aside data-block='BookAside' className='flex min-w-0 flex-col gap-4'>
+                    <Section title='Ubicación' icon={MapPinIcon}>
+                        {stand ? (
+                            <Link to='/stand/$id' params={{ id: stand.id }} className='surface-raised flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-brand transition-colors hover:bg-brand/5 [&>svg]:size-4'>
+                                <MapPinIcon weight='fill' /> {stand.name} · {shelfLabel(shelf, shelfIndex)}
+                            </Link>
+                        ) : (
+                            <p className='text-sm text-muted-foreground'>Sin ubicar</p>
+                        )}
+                        <LocationPicker value={book.shelf_id} onChange={handleMove} />
+                    </Section>
+
+                    <Section title='Inventario' icon={StackIcon}>
+                        <div className='flex flex-wrap items-center gap-2'>
+                            <div className='surface-inset flex items-center gap-1 rounded-xl p-1'>
+                                <Button variant='outline' size='icon-sm' aria-label='Una copia menos' disabled={book.quantity <= 1} onClick={() => patch({ quantity: book.quantity - 1 })}>
+                                    <MinusIcon />
+                                </Button>
+                                <span className='min-w-20 text-center text-sm'>
+                                    <strong className='font-merriweather text-base'>{book.quantity}</strong> {book.quantity === 1 ? 'copia' : 'copias'}
+                                </span>
+                                <Button variant='outline' size='icon-sm' aria-label='Una copia más' onClick={() => patch({ quantity: book.quantity + 1 })}>
+                                    <PlusIcon />
+                                </Button>
+                            </div>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger render={<Button variant='outline' />}>{STATUS_LABEL[book.status]}</DropdownMenuTrigger>
+                                <DropdownMenuContent align='start'>
+                                    <DropdownMenuRadioGroup value={book.status} onValueChange={value => patch({ status: value })}>
+                                        {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                                            <DropdownMenuRadioItem key={value} value={value}>
+                                                {label}
+                                            </DropdownMenuRadioItem>
+                                        ))}
+                                    </DropdownMenuRadioGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                        {(book.condition || book.purchase_price != null) && (
+                            <p className='text-xs text-muted-foreground'>{[book.condition, book.purchase_price != null && `$${book.purchase_price}`].filter(Boolean).join(' · ')}</p>
+                        )}
+                        {(book.traits ?? []).length > 0 && <TraitList book={book} />}
+                    </Section>
+
+                    <Section title='Préstamo' icon={HandshakeIcon}>
+                        <LoanSection book={book} workspaceId={workspaceId} />
+                    </Section>
+
+                    {book.bookworms_libid ? <DigitalSection book={book} /> : <BookwormsLinker book={book} onLink={handleLinkBookworms} />}
+                </aside>
             </div>
 
-            <Section title='Inventario'>
-                <div className='flex flex-wrap items-center gap-3'>
-                    <div className='flex items-center gap-1 rounded-xl bg-muted/40 p-1'>
-                        <Button variant='ghost' size='icon-sm' aria-label='Una copia menos' disabled={book.quantity <= 1} onClick={() => patch({ quantity: book.quantity - 1 })}>
-                            <MinusIcon />
-                        </Button>
-                        <span className='min-w-16 text-center text-sm'>
-                            <strong className='font-merriweather'>{book.quantity}</strong> {book.quantity === 1 ? 'copia' : 'copias'}
-                        </span>
-                        <Button variant='ghost' size='icon-sm' aria-label='Una copia más' onClick={() => patch({ quantity: book.quantity + 1 })}>
-                            <PlusIcon />
-                        </Button>
-                    </div>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger render={<Button variant='outline' />}>{STATUS_LABEL[book.status]}</DropdownMenuTrigger>
-                        <DropdownMenuContent align='start'>
-                            <DropdownMenuRadioGroup value={book.status} onValueChange={value => patch({ status: value })}>
-                                {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                                    <DropdownMenuRadioItem key={value} value={value}>
-                                        {label}
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    {(book.condition || book.purchase_price != null) && (
-                        <span className='text-xs text-muted-foreground'>{[book.condition, book.purchase_price != null && `$${book.purchase_price}`].filter(Boolean).join(' · ')}</span>
-                    )}
-                </div>
-            </Section>
-
-            {(book.traits ?? []).length > 0 && (
-                <Section title='Rasgos de este ejemplar'>
-                    <TraitList book={book} />
-                </Section>
-            )}
-
-            <Section title='Mi lectura'>
-                <div className='flex flex-wrap gap-1.5'>
-                    {[[null, 'Sin marcar'], ...Object.entries(READING_STATUS).map(([value, info]) => [value, info.label])].map(([value, label]) => (
-                        <button
-                            key={label}
-                            type='button'
-                            onClick={() => handleReading(value)}
-                            className={cn('rounded-full border px-3 py-1.5 text-xs transition-colors', {
-                                'border-brand bg-brand/10 text-brand': (reading?.status ?? null) === value,
-                                'border-border text-muted-foreground hover:bg-muted': (reading?.status ?? null) !== value,
-                            })}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </div>
-                {reading && (
-                    <div className='flex items-center gap-1'>
-                        {[1, 2, 3, 4, 5].map(value => (
-                            <button key={value} type='button' aria-label={`${value} estrellas`} onClick={() => handleReading(reading.status, { rating: reading.rating === value ? null : value })} className='text-brand [&>svg]:size-5'>
-                                <StarIcon weight={(reading.rating ?? 0) >= value ? 'fill' : 'regular'} />
-                            </button>
-                        ))}
-                        <span className='ml-2 text-xs text-muted-foreground'>
-                            {[reading.started_at && `Empezado ${reading.started_at}`, reading.finished_at && `Terminado ${reading.finished_at}`].filter(Boolean).join(' · ')}
-                        </span>
-                    </div>
-                )}
-                <EditionQualityCallout book={book} reading={reading} translatorNames={(book.book_translators ?? []).map(row => translatorsById.get(row.translator_id)?.name).filter(Boolean)} onReading={handleReading} />
-                <p className='text-xs text-muted-foreground'>Solo tú ves este estado y estas calificaciones; cada persona de la biblioteca tiene las suyas.</p>
-            </Section>
-
-            <Section title='Ubicación'>
-                {stand ? (
-                    <Link to='/stand/$id' params={{ id: stand.id }} className='flex items-center gap-2 text-sm text-brand hover:underline [&>svg]:size-4'>
-                        <MapPinIcon /> {stand.name} · {shelfLabel(shelf, shelfIndex)}
-                    </Link>
-                ) : (
-                    <p className='text-sm text-muted-foreground'>Sin ubicar</p>
-                )}
-                <LocationPicker value={book.shelf_id} onChange={handleMove} />
-            </Section>
-
-            <ContentsSection bookId={id} contents={contents} />
-
-            {book.description && (
-                <Section title='Descripción'>
-                    <p className='text-sm leading-relaxed whitespace-pre-line text-foreground/80'>{book.description}</p>
-                </Section>
-            )}
-            {book.notes && (
-                <Section title='Notas'>
-                    <p className='rounded-2xl bg-muted/25 p-3 text-sm whitespace-pre-line'>{book.notes}</p>
-                </Section>
-            )}
-
-            <Section title='Préstamo'>
-                <LoanSection book={book} workspaceId={workspaceId} />
-            </Section>
-
-            <Section title='Fotos del ejemplar'>
-                <PhotoGallery workspaceId={workspaceId} bookId={id} />
-            </Section>
-
-            {book.bookworms_libid ? <DigitalSection book={book} /> : <BookwormsLinker book={book} onLink={handleLinkBookworms} />}
-
+            {/* Mobile action bar: sticks above the bottom nav. */}
+            <div data-block='BookActionBar' className='surface-float sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 rounded-2xl p-2 md:hidden'>
+                <Button className='h-10 flex-1' render={<Link to='/book/$id/edit' params={{ id }} />} nativeButton={false}>
+                    <PencilSimpleIcon /> Editar
+                </Button>
+                {moreMenu}
+            </div>
         </div>
     );
 };

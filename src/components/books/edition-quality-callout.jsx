@@ -15,10 +15,10 @@ import { cn } from '@/helpers/utils';
 
 const RatingRow = ({ label, value, onChange }) => (
     <div className='flex items-center justify-between gap-3'>
-        <span className='text-xs font-medium'>{label}</span>
+        <span className='font-merriweather text-xs'>{label}</span>
         <div className='flex items-center'>
             {[1, 2, 3, 4, 5].map(star => (
-                <button key={star} type='button' aria-label={`${star} estrellas`} onClick={() => onChange(value === star ? null : star)} className='text-brand [&>svg]:size-4'>
+                <button key={star} type='button' aria-label={`${star} estrellas`} onClick={() => onChange(value === star ? null : star)} className='rounded-full p-0.5 text-brand transition-transform outline-none hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:size-5'>
                     <StarIcon weight={(value ?? 0) >= star ? 'fill' : 'regular'} />
                 </button>
             ))}
@@ -99,7 +99,7 @@ export const EditionQualityCallout = ({ book, reading, translatorNames, onReadin
     };
 
     return (
-        <div data-block='EditionQualityCallout' className='flex flex-col gap-3 rounded-2xl border border-brand/25 bg-brand/5 p-4'>
+        <div data-block='EditionQualityCallout' className='flex flex-col gap-4 rounded-2xl border border-brand/25 bg-brand/5 p-4 shadow-sm shadow-black/5'>
             <div className='flex flex-wrap items-start justify-between gap-2'>
                 <div className='min-w-0'>
                     <h3 className='font-merriweather text-sm text-brand'>Calidad de la traducción y de la edición</h3>

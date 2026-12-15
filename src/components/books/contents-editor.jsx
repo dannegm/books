@@ -40,15 +40,13 @@ export const ContentsEditor = ({ contents, onChange }) => {
 
     return (
         <div data-block='ContentsEditor' className='flex flex-col gap-3'>
-            <p className='text-xs text-muted-foreground'>Los cuentos de una antología, los tomos de un ómnibus, los ensayos de un compendio… Se guardan en orden y se pueden buscar desde el inicio.</p>
-
             {contents.map((content, index) => (
-                <div key={content.key} className='flex gap-2 rounded-xl bg-muted/25 p-2'>
+                <div key={content.key} className='flex gap-2 rounded-xl border border-border/60 bg-background/60 p-2 shadow-sm shadow-black/5'>
                     <div className='flex shrink-0 flex-col items-center gap-0.5'>
                         <Button type='button' variant='ghost' size='icon-sm' aria-label='Subir' disabled={index === 0} onClick={() => move(index, -1)}>
                             <ArrowUpIcon />
                         </Button>
-                        <span className='font-merriweather text-xs text-brand'>{index + 1}</span>
+                        <span className='flex-center size-6 rounded-full bg-brand/10 font-merriweather text-xs text-brand'>{index + 1}</span>
                         <Button type='button' variant='ghost' size='icon-sm' aria-label='Bajar' disabled={index === contents.length - 1} onClick={() => move(index, 1)}>
                             <ArrowDownIcon />
                         </Button>
@@ -59,16 +57,16 @@ export const ContentsEditor = ({ contents, onChange }) => {
                             <Input placeholder='Autor (si es distinto)' value={content.author ?? ''} onChange={event => update(content.key, { author: event.target.value })} />
                             <Input type='number' inputMode='numeric' placeholder='Pág.' value={content.page_start ?? ''} onChange={event => update(content.key, { page_start: event.target.value })} />
                         </div>
-                        <Input placeholder='Nota (opcional)' value={content.notes ?? ''} onChange={event => update(content.key, { notes: event.target.value })} />
+                        <Input placeholder='Nota' value={content.notes ?? ''} onChange={event => update(content.key, { notes: event.target.value })} />
                     </div>
-                    <Button type='button' variant='ghost' size='icon' aria-label='Quitar' onClick={() => onChange(contents.filter(item => item.key !== content.key))}>
+                    <Button type='button' variant='ghost' size='icon-sm' aria-label='Quitar' className='text-muted-foreground hover:text-destructive' onClick={() => onChange(contents.filter(item => item.key !== content.key))}>
                         <TrashIcon />
                     </Button>
                 </div>
             ))}
 
             {pasting && (
-                <div className='flex flex-col gap-2 rounded-xl border border-dashed p-3'>
+                <div className='flex flex-col gap-2 rounded-xl border border-dashed border-brand/40 bg-brand/5 p-3'>
                     <Textarea rows={6} value={text} onChange={event => setText(event.target.value)} placeholder={'Una por línea. Formato: Título — Autor — página\n1. El jardín de senderos que se bifurcan — Borges — 9\nEl Aleph\nLa muerte y la brújula | Borges | 142'} />
                     <div className='flex gap-2'>
                         <Button type='button' size='sm' disabled={!text.trim()} onClick={importList}>
@@ -83,7 +81,7 @@ export const ContentsEditor = ({ contents, onChange }) => {
 
             <div className='flex flex-wrap gap-2'>
                 <Button type='button' variant='outline' size='sm' onClick={add}>
-                    <PlusIcon /> Agregar sub-libro
+                    <PlusIcon /> Sub-libro
                 </Button>
                 {!pasting && (
                     <Button type='button' variant='outline' size='sm' onClick={() => setPasting(true)}>

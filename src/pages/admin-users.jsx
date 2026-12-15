@@ -9,6 +9,7 @@ import { UserAvatar } from '@/ui/user-avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { StatTile } from '@/components/settings/settings-ui';
 import { useAuth } from '@/providers/auth-provider';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -17,16 +18,6 @@ import { ADMIN_PER_PAGE, adminUsersQuery, myProfileQuery, setSuperAdminMutation 
 import { cn } from '@/helpers/utils';
 
 const SORT_OPTIONS = { created_at: 'Creado', name: 'Nombre' };
-
-const Stat = ({ icon: Icon, value, label }) => (
-    <div className='flex items-center gap-3 rounded-2xl bg-muted/25 p-3 [&>svg]:size-5 [&>svg]:text-brand'>
-        <Icon />
-        <div>
-            <p className='font-merriweather text-lg leading-none'>{value}</p>
-            <p className='text-xs text-muted-foreground'>{label}</p>
-        </div>
-    </div>
-);
 
 const AdminUsersLoading = () => (
     <div data-block='AdminUsersLoading' className='flex flex-col gap-2'>
@@ -110,7 +101,7 @@ export const AdminUsersPage = () => {
         }
         if (data.rows.length === 0) return <Message block='AdminUsersEmpty' icon={UsersIcon} tone='bg-brand/15 text-brand' title='Sin usuarios' description={search ? 'No hay resultados para tu búsqueda.' : 'Todavía no se ha registrado ningún usuario.'} />;
         return (
-            <ul className='flex flex-col'>
+            <ul className='surface-paper flex flex-col overflow-hidden rounded-2xl px-4 [&>li:last-child]:border-b-0'>
                 {data.rows.map(row => (
                     <li key={row.uuid} className='flex items-center gap-3 border-b border-border/60 py-2.5'>
                         <UserAvatar user={row} className='size-9' />
@@ -146,11 +137,11 @@ export const AdminUsersPage = () => {
 
     return (
         <section data-block='AdminUsersPage' className='flex w-full flex-col gap-4'>
-            <h1 className='font-merriweather text-2xl'>Usuarios</h1>
+            <h1 className='sr-only'>Usuarios</h1>
 
             <div className='grid grid-cols-2 gap-2 sm:flex sm:gap-4'>
-                <Stat icon={UsersIcon} value={total} label={search ? 'resultados' : 'usuarios en total'} />
-                <Stat icon={ShieldCheckIcon} value={adminsOnPage} label='admins en esta página' />
+                <StatTile icon={UsersIcon} value={total} label={search ? 'resultados' : 'usuarios en total'} />
+                <StatTile icon={ShieldCheckIcon} value={adminsOnPage} label='admins en esta página' />
             </div>
 
             <div className='flex items-center gap-2'>

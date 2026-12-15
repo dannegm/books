@@ -19,7 +19,7 @@ import { usePageTitle } from '@/hooks/use-page-title';
 import { sortBooksByTitle } from '@/helpers/library';
 
 const Stat = ({ label, value }) => (
-    <div className='flex flex-col rounded-xl bg-muted/25 px-3 py-2'>
+    <div className='surface-paper flex flex-col rounded-xl px-3 py-2'>
         <span className='text-xs text-muted-foreground'>{label}</span>
         <span className='flex items-center gap-1 font-merriweather text-lg text-brand [&>svg]:size-4'>
             {value === null ? '—' : (

@@ -1,10 +1,16 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet } from '@tanstack/react-router';
 import { Providers } from '@/providers/providers';
 import { AppShell } from '@/components/layout/app-shell';
 import { HomePage } from '@/pages/home';
 import { LoginPage } from '@/pages/login';
 import { InvitePage } from '@/pages/invite';
 import { SettingsPage } from '@/pages/settings';
+import { SettingsDevicePage } from '@/pages/settings-device';
+import { ProfilePage } from '@/pages/profile';
+import { WorkspacesPage } from '@/pages/workspaces';
+import { WorkspaceNewPage } from '@/pages/workspace-new';
+import { WorkspaceDetailPage } from '@/pages/workspace-detail';
+import { AdminOverviewPage } from '@/pages/admin-overview';
 import { StatsPage } from '@/pages/stats';
 import { BookEditPage, BookNewPage } from '@/pages/book-edit';
 import { WishlistPage } from '@/pages/wishlist';
@@ -43,6 +49,9 @@ const scanRoute = child('/scan', lazyRouteComponent(() => import('@/pages/scan')
 const wishlistRoute = child('/wishlist', WishlistPage);
 const deckRoute = child('/deck', lazyRouteComponent(() => import('@/pages/deck'), 'DeckPage'));
 const settingsRoute = child('/settings', SettingsPage);
+const settingsDeviceRoute = child('/settings/device', SettingsDevicePage);
+const profileRoute = child('/profile', ProfilePage);
+const workspacesRoute = child('/workspaces', WorkspacesPage);
 const statsRoute = child('/stats', StatsPage);
 const bookRoute = child('/book/$id', BookDetailPage);
 const bookNewRoute = child('/book/new', BookNewPage, { validateSearch: search => ({ status: search.status === 'wishlist' ? 'wishlist' : undefined }) });
@@ -55,10 +64,12 @@ const serieRoute = child('/serie/$key', SeriePage);
 const tagRoute = child('/tag/$id', TagPage);
 const collaboratorsRoute = child('/collaborators', CollaboratorsPage);
 const workspaceSettingsRoute = child('/workspace/settings', WorkspaceSettingsPage);
-// Admin mode: /admin is a gated layout (tabs); /admin alone redirects to its first tab.
+const workspaceNewRoute = child('/workspace/new', WorkspaceNewPage);
+const workspaceDetailRoute = child('/workspace/$id', WorkspaceDetailPage);
+// Admin mode: /admin is a gated layout (tabs); /admin alone is the overview.
 const adminRoute = child('/admin', AdminLayout);
 const adminChild = (path, component) => createRoute({ getParentRoute: () => adminRoute, path, component });
-const adminIndexRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', beforeLoad: () => { throw redirect({ to: '/admin/workspaces', replace: true }); } });
+const adminIndexRoute = adminChild('/', AdminOverviewPage);
 const adminUsersRoute = adminChild('/users', AdminUsersPage);
 const adminWorkspacesRoute = adminChild('/workspaces', AdminWorkspacesPage);
 const adminSettingsRoute = adminChild('/settings', AdminSettingsPage);
@@ -68,7 +79,7 @@ const translatorRoute = child('/translator/$id', TranslatorPage);
 const routeTree = rootRoute.addChildren([
     loginRoute,
     inviteRoute,
-    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, standDesignRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
+    shellRoute.addChildren([homeRoute, scanRoute, wishlistRoute, deckRoute, settingsRoute, settingsDeviceRoute, profileRoute, workspacesRoute, statsRoute, bookRoute, bookNewRoute, bookEditRoute, standRoute, standEditRoute, standDesignRoute, authorRoute, serieRoute, tagRoute, publisherRoute, translatorRoute, collaboratorsRoute, workspaceSettingsRoute, workspaceNewRoute, workspaceDetailRoute, adminRoute.addChildren([adminIndexRoute, adminWorkspacesRoute, adminUsersRoute, adminSettingsRoute])]),
 ]);
 
 export const router = createRouter({ routeTree });

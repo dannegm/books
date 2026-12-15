@@ -28,7 +28,6 @@ export const StandDesignPage = () => {
             <PageHeader
                 trail={[homeTab('Stands', 'stands'), { label: stand.name, to: '/stand/$id', params: { id } }, { label: 'Diseño' }]}
                 title={`Diseñar · ${stand.name}`}
-                subtitle='Los cambios se ven en la vista previa; se aplican al guardar'
             />
             <StandDesigner key={stand.id} stand={stand} onDone={backToStand} onCancel={backToStand} />
         </div>

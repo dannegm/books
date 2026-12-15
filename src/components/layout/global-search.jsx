@@ -120,7 +120,7 @@ export const GlobalSearchProvider = ({ children }) => {
                                 data-active={index === active}
                                 onMouseMove={() => setActive(index)}
                                 onClick={() => choose(result)}
-                                className={cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm', { 'bg-brand/10': index === active })}
+                                className={cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm', { 'bg-brand/10 text-foreground': index === active })}
                             >
                                 <ResultRow result={result} query={query} />
                             </button>
@@ -183,10 +183,10 @@ export const SearchTrigger = ({ className, compact = false }) => {
         );
     }
     return (
-        <button type='button' onClick={open} className={cn('flex h-10 w-full items-center gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/60', className)}>
+        <button type='button' onClick={open} className={cn('surface-inset field-inset flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-muted', className)}>
             <MagnifyingGlassIcon className='size-4 shrink-0' />
             <span className='flex-1 truncate'>Buscar en la biblioteca…</span>
-            <kbd className='hidden rounded border px-1.5 py-0.5 text-[0.65rem] md:block'>⌘K</kbd>
+            <kbd className='surface-raised hidden rounded-md px-1.5 py-0.5 font-sans text-[0.65rem] md:block'>⌘K</kbd>
         </button>
     );
 };

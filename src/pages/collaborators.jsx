@@ -1,19 +1,19 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
+import { PageHeader } from '@/components/layout/page-header';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCopyToClipboard } from '@uidotdev/usehooks';
 import { toast } from 'sonner';
-import { CheckIcon, CopyIcon, CrownSimpleIcon, LinkSimpleIcon, PlusIcon, SignOutIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { CheckIcon, CopyIcon, CrownSimpleIcon, LinkSimpleIcon, PlusIcon, ShareNetworkIcon, SignOutIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
 import { Spinner } from '@/ui/spinner';
 import { Skeleton } from '@/ui/skeleton';
 import { UserAvatar } from '@/ui/user-avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { Field, FieldGroup, FieldLabel } from '@/ui/field';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { Tabs, TabsList, TabsTrigger } from '@/ui/tabs';
+import { StepperInput } from '@/ui/stepper-input';
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
@@ -32,8 +32,9 @@ import { cn } from '@/helpers/utils';
 const INVITE_FORM_ID = 'invite-form';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EXPIRY_OPTIONS = { 1: '1 día', 7: '7 días', 30: '30 días' };
+const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-const SectionTitle = ({ children }) => <h2 className='text-xs font-medium tracking-wide text-muted-foreground uppercase'>{children}</h2>;
+const SectionTitle = ({ children }) => <h2 className='px-1 font-merriweather text-xs tracking-wide text-muted-foreground uppercase'>{children}</h2>;
 
 const IconAction = ({ label, onClick, children }) => (
     <Tooltip>
@@ -67,7 +68,7 @@ const CollaboratorsError = ({ onRetry }) => (
 
 const InviteDialog = ({ workspaceId, invitedBy, open, onOpenChange }) => {
     const queryClient = useQueryClient();
-    const [maxUses, setMaxUses] = useState('10');
+    const [maxUses, setMaxUses] = useState(10);
     const [expiryDays, setExpiryDays] = useState('7');
 
     const create = useMutation(
@@ -83,7 +84,7 @@ const InviteDialog = ({ workspaceId, invitedBy, open, onOpenChange }) => {
 
     const handleOpenChange = next => {
         if (next) {
-            setMaxUses('10');
+            setMaxUses(10);
             setExpiryDays('7');
         }
         onOpenChange(next);
@@ -92,7 +93,7 @@ const InviteDialog = ({ workspaceId, invitedBy, open, onOpenChange }) => {
     const handleSubmit = event => {
         event.preventDefault();
         const expiresAt = new Date(Date.now() + Number(expiryDays) * DAY_MS).toISOString();
-        create.mutate({ workspaceId, invitedBy, maxUses: Math.max(1, Number(maxUses) || 1), expiresAt });
+        create.mutate({ workspaceId, invitedBy, maxUses: Math.max(1, maxUses || 1), expiresAt });
     };
 
     return (
@@ -104,23 +105,20 @@ const InviteDialog = ({ workspaceId, invitedBy, open, onOpenChange }) => {
                 <form id={INVITE_FORM_ID} onSubmit={handleSubmit} className='px-4 sm:px-0'>
                     <FieldGroup>
                         <Field>
-                            <FieldLabel htmlFor='invite-max-uses'>Usos máximos</FieldLabel>
-                            <Input id='invite-max-uses' type='number' inputMode='numeric' min={1} value={maxUses} onChange={event => setMaxUses(event.target.value)} />
+                            <FieldLabel>Usos máximos</FieldLabel>
+                            <StepperInput value={maxUses} onChange={setMaxUses} min={1} max={100} className='h-11 w-full' />
                         </Field>
                         <Field>
                             <FieldLabel>Expira en</FieldLabel>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger render={<Button type='button' variant='outline' className='justify-start' />}>{EXPIRY_OPTIONS[expiryDays]}</DropdownMenuTrigger>
-                                <DropdownMenuContent align='start'>
-                                    <DropdownMenuRadioGroup value={expiryDays} onValueChange={setExpiryDays}>
-                                        {Object.entries(EXPIRY_OPTIONS).map(([value, label]) => (
-                                            <DropdownMenuRadioItem key={value} value={value}>
-                                                {label}
-                                            </DropdownMenuRadioItem>
-                                        ))}
-                                    </DropdownMenuRadioGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                            <Tabs value={expiryDays} onValueChange={setExpiryDays}>
+                                <TabsList className='h-11 w-full'>
+                                    {Object.entries(EXPIRY_OPTIONS).map(([value, label]) => (
+                                        <TabsTrigger key={value} value={value}>
+                                            {label}
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                            </Tabs>
                         </Field>
                     </FieldGroup>
                 </form>
@@ -147,6 +145,8 @@ const InviteRow = ({ invite, canDelete, onDelete }) => {
         return `expira ${new Date(invite.expires_at).toLocaleDateString('es-MX')}`;
     })();
 
+    const handleShare = () => navigator.share({ title: 'Invitación a Books', url: link }).catch(() => {});
+
     const handleCopy = () => {
         copyToClipboard(link);
         setCopied(true);
@@ -154,7 +154,7 @@ const InviteRow = ({ invite, canDelete, onDelete }) => {
     };
 
     return (
-        <div data-block='InviteRow' className='flex flex-col gap-3 rounded-2xl bg-muted/25 p-3'>
+        <div data-block='InviteRow' className='surface-paper flex flex-col gap-3 rounded-2xl p-3'>
             <div className='flex items-center gap-3'>
                 <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand [&>svg]:size-4'>
                     <LinkSimpleIcon />
@@ -171,6 +171,11 @@ const InviteRow = ({ invite, canDelete, onDelete }) => {
                     {copied ? <CheckIcon /> : <CopyIcon />}
                     {copied ? 'Copiado' : 'Copiar enlace'}
                 </Button>
+                {canShare && !isExpired && !isExhausted && (
+                    <IconAction label='Compartir' onClick={handleShare}>
+                        <ShareNetworkIcon />
+                    </IconAction>
+                )}
                 {canDelete && (
                     <IconAction label='Eliminar invitación' onClick={() => onDelete(invite.id)}>
                         <TrashIcon />
@@ -184,7 +189,7 @@ const InviteRow = ({ invite, canDelete, onDelete }) => {
 const MemberRow = ({ member, isOwnerRow, isSelf, canRemove, onRemove }) => {
     const profile = member.profiles;
     return (
-        <div data-block='MemberRow' className='flex items-center gap-3 rounded-2xl bg-muted/25 p-3 text-sm'>
+        <div data-block='MemberRow' className='surface-paper flex items-center gap-3 rounded-2xl p-3 text-sm'>
             <UserAvatar user={profile} className='size-9' />
             <div className='min-w-0 flex-1'>
                 <p className='truncate font-medium'>
@@ -192,6 +197,7 @@ const MemberRow = ({ member, isOwnerRow, isSelf, canRemove, onRemove }) => {
                     {isSelf && <span className='text-muted-foreground'> (tú)</span>}
                 </p>
                 <p className='truncate text-xs text-muted-foreground'>{profile?.email}</p>
+                {member.joined_at && <p className='truncate text-xs text-muted-foreground'>Desde {new Date(member.joined_at).toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })}</p>}
             </div>
             {isOwnerRow && (
                 <span className='flex shrink-0 items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium text-brand [&>svg]:size-3'>
@@ -199,6 +205,7 @@ const MemberRow = ({ member, isOwnerRow, isSelf, canRemove, onRemove }) => {
                     <span className='hidden sm:inline'>Dueño</span>
                 </span>
             )}
+            {!isOwnerRow && <span className='hidden shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground sm:inline'>Colaborador</span>}
             {canRemove && (
                 <IconAction label={isSelf ? 'Salir de la biblioteca' : 'Quitar colaborador'} onClick={onRemove}>
                     {isSelf ? <SignOutIcon /> : <TrashIcon />}
@@ -276,20 +283,19 @@ export const CollaboratorsPage = () => {
     const canRemoveOthers = isOwner || !!collaboration.data?.allowMemberRemove;
 
     return (
-        <section data-block='CollaboratorsPage' className='mx-auto flex w-full max-w-lg flex-col gap-4 p-4'>
-            <Breadcrumbs trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Colaboradores' }]} />
-            <div className='flex items-start justify-between gap-2'>
-                <div className='min-w-0'>
-                    <p className='text-xs font-medium tracking-wide text-muted-foreground uppercase'>Colaboradores</p>
-                    <h1 className='truncate font-merriweather text-2xl'>{workspace.name}</h1>
-                    <p className='text-sm text-muted-foreground'>{members.data.length} en esta biblioteca</p>
-                </div>
-                {canInvite && (
-                    <Button size='sm' variant='outline' className='shrink-0 [&>svg]:size-4' onClick={() => setInviteOpen(true)}>
-                        <PlusIcon /> Invitar
-                    </Button>
-                )}
-            </div>
+        <section data-block='CollaboratorsPage' className='mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pb-6'>
+            <PageHeader
+                title='Colaboradores'
+                subtitle={`${workspace.name} · ${members.data.length}`}
+                trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Colaboradores' }]}
+                actions={
+                    canInvite && (
+                        <Button size='sm' className='shrink-0 [&>svg]:size-4' onClick={() => setInviteOpen(true)}>
+                            <PlusIcon /> Invitar
+                        </Button>
+                    )
+                }
+            />
 
             <div className='flex flex-col gap-2'>
                 <SectionTitle>Miembros</SectionTitle>
@@ -313,7 +319,7 @@ export const CollaboratorsPage = () => {
                                     <LinkSimpleIcon />
                                 </EmptyMedia>
                                 <EmptyTitle>Sin invitaciones activas</EmptyTitle>
-                                <EmptyDescription>Genera un enlace para invitar a alguien a esta biblioteca.</EmptyDescription>
+                                
                             </EmptyHeader>
                         </Empty>
                     ) : (

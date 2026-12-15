@@ -1,17 +1,8 @@
-import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { CaretUpDownIcon, CheckIcon, GearSixIcon, PlusIcon } from '@phosphor-icons/react';
+import { CaretUpDownIcon, CheckIcon, GearSixIcon, PlusIcon, SquaresFourIcon } from '@phosphor-icons/react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
-import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/ui/sidebar';
-import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
-import { Spinner } from '@/ui/spinner';
-import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
-import { createWorkspaceMutation } from '@/queries/workspaces';
 import { resolveWorkspaceColor } from '@/helpers/workspace-color';
 import { cn } from '@/helpers/utils';
 
@@ -23,6 +14,7 @@ export const WorkspaceAvatar = ({ workspace, size = 'default', className }) => (
             {
                 'size-8 text-xs group-data-[collapsible=icon]:size-6 group-data-[collapsible=icon]:text-[0.65rem]': size === 'default',
                 'size-6 text-xs': size === 'sm',
+                'size-11 rounded-xl text-lg shadow-sm shadow-black/15': size === 'lg',
             },
             className,
         )}
@@ -32,60 +24,9 @@ export const WorkspaceAvatar = ({ workspace, size = 'default', className }) => (
     </span>
 );
 
-// Controlled from outside (no trigger of its own): nesting a dialog trigger inside a menu item
-// races with the menu's close-on-click, so the two portaled trees stay siblings.
-const CreateWorkspaceDialog = ({ open, onOpenChange }) => {
-    const { user } = useAuth();
-    const queryClient = useQueryClient();
-    const navigate = useNavigate();
-    const { setWorkspaceId } = useWorkspace();
-    const [name, setName] = useState('');
-
-    const mutation = useMutation({
-        ...createWorkspaceMutation(),
-        onSuccess: async workspace => {
-            await queryClient.invalidateQueries({ queryKey: ['workspaces'] });
-            setWorkspaceId(workspace.id);
-            setName('');
-            onOpenChange(false);
-            navigate({ to: '/' });
-            toast.success(`Biblioteca «${workspace.name}» creada`);
-        },
-        onError: error => toast.error(error.message ?? 'No se pudo crear la biblioteca'),
-    });
-
-    const handleSubmit = event => {
-        event.preventDefault();
-        if (name.trim()) mutation.mutate({ name: name.trim(), userId: user.id });
-    };
-
-    return (
-        <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-            <ResponsiveDialogContent data-block='CreateWorkspaceDialog'>
-                <ResponsiveDialogHeader>
-                    <ResponsiveDialogTitle className='font-merriweather'>Nueva biblioteca</ResponsiveDialogTitle>
-                </ResponsiveDialogHeader>
-                <form id='create-workspace-form' onSubmit={handleSubmit} className='px-4 sm:px-0'>
-                    <label className='flex flex-col gap-1 text-xs text-muted-foreground'>
-                        Nombre
-                        <Input autoFocus value={name} onChange={event => setName(event.target.value)} placeholder='Ej. Libros de casa' />
-                    </label>
-                </form>
-                <ResponsiveDialogFooter>
-                    <Button type='submit' form='create-workspace-form' disabled={mutation.isPending || !name.trim()}>
-                        {mutation.isPending && <Spinner data-icon='inline-start' />}
-                        Crear
-                    </Button>
-                </ResponsiveDialogFooter>
-            </ResponsiveDialogContent>
-        </ResponsiveDialog>
-    );
-};
-
 export const WorkspaceSwitcher = () => {
     const navigate = useNavigate();
     const { workspace, workspaces, setWorkspaceId } = useWorkspace();
-    const [createOpen, setCreateOpen] = useState(false);
 
     return (
         <SidebarMenu data-block='WorkspaceSwitcher'>
@@ -120,7 +61,13 @@ export const WorkspaceSwitcher = () => {
                             </span>
                             Ajustes de la biblioteca
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setCreateOpen(true)}>
+                        <DropdownMenuItem onClick={() => navigate({ to: '/workspaces' })}>
+                            <span className='flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground/40 text-muted-foreground'>
+                                <SquaresFourIcon />
+                            </span>
+                            Ver todas
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate({ to: '/workspace/new' })}>
                             <span className='flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground/40 text-muted-foreground'>
                                 <PlusIcon />
                             </span>
@@ -129,7 +76,6 @@ export const WorkspaceSwitcher = () => {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>
-            <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} />
         </SidebarMenu>
     );
 };

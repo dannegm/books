@@ -14,7 +14,7 @@ export const BookGrid = ({ books, mode = 'cover', query, className, renderExtra 
     }
     if (mode === 'spine') {
         return (
-            <div className={cn('flex flex-wrap items-end gap-1 border-b-4 border-brand/20 pt-3', className)}>
+            <div className={cn('flex flex-wrap items-end gap-1 border-b-4 border-(--wood-lo) pt-3', className)}>
                 {books.map(book => (
                     <BookItem key={book.id} book={book} mode='spine' />
                 ))}

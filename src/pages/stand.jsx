@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { DotsThreeVerticalIcon, PaletteIcon, PencilSimpleIcon, SlidersHorizontalIcon, TrashIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuSeparator, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
 import { homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
 import { DisplayModeToggle } from '@/components/library/library-header';
@@ -66,33 +66,36 @@ export const StandPage = () => {
                 actions={
                     <>
                         <DisplayModeToggle value={mode} onChange={setMode} />
-                        <Button variant='outline' size='sm' render={<Link to='/stand/$id/design' params={{ id }} />} nativeButton={false}>
+                        <Button variant='outline' className='hidden h-10 rounded-xl sm:inline-flex' render={<Link to='/stand/$id/design' params={{ id }} />} nativeButton={false}>
                             <PaletteIcon /> Diseño
                         </Button>
-                        <Button variant='outline' size='sm' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
+                        <Button variant='outline' className='hidden h-10 rounded-xl sm:inline-flex' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
                             <SlidersHorizontalIcon /> Acomodar
                         </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger render={<Button variant='ghost' size='icon' aria-label='Más acciones' />}>
+                        <ResponsiveDropdownMenu>
+                            <ResponsiveDropdownMenuTrigger render={<Button variant='outline' size='icon' className='size-10 rounded-xl' aria-label='Más acciones' />}>
                                 <DotsThreeVerticalIcon weight='bold' />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align='end'>
-                                <DropdownMenuItem onClick={() => setRenameOpen(true)}>
+                            </ResponsiveDropdownMenuTrigger>
+                            <ResponsiveDropdownMenuContent align='end'>
+                                <ResponsiveDropdownMenuItem className='sm:hidden' render={<Link to='/stand/$id/edit' params={{ id }} />}>
+                                    <SlidersHorizontalIcon /> Acomodar
+                                </ResponsiveDropdownMenuItem>
+                                <ResponsiveDropdownMenuItem className='sm:hidden' render={<Link to='/stand/$id/design' params={{ id }} />}>
+                                    <PaletteIcon /> Diseño
+                                </ResponsiveDropdownMenuItem>
+                                <ResponsiveDropdownMenuItem onClick={() => setRenameOpen(true)}>
                                     <PencilSimpleIcon /> Renombrar
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem variant='destructive' onClick={handleDelete}>
+                                </ResponsiveDropdownMenuItem>
+                                <ResponsiveDropdownMenuSeparator />
+                                <ResponsiveDropdownMenuItem variant='destructive' onClick={handleDelete}>
                                     <TrashIcon /> Eliminar librero
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                </ResponsiveDropdownMenuItem>
+                            </ResponsiveDropdownMenuContent>
+                        </ResponsiveDropdownMenu>
                     </>
                 }
             />
             <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showEdit={false} />
-            <Button variant='outline' className='self-start' render={<Link to='/stand/$id/edit' params={{ id }} />} nativeButton={false}>
-                <SlidersHorizontalIcon /> Acomodar libros
-            </Button>
             <StandFormDialog open={renameOpen} onOpenChange={setRenameOpen} stand={stand} />
         </div>
     );

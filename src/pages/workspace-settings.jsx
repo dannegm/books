@@ -1,4 +1,7 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
+import { PageHeader } from '@/components/layout/page-header';
+import { WorkspaceAvatar } from '@/components/layout/workspace-switcher';
+import { WorkspaceColorField } from '@/components/workspaces/workspace-color-field';
+import { StickyActions } from '@/components/settings/settings-ui';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -10,7 +13,7 @@ import { Spinner } from '@/ui/spinner';
 import { Skeleton } from '@/ui/skeleton';
 import { Switch } from '@/ui/switch';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/ui/field';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/ui/field';
 import { useAuth } from '@/providers/auth-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -19,6 +22,7 @@ import { deleteWorkspaceMutation, updateWorkspaceMutation } from '@/queries/work
 import { DECK_FILTER_KEY, setWorkspaceSettingMutation, workspaceSettingQuery } from '@/queries/workspace-settings';
 import { removeWorkspaceMemberMutation } from '@/queries/collaborators';
 import { DeckFilter } from '@/components/deck/deck-filter';
+import { resolveWorkspaceColor } from '@/helpers/workspace-color';
 
 const COLLABORATION_KEY = 'collaborationSettings';
 const DEFAULT_COLLABORATION = { allowMemberInvites: false, allowMemberRemove: false, allowMemberEditSettings: false };
@@ -27,31 +31,28 @@ const TOGGLES = [
     {
         key: 'allowMemberInvites',
         label: 'Colaboradores pueden invitar',
-        description: 'Cualquier colaborador podrá generar enlaces de invitación, no solo tú. Solo tú puedes eliminarlos.',
     },
     {
         key: 'allowMemberRemove',
         label: 'Colaboradores pueden quitar colaboradores',
-        description: 'Cualquier colaborador podrá quitar a otros de la biblioteca. A ti nunca te pueden quitar.',
     },
     {
         key: 'allowMemberEditSettings',
         label: 'Colaboradores pueden modificar ajustes',
-        description: 'Podrán cambiar el nombre de la biblioteca. La sección de colaboración y eliminar la biblioteca siguen siendo solo tuyas.',
     },
 ];
 
 const SectionCard = ({ title, children }) => (
-    <section className='flex flex-col gap-3 rounded-2xl bg-muted/25 p-4'>
-        <h2 className='font-merriweather text-sm text-brand'>{title}</h2>
-        {children}
+    <section className='flex flex-col gap-2'>
+        <h2 className='px-1 font-merriweather text-xs tracking-wide text-muted-foreground uppercase'>{title}</h2>
+        <div className='surface-paper flex flex-col gap-4 rounded-2xl p-4'>{children}</div>
     </section>
 );
 
 const DangerZone = ({ block, description, children }) => (
     <div data-block={block} className='flex flex-col items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4'>
         <div>
-            <h2 className='text-xs font-medium tracking-wide text-destructive uppercase'>Zona de riesgo</h2>
+            <h2 className='font-merriweather text-xs tracking-wide text-destructive uppercase'>Zona de riesgo</h2>
             <p className='mt-1 text-sm text-muted-foreground'>{description}</p>
         </div>
         {children}
@@ -91,10 +92,14 @@ export const WorkspaceSettingsPage = () => {
 
     const collaboration = useQuery(workspaceSettingQuery(workspace?.id, COLLABORATION_KEY));
     const [name, setName] = useState('');
+    const [color, setColor] = useState(null);
     const [flags, setFlags] = useState(DEFAULT_COLLABORATION);
 
     useEffect(() => {
-        if (workspace) setName(workspace.name);
+        if (workspace) {
+            setName(workspace.name);
+            setColor(resolveWorkspaceColor(workspace));
+        }
     }, [workspace]);
 
     useEffect(() => {
@@ -148,13 +153,15 @@ export const WorkspaceSettingsPage = () => {
     // collaboration section and the delete action stay owner-only.
     const canEditGeneral = isOwner || !!collaboration.data?.allowMemberEditSettings;
     const isSaving = saveWorkspace.isPending || saveCollaboration.isPending;
+    const savedFlags = { ...DEFAULT_COLLABORATION, ...(collaboration.data ?? {}) };
+    const dirty = name.trim() !== workspace.name || color !== resolveWorkspaceColor(workspace) || (isOwner && TOGGLES.some(toggle => flags[toggle.key] !== savedFlags[toggle.key]));
 
     const handleSubmit = async event => {
         event.preventDefault();
         const trimmed = name.trim();
         if (!trimmed || !canEditGeneral) return;
         try {
-            if (trimmed !== workspace.name) await saveWorkspace.mutateAsync({ id: workspace.id, name: trimmed });
+            if (trimmed !== workspace.name || color !== resolveWorkspaceColor(workspace)) await saveWorkspace.mutateAsync({ id: workspace.id, name: trimmed, color });
             // RLS only lets the owner write this key.
             if (isOwner) await saveCollaboration.mutateAsync({ workspaceId: workspace.id, key: COLLABORATION_KEY, value: flags });
             await refreshWorkspaces();
@@ -189,28 +196,30 @@ export const WorkspaceSettingsPage = () => {
     };
 
     return (
-        <section data-block='WorkspaceSettingsPage' className='mx-auto flex w-full max-w-lg flex-col gap-4 p-4'>
-            <Breadcrumbs trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Biblioteca' }]} />
-            <div>
-                <p className='text-xs font-medium tracking-wide text-muted-foreground uppercase'>Ajustes de la biblioteca</p>
-                <h1 className='truncate font-merriweather text-2xl'>{workspace.name}</h1>
-            </div>
+        <section data-block='WorkspaceSettingsPage' className='mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pb-6'>
+            <PageHeader title='Ajustes de la biblioteca' subtitle={workspace.name} trail={[{ label: 'Ajustes', to: '/settings' }, { label: 'Bibliotecas', to: '/workspaces' }, { label: workspace.name, to: '/workspace/$id', params: { id: workspace.id } }, { label: 'Ajustes' }]} />
 
             <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
                 <SectionCard title='General'>
                     <FieldGroup>
+                        <div className='flex items-center gap-3'>
+                            <WorkspaceAvatar workspace={{ name: name || '?', color }} size='lg' />
+                            <Field className='flex-1'>
+                                <FieldLabel htmlFor='workspace-settings-name' className='sr-only'>Nombre</FieldLabel>
+                                <Input id='workspace-settings-name' value={name} onChange={event => setName(event.target.value)} disabled={!canEditGeneral} className='font-merriweather' />
+                            </Field>
+                        </div>
                         <Field>
-                            <FieldLabel htmlFor='workspace-settings-name'>Nombre</FieldLabel>
-                            <Input id='workspace-settings-name' value={name} onChange={event => setName(event.target.value)} disabled={!canEditGeneral} />
+                            <FieldLabel>Color</FieldLabel>
+                            <WorkspaceColorField value={color} onChange={setColor} disabled={!canEditGeneral} />
                         </Field>
                     </FieldGroup>
-                    {!canEditGeneral && <p className='text-xs text-muted-foreground'>El dueño de la biblioteca no te ha dado permiso para modificar estos ajustes.</p>}
+                    {!canEditGeneral && <p className='text-xs text-muted-foreground'>Solo el dueño puede modificar estos ajustes.</p>}
                 </SectionCard>
 
                 <SectionCard title='Calificar (baraja)'>
                     <Field>
-                        <FieldLabel>Filtro por defecto</FieldLabel>
-                        <FieldDescription>Con qué librero o repisa se abre la baraja de Calificar para todos. Cada quien puede cambiarlo al momento sin afectar esto.</FieldDescription>
+                        <FieldLabel>Filtro por defecto al calificar</FieldLabel>
                         <div className={canEditGeneral ? '' : 'pointer-events-none opacity-60'}>
                             <DeckFilter value={deckDefault.data ?? null} onChange={value => saveDeckDefault.mutate({ workspaceId: workspace.id, key: DECK_FILTER_KEY, value })} />
                         </div>
@@ -224,7 +233,6 @@ export const WorkspaceSettingsPage = () => {
                                 <Field key={toggle.key} orientation='horizontal'>
                                     <FieldContent>
                                         <FieldLabel htmlFor={`workspace-settings-${toggle.key}`}>{toggle.label}</FieldLabel>
-                                        <FieldDescription>{toggle.description}</FieldDescription>
                                     </FieldContent>
                                     <Switch id={`workspace-settings-${toggle.key}`} checked={flags[toggle.key]} onCheckedChange={checked => setFlags(current => ({ ...current, [toggle.key]: checked }))} />
                                 </Field>
@@ -233,14 +241,18 @@ export const WorkspaceSettingsPage = () => {
                     </SectionCard>
                 )}
 
-                <Button type='submit' className='self-start' disabled={isSaving || !name.trim() || !canEditGeneral}>
-                    {isSaving && <Spinner data-icon='inline-start' />}
-                    Guardar
-                </Button>
+                {dirty && canEditGeneral && (
+                    <StickyActions>
+                        <Button type='submit' disabled={isSaving || !name.trim()}>
+                            {isSaving && <Spinner data-icon='inline-start' />}
+                            Guardar
+                        </Button>
+                    </StickyActions>
+                )}
             </form>
 
             {!isOwner && (
-                <DangerZone block='LeaveWorkspaceCard' description='Al salir, pierdes el acceso a esta biblioteca y a todo lo que contiene.'>
+                <DangerZone block='LeaveWorkspaceCard' description='Pierdes el acceso a esta biblioteca.'>
                     <Button type='button' variant='destructive' disabled={leaveWorkspace.isPending} onClick={handleLeave} className='[&>svg]:size-4'>
                         {leaveWorkspace.isPending ? <Spinner /> : <SignOutIcon />} Salir de la biblioteca
                     </Button>
@@ -248,7 +260,7 @@ export const WorkspaceSettingsPage = () => {
             )}
 
             {isOwner && (
-                <DangerZone block='DeleteWorkspaceCard' description='Se borra todo lo que contiene: libreros, repisas, libros, etiquetas y fotos. Esto no se puede deshacer. Como dueño no puedes salir de la biblioteca, solo eliminarla.'>
+                <DangerZone block='DeleteWorkspaceCard' description='Borra libreros, libros, etiquetas y fotos. No se puede deshacer.'>
                     <Button type='button' variant='destructive' disabled={deleteWorkspace.isPending} onClick={handleDelete} className='[&>svg]:size-4'>
                         {deleteWorkspace.isPending ? <Spinner /> : <TrashIcon />} Eliminar biblioteca
                     </Button>

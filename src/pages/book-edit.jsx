@@ -1,4 +1,3 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { useRouter, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { Button } from '@/ui/button';
 import { Skeleton } from '@/ui/skeleton';
@@ -44,12 +43,10 @@ export const BookEditPage = () => {
 
     return (
         <>
-            <div className='mx-auto max-w-2xl px-4'>
-                <Breadcrumbs trail={[{ label: book.title, to: '/book/$id', params: { id } }, { label: 'Editar' }]} />
-            </div>
             <BookFormSheet
                 key={book.id}
                 page
+                trail={[{ label: book.title, to: '/book/$id', params: { id } }, { label: 'Editar' }]}
                 initial={book}
                 initialTagIds={(book.book_tags ?? []).map(row => row.tag_id)}
                 onCancel={() => back({ to: '/book/$id', params: { id } })}
@@ -66,9 +63,6 @@ export const BookNewPage = () => {
 
     return (
         <>
-            <div className='mx-auto max-w-2xl px-4'>
-                <Breadcrumbs trail={[{ label: 'Nuevo libro' }]} />
-            </div>
             <BookFormSheet page initial={status ? { status } : {}} onCancel={() => back({ to: '/' })} onSaved={({ id }) => toBook(id)} />
         </>
     );

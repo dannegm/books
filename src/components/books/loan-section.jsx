@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { HandshakeIcon, KeyReturnIcon } from '@phosphor-icons/react';
+import { HandshakeIcon, KeyReturnIcon, UserIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
+import { DatePicker } from '@/ui/date-picker';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/ui/input-group';
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { bookLoansQuery, lendBookMutation, returnBookMutation } from '@/queries/loans';
 
@@ -45,7 +46,7 @@ export const LoanSection = ({ book, workspaceId }) => {
     return (
         <div data-block='LoanSection' className='flex flex-col gap-3'>
             {openLoan ? (
-                <div className='flex items-center justify-between gap-3 rounded-2xl bg-brand/10 p-3'>
+                <div className='flex items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-brand/10 p-3 shadow-sm shadow-black/5'>
                     <div className='min-w-0'>
                         <p className='text-sm'>
                             Prestado a <strong className='font-merriweather'>{openLoan.borrower}</strong>
@@ -82,11 +83,13 @@ export const LoanSection = ({ book, workspaceId }) => {
                             <ResponsiveDialogTitle className='font-merriweather'>Prestar libro</ResponsiveDialogTitle>
                         </ResponsiveDialogHeader>
                         <div className='flex flex-col gap-3 px-4 sm:px-0'>
-                            <Input autoFocus placeholder='¿A quién?' value={borrower} onChange={event => setBorrower(event.target.value)} />
-                            <label className='flex items-center justify-between gap-3 text-sm'>
-                                Fecha de devolución
-                                <Input className='w-44' type='date' value={dueAt} onChange={event => setDueAt(event.target.value)} />
-                            </label>
+                            <InputGroup>
+                                <InputGroupAddon>
+                                    <UserIcon />
+                                </InputGroupAddon>
+                                <InputGroupInput autoFocus placeholder='¿A quién?' value={borrower} onChange={event => setBorrower(event.target.value)} />
+                            </InputGroup>
+                            <DatePicker clearable placeholder='Fecha de devolución' value={dueAt} onChange={setDueAt} min={new Date().toISOString().slice(0, 10)} />
                         </div>
                         <ResponsiveDialogFooter>
                             <Button type='button' variant='outline' onClick={() => setOpen(false)}>

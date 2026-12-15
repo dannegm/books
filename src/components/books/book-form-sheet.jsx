@@ -1,35 +1,66 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { nanoid } from 'nanoid';
-import { BarcodeIcon, CameraIcon, MagnifyingGlassIcon, CaretDownIcon, CropIcon, MinusIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import {
-    ResponsiveDialog,
-    ResponsiveDialogContent,
-    ResponsiveDialogDescription,
-    ResponsiveDialogFooter,
-    ResponsiveDialogHeader,
-    ResponsiveDialogTitle,
-} from '@/ui/responsive-dialog';
+    ArrowsHorizontalIcon,
+    ArrowsVerticalIcon,
+    BookOpenTextIcon,
+    BookmarkSimpleIcon,
+    BookIcon,
+    BuildingsIcon,
+    CalendarBlankIcon,
+    CheckCircleIcon,
+    CoinsIcon,
+    CurrencyDollarIcon,
+    FloppyDiskIcon,
+    FrameCornersIcon,
+    HandshakeIcon,
+    HashIcon,
+    HeartIcon,
+    ImageSquareIcon,
+    ListNumbersIcon,
+    NotePencilIcon,
+    PackageIcon,
+    ProhibitIcon,
+    QuestionIcon,
+    RectangleIcon,
+    RulerIcon,
+    SquareIcon,
+    StackIcon,
+    TagIcon,
+    TextAlignLeftIcon,
+    TranslateIcon,
+    UserIcon,
+    XCircleIcon,
+} from '@phosphor-icons/react';
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { LANGUAGES, normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
-import { TraitPicker } from '@/components/books/trait-chips';
 import { Textarea } from '@/ui/textarea';
 import { Spinner } from '@/ui/spinner';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
-import { BookCover } from '@/components/books/book-cover';
+import { DatePicker } from '@/ui/date-picker';
+import { StepperInput } from '@/ui/stepper-input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/ui/input-group';
+import { PageHeader } from '@/components/layout/page-header';
+import { TraitPicker } from '@/components/books/trait-chips';
 import { CoverExtractorDialog } from '@/components/covers/cover-extractor-dialog';
-import { SHAPES, SIZE_CLASSES } from '@/helpers/book-shape';
-import { getOpenLibraryCoverUrl } from '@/helpers/book-cover';
-import { uploadImage } from '@/services/uploads';
-import { ensureCatalogEntry } from '@/queries/catalogs';
-import { BookSpine } from '@/components/books/book-spine';
-import { normalizeText } from '@/helpers/strings';
+import { OpenLibraryCoverSearchDialog } from '@/components/covers/openlibrary-cover-search-dialog';
+import { PhotoCropDialog } from '@/components/photos/photo-crop-dialog';
+import { IsbnScanDialog } from '@/components/scan/isbn-scan-dialog';
+import { CoverPanel } from '@/components/books/cover-panel';
+import { IsbnHero } from '@/components/books/isbn-hero';
+import { NameListInput } from '@/components/books/name-list-input';
+import { FieldGrid, FieldRow, FormCard, IconSegments, OptionSelect, SliderField } from '@/components/books/form-primitives';
 import { LocationPicker } from '@/components/books/location-picker';
 import { TagPicker } from '@/components/books/tag-picker';
-import { PhotoCropDialog } from '@/components/photos/photo-crop-dialog';
-import { READING_STATUS } from '@/components/books/book-item';
+import { SpineDesigner } from '@/components/books/spine-designer';
+import { ContentsEditor } from '@/components/books/contents-editor';
+import { SHAPES, SIZE_CLASSES } from '@/helpers/book-shape';
+import { getOpenLibraryCoverUrl, pickDefaultCover } from '@/helpers/book-cover';
+import { uploadImage } from '@/services/uploads';
+import { resolveIsbn } from '@/services/resolve-isbn';
+import { ensureCatalogEntry } from '@/queries/catalogs';
 import { bookContentsQuery, saveBookMutation } from '@/queries/books';
 import { optionListsQuery } from '@/queries/options';
 import { setReadingMutation } from '@/queries/reading';
@@ -39,48 +70,33 @@ import { useAuth } from '@/providers/auth-provider';
 import { computeSpineColor } from '@/helpers/spine';
 import { endOrder } from '@/helpers/library';
 import { parseIsbn } from '@/helpers/isbn';
-import { IsbnInput } from '@/components/books/isbn-input';
-import { SpineDesigner } from '@/components/books/spine-designer';
-import { ContentsEditor } from '@/components/books/contents-editor';
-import { OpenLibraryCoverSearchDialog } from '@/components/covers/openlibrary-cover-search-dialog';
-import { IsbnScanDialog } from '@/components/scan/isbn-scan-dialog';
 import { photoUrl, PHOTO_SIZE } from '@/helpers/photos';
-import { pickDefaultCover } from '@/helpers/book-cover';
 import { cn } from '@/helpers/utils';
 
-const STATUS_OPTIONS = { owned: 'En mi biblioteca', wishlist: 'Lista de deseos', lent: 'Prestado', sold: 'Vendido', lost: 'Perdido' };
+const STATUS_OPTIONS = [
+    { value: 'owned', label: 'En mi biblioteca', icon: CheckCircleIcon },
+    { value: 'wishlist', label: 'Lista de deseos', icon: HeartIcon },
+    { value: 'lent', label: 'Prestado', icon: HandshakeIcon },
+    { value: 'sold', label: 'Vendido', icon: CoinsIcon },
+    { value: 'lost', label: 'Perdido', icon: QuestionIcon },
+];
 
-const FormRow = ({ label, className, children }) => (
-    <label className={cn('flex flex-col gap-1.5', className)}>
-        <span className='text-xs font-medium text-muted-foreground'>{label}</span>
-        {children}
-    </label>
-);
+const READING_OPTIONS = [
+    { id: 'none', label: 'Sin marcar', icon: ProhibitIcon },
+    { id: 'want', label: 'Quiero leerlo', icon: BookmarkSimpleIcon },
+    { id: 'reading', label: 'Leyendo', icon: BookOpenTextIcon },
+    { id: 'read', label: 'Leído', icon: CheckCircleIcon },
+    { id: 'dnf', label: 'Abandonado', icon: XCircleIcon },
+];
 
-const Section = ({ title, children }) => (
-    <section className='flex flex-col gap-3'>
-        <h3 className='font-merriweather text-sm text-brand'>{title}</h3>
-        {children}
-    </section>
-);
+const PortraitIcon = ({ className, ...props }) => <RectangleIcon className={cn('rotate-90', className)} {...props} />;
 
-const OptionMenu = ({ value, options, onChange, placeholder = 'Elegir' }) => (
-    <DropdownMenu>
-        <DropdownMenuTrigger render={<Button type='button' variant='outline' className='justify-between' />}>
-            <span className='truncate'>{value ? (options.find(option => option.value === value)?.label ?? value) : placeholder}</span>
-            <CaretDownIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='start' className='max-h-72 overflow-y-auto'>
-            <DropdownMenuRadioGroup value={value ?? ''} onValueChange={onChange}>
-                {options.map(option => (
-                    <DropdownMenuRadioItem key={option.value} value={option.value}>
-                        {option.label}
-                    </DropdownMenuRadioItem>
-                ))}
-            </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-    </DropdownMenu>
-);
+const SHAPE_OPTIONS = [
+    { id: 'portrait', label: SHAPES.portrait.name, icon: PortraitIcon },
+    { id: 'landscape', label: SHAPES.landscape.name, icon: RectangleIcon },
+    { id: 'square', label: SHAPES.square.name, icon: SquareIcon },
+    { id: 'free', label: SHAPES.free.name, icon: FrameCornersIcon },
+];
 
 const toForm = (book, translatorsById) => ({
     title: book.title ?? '',
@@ -124,10 +140,40 @@ const toShape = initial => ({
     depth_mm: initial.depth_mm ?? '',
 });
 
-// The editable review sheet: used for manual add/edit and for scan results (never auto-saved).
-// `initial` = existing book (with id) or prefilled metadata; `candidates` = cover options
-// [{ source, ref }]; `suggestedTags` = Open Library subjects (suggestions only).
-export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved }) => {
+const splitNames = text => text.split(/[,;]/).map(name => name.trim()).filter(Boolean);
+
+// Real-size silhouettes: the taller the bar, the bigger the book (same scale the shelves use).
+const SizePicker = ({ value, onChange }) => (
+    <div role='radiogroup' className='grid grid-cols-6 gap-1.5'>
+        {Object.entries(SIZE_CLASSES).map(([id, item]) => {
+            const active = value === id;
+            return (
+                <button
+                    key={id}
+                    type='button'
+                    role='radio'
+                    aria-checked={active}
+                    onClick={() => onChange(id)}
+                    style={{ '--h': `${Math.max(0.8, item.scale * 2)}rem` }}
+                    className={cn('flex flex-col items-center gap-1 rounded-xl border px-1 py-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', {
+                        'border-brand bg-brand/10 text-brand': active,
+                        'border-border/60 bg-background/50 text-muted-foreground hover:bg-brand/5': !active,
+                    })}
+                >
+                    <span className='flex h-14 items-end'>
+                        <span className='h-(--h) w-3.5 rounded-[2px] bg-current shadow-sm shadow-black/30' />
+                    </span>
+                    <span className='max-w-full truncate text-[0.6rem]'>{item.name}</span>
+                </button>
+            );
+        })}
+    </div>
+);
+
+// The editable form: ISBN first (scan or type, then "Autocompletar" fills the rest), cover + identity, edition, my copy, extras.
+// Used as a full page (add/edit) and as the scan review sheet. `initial` = existing book (with id) or prefilled metadata;
+// `candidates` = cover options [{ source, ref }]; `suggestedTags` = Open Library subjects (suggestions only).
+export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, trail, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved }) => {
     const { workspaceId, books, readingByBook, publishers, translators, translatorsById, authors: authorEntries, seriesList } = useLibraryData();
     const { user } = useAuth();
     const queryClient = useQueryClient();
@@ -140,6 +186,11 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const [isbnScanOpen, setIsbnScanOpen] = useState(false);
     const [olSearchOpen, setOlSearchOpen] = useState(false);
     const [customCovers, setCustomCovers] = useState([]);
+    const [autoCandidates, setAutoCandidates] = useState([]);
+    const [autoTags, setAutoTags] = useState([]);
+    const [olKey, setOlKey] = useState(initial.openlibrary_key ?? null);
+    const [bookwormsMatch, setBookwormsMatch] = useState(null);
+    const [autofill, setAutofill] = useState({ status: 'idle', summary: null });
     const [spine, setSpine] = useState(() => initial.spine ?? {});
     const [spineColor, setSpineColor] = useState(initial.spine_color ?? null);
     const [spineAuto, setSpineAuto] = useState(!initial.id || !initial.spine?.manual_color);
@@ -148,7 +199,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const [myReading, setMyReading] = useState(null);
     const [cropOpen, setCropOpen] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
-    const $file = useRef(null);
+    const $lastResult = useRef(null);
 
     const existingContents = useQuery(bookContentsQuery(isEdit ? initial.id : null));
     const options = useQuery(optionListsQuery(workspaceId));
@@ -163,6 +214,11 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         setSpineAuto(!initial.id || !initial.spine?.manual_color);
         setTagIds(initialTagIds);
         setMyReading(initial.id ? (readingByBook.get(initial.id)?.status ?? null) : null);
+        setAutofill({ status: 'idle', summary: null });
+        setAutoCandidates([]);
+        setAutoTags([]);
+        setBookwormsMatch(null);
+        setOlKey(initial.openlibrary_key ?? null);
         const preferred = initial.cover_source
             ? { source: initial.cover_source, ref: initial.cover_ref }
             : pickDefaultCover(candidates);
@@ -185,22 +241,23 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     }, [open, existingContents.data]);
 
     const set = (key, value) => setForm(current => ({ ...current, [key]: value }));
+    const setShapeKey = (key, value) => setShape(current => ({ ...current, [key]: value }));
     const optionsFor = field => (options.data ?? []).filter(option => option.field === field).map(option => ({ value: option.value, label: option.value }));
 
-    const lastTranslatorToken = normalizeText(form.translators.split(/[,;]/).at(-1) ?? '').trim();
-    const chosenTranslators = new Set(form.translators.split(/[,;]/).map(name => normalizeText(name).trim()));
-    const translatorSuggestions = translators
-        .filter(item => !chosenTranslators.has(normalizeText(item.name)) && (lastTranslatorToken ? normalizeText(item.name).includes(lastTranslatorToken) : true))
-        .slice(0, 6);
-    const spineBook = { id: initial.id ?? 'draft', title: form.title || 'Sin título', authors: form.authors.split(/[,;]/).map(name => name.trim()).filter(Boolean), pages: numberOrNull(form.pages), size_class: shape.size_class, height_mm: numberOrNull(shape.height_mm), depth_mm: numberOrNull(shape.depth_mm), spine_color: spineColor, spine };
-    const coverBook = { id: initial.id ?? 'draft', title: form.title || 'Sin título', ...cover, cover_aspect: shape.cover_aspect };
-    const referenceUrl = candidates.find(candidate => candidate.source === 'openlibrary')?.ref ? getOpenLibraryCoverUrl(candidates.find(candidate => candidate.source === 'openlibrary').ref, 'L') : null;
+    const allCandidates = [...candidates, ...autoCandidates.filter(auto => !candidates.some(candidate => candidate.source === auto.source && candidate.ref === auto.ref))];
+    const bookId = initial.id ?? 'draft';
+    const title = form.title || 'Sin título';
+    const spineBook = { id: bookId, title, authors: splitNames(form.authors), pages: numberOrNull(form.pages), size_class: shape.size_class, height_mm: numberOrNull(shape.height_mm), depth_mm: numberOrNull(shape.depth_mm), spine_color: spineColor, spine };
+    const coverBook = { id: bookId, title, ...cover, cover_aspect: shape.cover_aspect };
+    const olCandidate = allCandidates.find(candidate => candidate.source === 'openlibrary');
+    const referenceUrl = olCandidate?.ref ? getOpenLibraryCoverUrl(olCandidate.ref, 'L') : null;
     const coverChoices = [
-        ...candidates.filter(candidate => candidate.source !== 'upload').map(candidate => ({ ...candidate, key: `${candidate.source}:${candidate.ref}` })),
-        ...customCovers.filter(custom => !candidates.some(candidate => candidate.source === custom.source && candidate.ref === custom.ref)).map(custom => ({ ...custom, key: `${custom.source}:${custom.ref}` })),
+        ...allCandidates.filter(candidate => candidate.source !== 'upload').map(candidate => ({ ...candidate, key: `${candidate.source}:${candidate.ref}` })),
+        ...customCovers.filter(custom => !allCandidates.some(candidate => candidate.source === custom.source && candidate.ref === custom.ref)).map(custom => ({ ...custom, key: `${custom.source}:${custom.ref}` })),
         ...(cover.cover_r2_key ? [{ source: 'upload', ref: null, key: 'upload' }] : []),
         { source: 'none', ref: null, key: 'none' },
     ];
+    const tagSuggestions = [...new Set([...suggestedTags, ...autoTags])];
 
     const pickCover = choice =>
         setCover(current => ({
@@ -210,6 +267,80 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             cover_crop: choice.source === 'upload' ? current.cover_crop : null,
             ...(choice.source === 'upload' ? {} : NO_TREATMENT),
         }));
+
+    // Fills the form from an ISBN lookup. Without `replace`, only empty fields are filled; whatever differs from what
+    // is already there is counted as `skipped` so the hero can offer "Reemplazar todo".
+    const applyMeta = ({ meta, bookworms: bookwormsResult, candidates: found }, replace) => {
+        const filled = [];
+        let skipped = 0;
+        const patch = {};
+        const take = (key, label, value) => {
+            if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) return;
+            const next = Array.isArray(value) ? value.join(', ') : value;
+            const current = String(form[key] ?? '').trim();
+            if (current === String(next).trim()) return;
+            if (!current || replace) {
+                patch[key] = next;
+                filled.push(label);
+            } else {
+                skipped += 1;
+            }
+        };
+        take('title', 'Título', meta.title);
+        take('subtitle', 'Subtítulo', meta.subtitle);
+        take('authors', 'Autores', meta.authors);
+        take('series_name', 'Serie', meta.series_name);
+        take('publisher', 'Editorial', meta.publisher);
+        take('published_year', 'Año', meta.published_year);
+        take('pages', 'Páginas', meta.pages);
+        take('language', 'Idioma', normalizeLanguage(meta.language));
+        take('description', 'Descripción', meta.description);
+        if (Object.keys(patch).length > 0) setForm(current => ({ ...current, ...patch }));
+
+        const preferred = pickDefaultCover(found);
+        setAutoCandidates(found);
+        if (preferred.source !== 'none' && !(cover.cover_source === preferred.source && cover.cover_ref === preferred.ref)) {
+            const hasCover = cover.cover_source !== 'none' || Boolean(cover.cover_r2_key);
+            if (!hasCover || replace) {
+                pickCover(preferred);
+                filled.push('Portada');
+            } else {
+                skipped += 1;
+            }
+        }
+
+        if (bookwormsResult?.match) setBookwormsMatch(bookwormsResult.match);
+        if (meta.openlibrary_key && (replace || !olKey)) setOlKey(meta.openlibrary_key);
+        if (meta.subjects?.length > 0) {
+            setAutoTags(meta.subjects);
+            filled.push('Etiquetas sugeridas');
+        }
+        return { filled, skipped };
+    };
+
+    const handleAutofill = async () => {
+        const parsed = parseIsbn(form.isbn13);
+        if (!parsed) return toast.error('El ISBN no es válido');
+        setAutofill({ status: 'loading', summary: null });
+        try {
+            const result = await resolveIsbn({ workspaceId, isbn13: parsed.isbn13 });
+            $lastResult.current = result;
+            if (!result.meta?.title) return setAutofill({ status: 'empty', summary: null });
+            setAutofill({ status: 'found', summary: applyMeta(result, false) });
+        } catch {
+            setAutofill({ status: 'error', summary: null });
+        }
+    };
+
+    const handleReplaceAll = () => {
+        if (!$lastResult.current?.meta) return;
+        setAutofill({ status: 'found', summary: applyMeta($lastResult.current, true) });
+    };
+
+    const handleIsbn = value => {
+        set('isbn13', value);
+        if (autofill.status !== 'idle') setAutofill({ status: 'idle', summary: null });
+    };
 
     const handleUpload = async event => {
         const file = event.target.files?.[0];
@@ -265,7 +396,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         let translatorIds = [];
         let authorIds = [];
         let seriesEntry = null;
-        const authorNames = form.authors.split(/[,;]/).map(name => name.trim()).filter(Boolean);
+        const authorNames = splitNames(form.authors);
         try {
             const authorRows = [];
             for (const name of authorNames) {
@@ -275,7 +406,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             authorIds = authorRows.map(entry => entry.id);
             if (form.series_name.trim()) seriesEntry = await ensureCatalogEntry({ table: 'series', workspaceId, name: form.series_name, existing: seriesList });
             if (form.publisher.trim()) publisherEntry = await ensureCatalogEntry({ table: 'publishers', workspaceId, name: form.publisher, existing: publishers });
-            const names = form.translators.split(/[,;]/).map(name => name.trim()).filter(Boolean);
+            const names = splitNames(form.translators);
             const entries = [];
             for (const name of names) {
                 const entry = await ensureCatalogEntry({ table: 'translators', workspaceId, name, existing: [...translators, ...entries] });
@@ -286,11 +417,12 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             return toast.error(error.message ?? 'No se pudo guardar la editorial o los traductores');
         }
 
+        const linkedLibid = bookwormsMatch?.libid ?? bookworms?.libid ?? initial.bookworms_libid ?? null;
         const book = {
             ...(isEdit ? { id: initial.id } : {}),
             title: form.title.trim(),
             subtitle: form.subtitle.trim() || null,
-            authors: form.authors.split(/[,;]/).map(name => name.trim()).filter(Boolean),
+            authors: authorNames,
             series_name: seriesEntry?.name ?? null,
             series_id: seriesEntry?.id ?? null,
             series_index: numberOrNull(form.series_index),
@@ -306,7 +438,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             description: form.description.trim() || null,
             isbn13: parsedIsbn?.isbn13 ?? null,
             isbn10: parsedIsbn?.isbn10 ?? null,
-            openlibrary_key: initial.openlibrary_key ?? null,
+            openlibrary_key: olKey ?? null,
             format: form.format || null,
             condition: form.condition || null,
             notes: form.notes.trim() || null,
@@ -325,8 +457,8 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             width_mm: numberOrNull(shape.width_mm),
             height_mm: numberOrNull(shape.height_mm),
             depth_mm: numberOrNull(shape.depth_mm),
-            bookworms_libid: bookworms?.libid ?? initial.bookworms_libid ?? null,
-            digital_available: Boolean(bookworms?.libid ?? initial.bookworms_libid),
+            bookworms_libid: linkedLibid,
+            digital_available: Boolean(linkedLibid),
             spine_color: spineAuto ? (initial.spine_color ?? null) : spineColor,
             spine: { ...spine, manual_color: !spineAuto },
         };
@@ -356,353 +488,269 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         }
     };
 
-    const updateContent = (key, patch) => setContents(current => current.map(item => (item.key === key ? { ...item, ...patch } : item)));
     const isBusy = save.isPending || setReading.isPending;
+    const languageOptions = LANGUAGES.map(language => ({ value: language.name, label: language.name }));
+    const readingLabel = READING_OPTIONS.find(option => option.id === (myReading ?? 'none'))?.label;
 
     const formBody = (
         <>
-                        <Section title='Portada'>
-                            <div className='flex gap-3'>
-                                <div className='w-24 shrink-0'>
-                                    <BookCover book={coverBook} size={PHOTO_SIZE.LIGHTBOX} />
-                                </div>
-                                <div className='flex min-w-0 flex-1 flex-col gap-2'>
-                                    <div className='flex gap-2 overflow-x-auto pb-1'>
-                                        {coverChoices.map(choice => {
-                                            const selected = cover.cover_source === choice.source && (choice.source === 'upload' || choice.source === 'none' || cover.cover_ref === choice.ref);
-                                            return (
-                                                <button
-                                                    key={choice.key}
-                                                    type='button'
-                                                    onClick={() => pickCover(choice)}
-                                                    className={cn('w-12 shrink-0 rounded-md ring-2 ring-transparent', { 'ring-brand': selected })}
-                                                >
-                                                    <BookCover
-                                                        book={{
-                                                            id: initial.id ?? 'draft',
-                                                            title: choice.source === 'none' ? 'Sin portada' : form.title,
-                                                            cover_source: choice.source,
-                                                            cover_ref: choice.ref,
-                                                            cover_r2_key: choice.source === 'upload' ? cover.cover_r2_key : null,
-                                                            cover_crop: choice.source === 'upload' ? cover.cover_crop : null,
-                                                        }}
-                                                    />
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                    <div className='flex flex-wrap gap-2'>
-                                        <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={() => $file.current?.click()}>
-                                            {isUploading ? <Spinner /> : <UploadSimpleIcon />} Subir foto
-                                        </Button>
-                                        <Button type='button' variant='outline' size='sm' onClick={() => setOlSearchOpen(true)}>
-                                            <MagnifyingGlassIcon /> Buscar en Open Library
-                                        </Button>
-                                        <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={() => setExtractorOpen(true)}>
-                                            <CameraIcon /> Extraer de foto
-                                        </Button>
-                                        {cover.cover_source === 'upload' && cover.cover_r2_key && (
-                                            <Button type='button' variant='outline' size='sm' onClick={() => setCropOpen(true)}>
-                                                <CropIcon /> Encuadrar
-                                            </Button>
-                                        )}
-                                    </div>
-                                    <input ref={$file} type='file' accept='image/*' hidden onChange={handleUpload} />
-                                    {cover.cover_treatment === 'ai' && (
-                                        <div className='flex flex-col gap-1.5 rounded-xl bg-amber-500/15 p-2.5 text-xs'>
-                                            <p>Portada redibujada con IA: puede contener errores.</p>
-                                            <div className='flex flex-wrap items-center gap-3'>
-                                                <label className='flex items-center gap-1.5'>
-                                                    <input type='checkbox' checked={cover.cover_ai_reviewed} onChange={event => setCover(current => ({ ...current, cover_ai_reviewed: event.target.checked }))} />
-                                                    Ya la revisé contra el libro
-                                                </label>
-                                                {cover.cover_original_r2_key && (
-                                                    <button type='button' onClick={handleRevertAi} className='underline'>
-                                                        Revertir al original
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </Section>
+            <IsbnHero value={form.isbn13} onChange={handleIsbn} onScan={() => setIsbnScanOpen(true)} onAutofill={handleAutofill} onReplace={handleReplaceAll} status={autofill.status} summary={autofill.summary} />
 
-                        <Section title='Formato'>
-                            <div className='flex flex-wrap gap-1.5'>
-                                {Object.entries(SHAPES).map(([id, item]) => (
-                                    <button
-                                        key={id}
-                                        type='button'
-                                        onClick={() => setShape(current => ({ ...current, cover_shape: id, cover_aspect: item.aspect ?? current.cover_aspect }))}
-                                        className={cn('rounded-full border px-3 py-1 text-xs transition-colors', {
-                                            'border-brand bg-brand/10 text-brand': shape.cover_shape === id,
-                                            'border-border hover:bg-brand/5': shape.cover_shape !== id,
-                                        })}
-                                    >
-                                        {item.name}
-                                    </button>
-                                ))}
-                            </div>
-                            {shape.cover_shape === 'free' && (
-                                <FormRow label='Proporción (ancho / alto)'>
-                                    <Input type='number' step='0.01' min='0.25' max='4' value={shape.cover_aspect} onChange={event => setShape(current => ({ ...current, cover_aspect: event.target.value}))} />
-                                </FormRow>
-                            )}
-                            <div className='flex flex-wrap gap-1.5'>
-                                {Object.entries(SIZE_CLASSES).map(([id, item]) => (
-                                    <button
-                                        key={id}
-                                        type='button'
-                                        onClick={() => setShape(current => ({ ...current, size_class: id }))}
-                                        className={cn('rounded-full border px-3 py-1 text-xs transition-colors', {
-                                            'border-brand bg-brand/10 text-brand': shape.size_class === id,
-                                            'border-border hover:bg-brand/5': shape.size_class !== id,
-                                        })}
-                                    >
-                                        {item.name}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className='grid grid-cols-3 gap-3'>
-                                <FormRow label='Ancho (mm)'>
-                                    <Input type='number' min='0' value={shape.width_mm} onChange={event => setShape(current => ({ ...current, width_mm: event.target.value }))} />
-                                </FormRow>
-                                <FormRow label='Alto (mm)'>
-                                    <Input type='number' min='0' value={shape.height_mm} onChange={event => setShape(current => ({ ...current, height_mm: event.target.value }))} />
-                                </FormRow>
-                                <FormRow label='Grosor (mm)'>
-                                    <Input type='number' min='0' value={shape.depth_mm} onChange={event => setShape(current => ({ ...current, depth_mm: event.target.value }))} />
-                                </FormRow>
-                            </div>
-                        </Section>
+            <div className='grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start'>
+                <FormCard icon={ImageSquareIcon} title='Portada' className={cn('lg:sticky', { 'lg:top-[calc(var(--app-header-h)+4.5rem)]': page, 'lg:top-0': !page })}>
+                    <CoverPanel
+                        book={coverBook}
+                        cover={cover}
+                        choices={coverChoices}
+                        title={form.title}
+                        bookId={bookId}
+                        isUploading={isUploading}
+                        onPick={pickCover}
+                        onUpload={handleUpload}
+                        onSearch={() => setOlSearchOpen(true)}
+                        onExtract={() => setExtractorOpen(true)}
+                        onCrop={() => setCropOpen(true)}
+                        onReviewed={checked => setCover(current => ({ ...current, cover_ai_reviewed: checked }))}
+                        onRevert={handleRevertAi}
+                    />
+                </FormCard>
 
-                        <Section title='Lomo (modo Espina)'>
-                            <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
-                        </Section>
-
-                        <Section title='Datos'>
-                            <FormRow label='Título *'>
-                                <Input value={form.title} onChange={event => set('title', event.target.value)} />
-                            </FormRow>
-                            <FormRow label='Subtítulo'>
-                                <Input value={form.subtitle} onChange={event => set('subtitle', event.target.value)} />
-                            </FormRow>
-                            <FormRow label='Autores (separados por coma)'>
-                                <Input value={form.authors} onChange={event => set('authors', event.target.value)} />
-                            </FormRow>
-                            <div className='grid grid-cols-[1fr_6rem] gap-3'>
-                                <FormRow label='Serie'>
-                                    <Input value={form.series_name} onChange={event => set('series_name', event.target.value)} />
-                                </FormRow>
-                                <FormRow label='Núm.'>
-                                    <Input type='number' inputMode='decimal' value={form.series_index} onChange={event => set('series_index', event.target.value)} />
-                                </FormRow>
-                            </div>
-                            <FormRow label='Editorial'>
-                                <Input list='publisher-options' value={form.publisher} onChange={event => set('publisher', event.target.value)} />
-                                <datalist id='publisher-options'>
-                                    {publishers.map(item => (
+                <div className='flex min-w-0 flex-col gap-4'>
+                    <FormCard icon={BookOpenTextIcon} title='Libro'>
+                        <FieldRow label='Título *'>
+                            <Input value={form.title} onChange={event => set('title', event.target.value)} className='h-11 font-merriweather text-base md:text-base' />
+                        </FieldRow>
+                        <FieldRow label='Subtítulo'>
+                            <Input value={form.subtitle} onChange={event => set('subtitle', event.target.value)} />
+                        </FieldRow>
+                        <FieldRow label='Autores' as='div'>
+                            <NameListInput value={form.authors} onChange={value => set('authors', value)} icon={UserIcon} entries={authorEntries} placeholder='Autor, Autor…' />
+                        </FieldRow>
+                        <div className='grid grid-cols-[minmax(0,1fr)_7rem] gap-3'>
+                            <FieldRow label='Serie'>
+                                <Input list='series-options' value={form.series_name} onChange={event => set('series_name', event.target.value)} />
+                                <datalist id='series-options'>
+                                    {seriesList.map(item => (
                                         <option key={item.id} value={item.name} />
                                     ))}
                                 </datalist>
-                            </FormRow>
-                            <div className='grid grid-cols-[1fr_6rem] gap-3'>
-                                <FormRow label='Edición (2.ª ed., bolsillo…)'>
-                                    <Input value={form.edition} onChange={event => set('edition', event.target.value)} />
-                                </FormRow>
-                                <FormRow label='Año ed.'>
-                                    <Input type='number' inputMode='numeric' value={form.edition_year} onChange={event => set('edition_year', event.target.value)} />
-                                </FormRow>
-                            </div>
-                            <FormRow label='Traductores (separados por coma)'>
-                                <Input value={form.translators} onChange={event => set('translators', event.target.value)} />
-                                {translatorSuggestions.length > 0 && (
-                                    <div className='mt-1.5 flex flex-wrap gap-1.5'>
-                                        {translatorSuggestions.map(item => (
-                                            <button
-                                                key={item.id}
-                                                type='button'
-                                                onClick={() => set('translators', [...form.translators.split(/[,;]/).slice(0, -1).map(name => name.trim()).filter(Boolean), item.name].join(', ') + ', ')}
-                                                className='rounded-full border border-border px-2.5 py-0.5 text-xs hover:bg-brand/5'
-                                            >
-                                                {item.name}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </FormRow>
-                            <datalist id='language-options'>
-                                {LANGUAGES.map(language => (
-                                    <option key={language.name} value={language.name} />
+                            </FieldRow>
+                            <FieldRow label='Número'>
+                                <InputGroup>
+                                    <InputGroupAddon>
+                                        <HashIcon />
+                                    </InputGroupAddon>
+                                    <InputGroupInput type='number' inputMode='decimal' value={form.series_index} onChange={event => set('series_index', event.target.value)} />
+                                </InputGroup>
+                            </FieldRow>
+                        </div>
+                    </FormCard>
+
+                    <FormCard icon={BuildingsIcon} title='Edición'>
+                        <FieldRow label='Editorial'>
+                            <Input list='publisher-options' value={form.publisher} onChange={event => set('publisher', event.target.value)} />
+                            <datalist id='publisher-options'>
+                                {publishers.map(item => (
+                                    <option key={item.id} value={item.name} />
                                 ))}
                             </datalist>
-                            <div className='grid grid-cols-2 gap-3'>
-                                <FormRow label='Título original'>
-                                    <Input value={form.original_title} onChange={event => set('original_title', event.target.value)} />
-                                </FormRow>
-                                <FormRow label='Idioma original'>
-                                    <Input list='language-options' value={form.original_language} onChange={event => set('original_language', event.target.value)} placeholder='Ej. Inglés' />
-                                </FormRow>
-                            </div>
-                            <div className='grid grid-cols-3 gap-3'>
-                                <FormRow label='Año'>
-                                    <Input type='number' inputMode='numeric' value={form.published_year} onChange={event => set('published_year', event.target.value)} />
-                                </FormRow>
-                                <FormRow label='Páginas'>
-                                    <Input type='number' inputMode='numeric' value={form.pages} onChange={event => set('pages', event.target.value)} />
-                                </FormRow>
-                                <FormRow label='Idioma'>
-                                    <Input list='language-options' value={form.language} onChange={event => set('language', event.target.value)} placeholder='Ej. Español' />
-                                </FormRow>
-                            </div>
-                            <FormRow label='ISBN'>
-                                <div className='flex gap-2'>
-                                    <IsbnInput value={form.isbn13} onChange={value => set('isbn13', value)} placeholder='978 …' />
-                                    <Button type='button' variant='outline' size='icon' aria-label='Escanear código de barras' onClick={() => setIsbnScanOpen(true)}>
-                                        <BarcodeIcon />
-                                    </Button>
-                                </div>
-                            </FormRow>
-                            <FormRow label='Descripción'>
-                                <Textarea rows={3} value={form.description} onChange={event => set('description', event.target.value)} />
-                            </FormRow>
-                        </Section>
+                        </FieldRow>
+                        <FieldGrid>
+                            <FieldRow label='Edición'>
+                                <Input value={form.edition} onChange={event => set('edition', event.target.value)} placeholder='2.ª ed., bolsillo…' />
+                            </FieldRow>
+                            <FieldRow label='Año de la edición'>
+                                <InputGroup>
+                                    <InputGroupAddon>
+                                        <CalendarBlankIcon />
+                                    </InputGroupAddon>
+                                    <InputGroupInput type='number' inputMode='numeric' value={form.edition_year} onChange={event => set('edition_year', event.target.value)} />
+                                </InputGroup>
+                            </FieldRow>
+                            <FieldRow label='Año de publicación'>
+                                <InputGroup>
+                                    <InputGroupAddon>
+                                        <CalendarBlankIcon />
+                                    </InputGroupAddon>
+                                    <InputGroupInput type='number' inputMode='numeric' value={form.published_year} onChange={event => set('published_year', event.target.value)} />
+                                </InputGroup>
+                            </FieldRow>
+                            <FieldRow label='Idioma' as='div'>
+                                <OptionSelect icon={TranslateIcon} value={form.language} options={languageOptions} onChange={value => set('language', value)} clearLabel='Sin idioma' placeholder='Elegir' />
+                            </FieldRow>
+                        </FieldGrid>
+                        <FieldRow label='Páginas' as='div'>
+                            <SliderField icon={BookIcon} min={0} max={1500} step={10} unit='pp' value={form.pages} onChange={value => set('pages', value)} />
+                        </FieldRow>
+                        <FieldRow label='Traductores' as='div'>
+                            <NameListInput value={form.translators} onChange={value => set('translators', value)} icon={TranslateIcon} entries={translators} placeholder='Traductor, Traductor…' />
+                        </FieldRow>
+                        <FieldGrid>
+                            <FieldRow label='Título original'>
+                                <Input value={form.original_title} onChange={event => set('original_title', event.target.value)} />
+                            </FieldRow>
+                            <FieldRow label='Idioma original' as='div'>
+                                <OptionSelect icon={TranslateIcon} value={form.original_language} options={languageOptions} onChange={value => set('original_language', value)} clearLabel='Sin idioma' placeholder='Elegir' />
+                            </FieldRow>
+                        </FieldGrid>
+                    </FormCard>
 
-                        <Section title='Mi ejemplar'>
-                            <div className='grid grid-cols-2 gap-3'>
-                                <FormRow label='Estado'>
-                                    <OptionMenu
-                                        value={form.status}
-                                        onChange={value => set('status', value)}
-                                        options={Object.entries(STATUS_OPTIONS).map(([value, label]) => ({ value, label }))}
-                                    />
-                                </FormRow>
-                                <FormRow label='Cantidad (copias)'>
-                                    <div className='flex items-center gap-1'>
-                                        <Button type='button' variant='outline' size='icon' onClick={() => set('quantity', Math.max(1, Number(form.quantity) - 1))}>
-                                            <MinusIcon />
-                                        </Button>
-                                        <Input className='text-center' type='number' inputMode='numeric' min={1} value={form.quantity} onChange={event => set('quantity', event.target.value)} />
-                                        <Button type='button' variant='outline' size='icon' onClick={() => set('quantity', Number(form.quantity) + 1)}>
-                                            <PlusIcon />
-                                        </Button>
-                                    </div>
-                                </FormRow>
-                                <FormRow label='Formato'>
-                                    <OptionMenu value={form.format} options={optionsFor('format')} onChange={value => set('format', value)} />
-                                </FormRow>
-                                <FormRow label='Condición'>
-                                    <OptionMenu value={form.condition} options={optionsFor('condition')} onChange={value => set('condition', value)} />
-                                </FormRow>
-                                <FormRow label='Precio'>
-                                    <Input type='number' inputMode='decimal' value={form.purchase_price} onChange={event => set('purchase_price', event.target.value)} />
-                                </FormRow>
-                                <FormRow label='Adquirido'>
-                                    <Input type='date' value={form.acquired_at} onChange={event => set('acquired_at', event.target.value)} />
-                                </FormRow>
+                    <FormCard icon={PackageIcon} title='Mi ejemplar'>
+                        <FieldGrid>
+                            <FieldRow label='Estado' as='div'>
+                                <OptionSelect value={form.status} options={STATUS_OPTIONS} onChange={value => set('status', value)} />
+                            </FieldRow>
+                            <FieldRow label='Copias' as='div'>
+                                <StepperInput className='h-9 w-full' min={1} value={Math.max(1, Number(form.quantity) || 1)} onChange={value => set('quantity', value)} />
+                            </FieldRow>
+                            <FieldRow label='Formato' as='div'>
+                                <OptionSelect value={form.format} options={optionsFor('format')} onChange={value => set('format', value)} clearLabel='Sin definir' placeholder='Elegir' />
+                            </FieldRow>
+                            <FieldRow label='Condición' as='div'>
+                                <OptionSelect value={form.condition} options={optionsFor('condition')} onChange={value => set('condition', value)} clearLabel='Sin definir' placeholder='Elegir' />
+                            </FieldRow>
+                            <FieldRow label='Precio'>
+                                <InputGroup>
+                                    <InputGroupAddon>
+                                        <CurrencyDollarIcon />
+                                    </InputGroupAddon>
+                                    <InputGroupInput type='number' inputMode='decimal' value={form.purchase_price} onChange={event => set('purchase_price', event.target.value)} />
+                                </InputGroup>
+                            </FieldRow>
+                            <FieldRow label='Adquirido' as='div'>
+                                <DatePicker clearable value={form.acquired_at} onChange={value => set('acquired_at', value)} max={new Date().toISOString().slice(0, 10)} />
+                            </FieldRow>
+                        </FieldGrid>
+                        <FieldRow label='Ubicación' as='div'>
+                            <LocationPicker value={form.shelf_id} onChange={value => set('shelf_id', value)} />
+                        </FieldRow>
+                        <FieldRow label='Rasgos' as='div'>
+                            <div className='flex flex-col gap-2'>
+                                <TraitPicker value={form.traits} onChange={value => set('traits', value)} />
+                                {form.traits.includes('boxset') && <Input value={form.boxset_name} onChange={event => set('boxset_name', event.target.value)} placeholder='Nombre del boxset' />}
                             </div>
-                            <FormRow label='Rasgos especiales'>
-                                <div className='flex flex-col gap-2'>
-                                    <TraitPicker value={form.traits} onChange={value => set('traits', value)} />
-                                    {form.traits.includes('boxset') && <Input value={form.boxset_name} onChange={event => set('boxset_name', event.target.value)} placeholder='Nombre del boxset' />}
-                                </div>
-                            </FormRow>
-                            <FormRow label='Ubicación'>
-                                <LocationPicker value={form.shelf_id} onChange={value => set('shelf_id', value)} />
-                            </FormRow>
-                            <FormRow label='Mi lectura (solo para ti)'>
-                                <div className='flex flex-wrap gap-1.5'>
-                                    {[[null, 'Sin marcar'], ...Object.entries(READING_STATUS).map(([value, info]) => [value, info.label])].map(([value, label]) => (
-                                        <button
-                                            key={label}
-                                            type='button'
-                                            onClick={() => setMyReading(value)}
-                                            className={cn('rounded-full border px-3 py-1 text-xs transition-colors', {
-                                                'border-brand bg-brand/10 text-brand': myReading === value,
-                                                'border-border text-muted-foreground hover:bg-muted': myReading !== value,
-                                            })}
-                                        >
-                                            {label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </FormRow>
-                            <FormRow label='Notas'>
-                                <Textarea rows={3} value={form.notes} onChange={event => set('notes', event.target.value)} />
-                            </FormRow>
-                        </Section>
+                        </FieldRow>
+                        <FieldRow label='Mi lectura' as='div'>
+                            <div className='flex flex-wrap items-center gap-3'>
+                                <IconSegments value={myReading ?? 'none'} options={READING_OPTIONS} onChange={value => setMyReading(value === 'none' ? null : value)} />
+                                <span className='text-xs text-muted-foreground'>{readingLabel}</span>
+                            </div>
+                        </FieldRow>
+                    </FormCard>
 
-                        <Section title='Etiquetas'>
-                            <TagPicker value={tagIds} onChange={setTagIds} suggestions={suggestedTags} />
-                        </Section>
+                    <FormCard icon={TagIcon} title='Etiquetas y notas'>
+                        <TagPicker value={tagIds} onChange={setTagIds} suggestions={tagSuggestions} />
+                        <FieldRow label='Notas'>
+                            <Textarea rows={3} value={form.notes} onChange={event => set('notes', event.target.value)} />
+                        </FieldRow>
+                    </FormCard>
 
-                        <Section title='Sub-libros / contenido'>
-                            <ContentsEditor contents={contents} onChange={setContents} />
-                        </Section>
+                    <FormCard icon={TextAlignLeftIcon} title='Descripción' collapsible defaultOpen={Boolean(form.description)}>
+                        <Textarea rows={5} value={form.description} onChange={event => set('description', event.target.value)} />
+                    </FormCard>
+
+                    <FormCard icon={RulerIcon} title='Formato y medidas' collapsible defaultOpen={false}>
+                        <IconSegments
+                            value={shape.cover_shape}
+                            options={SHAPE_OPTIONS}
+                            onChange={id => setShape(current => ({ ...current, cover_shape: id, cover_aspect: SHAPES[id].aspect ?? current.cover_aspect }))}
+                        />
+                        {shape.cover_shape === 'free' && <SliderField icon={FrameCornersIcon} min={0.25} max={4} step={0.01} value={shape.cover_aspect} onChange={value => setShapeKey('cover_aspect', value)} />}
+                        <SizePicker value={shape.size_class} onChange={value => setShapeKey('size_class', value)} />
+                        <div className='flex flex-col gap-3'>
+                            <SliderField icon={ArrowsVerticalIcon} min={0} max={450} step={5} unit='mm' value={shape.height_mm} onChange={value => setShapeKey('height_mm', value)} />
+                            <SliderField icon={ArrowsHorizontalIcon} min={0} max={350} step={5} unit='mm' value={shape.width_mm} onChange={value => setShapeKey('width_mm', value)} />
+                            <SliderField icon={StackIcon} min={0} max={120} step={1} unit='mm' value={shape.depth_mm} onChange={value => setShapeKey('depth_mm', value)} />
+                        </div>
+                    </FormCard>
+
+                    <FormCard icon={BookIcon} title='Lomo' collapsible defaultOpen={false}>
+                        <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
+                    </FormCard>
+
+                    <FormCard icon={ListNumbersIcon} title='Sub-libros' aside={contents.length > 0 ? contents.length : null} collapsible defaultOpen={contents.length > 0}>
+                        <ContentsEditor contents={contents} onChange={setContents} />
+                    </FormCard>
+                </div>
+            </div>
         </>
     );
 
-
-    const title = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
-    const description = isEdit ? 'Cambia lo que necesites.' : 'Revisa los datos antes de guardarlos; nada se guarda solo.';
+    const heading = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
     const cancel = onCancel ?? (() => onOpenChange(false));
+    const saveButton = (
+        <Button type='button' onClick={handleSave} disabled={isBusy}>
+            {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
+            Guardar
+        </Button>
+    );
 
     return (
         <>
             {page && (
-                <div data-block='BookFormPage' className='mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4'>
-                    <header className='flex flex-col gap-1'>
-                        <h1 className='font-merriweather text-2xl'>{title}</h1>
-                        <p className='text-sm text-muted-foreground'>{description}</p>
-                    </header>
+                <div data-block='BookFormPage' className='mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 pb-4'>
+                    <PageHeader
+                        trail={trail}
+                        title={heading}
+                        actions={
+                            <div className='hidden items-center gap-2 md:flex'>
+                                <Button type='button' variant='ghost' onClick={cancel}>
+                                    Cancelar
+                                </Button>
+                                {saveButton}
+                            </div>
+                        }
+                    />
                     {formBody}
-                    <div className='sticky bottom-20 z-10 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur md:bottom-0'>
+                    <div className='sticky bottom-20 z-10 -mx-4 flex gap-2 border-t bg-background/90 px-4 py-3 backdrop-blur-md md:hidden'>
                         <Button type='button' variant='outline' onClick={cancel}>
                             Cancelar
                         </Button>
-                        <Button type='button' onClick={handleSave} disabled={isBusy}>
-                            {isBusy && <Spinner data-icon='inline-start' />}
+                        <Button type='button' className='flex-1' onClick={handleSave} disabled={isBusy}>
+                            {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
                             Guardar
                         </Button>
                     </div>
                 </div>
             )}
             {!page && (
-            <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-                <ResponsiveDialogContent data-block='BookFormSheet' className='max-h-[92dvh] sm:max-w-xl'>
-                    <ResponsiveDialogHeader>
-                        <ResponsiveDialogTitle className='font-merriweather'>{title}</ResponsiveDialogTitle>
-                        <ResponsiveDialogDescription>{description}</ResponsiveDialogDescription>
-                    </ResponsiveDialogHeader>
+                <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+                    <ResponsiveDialogContent data-block='BookFormSheet' className='max-h-[92dvh] sm:max-w-3xl'>
+                        <ResponsiveDialogHeader>
+                            <ResponsiveDialogTitle className='font-merriweather'>{heading}</ResponsiveDialogTitle>
+                        </ResponsiveDialogHeader>
 
-                    <div className='flex max-h-[62dvh] flex-col gap-6 overflow-y-auto px-4 pb-2 sm:px-0'>
-                        {formBody}
-                    </div>
+                        <div className='flex max-h-[68dvh] flex-col gap-4 overflow-y-auto px-4 pb-2 sm:px-0'>{formBody}</div>
 
-                    <ResponsiveDialogFooter>
-                        <Button type='button' variant='outline' onClick={cancel}>
-                            Cancelar
-                        </Button>
-                        <Button type='button' onClick={handleSave} disabled={isBusy}>
-                            {isBusy && <Spinner data-icon='inline-start' />}
-                            Guardar
-                        </Button>
-                    </ResponsiveDialogFooter>
-                </ResponsiveDialogContent>
-            </ResponsiveDialog>
+                        <ResponsiveDialogFooter className='flex-row sm:justify-end'>
+                            <Button type='button' variant='outline' onClick={cancel}>
+                                Cancelar
+                            </Button>
+                            <Button type='button' className='flex-1 sm:flex-none' onClick={handleSave} disabled={isBusy}>
+                                {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
+                                Guardar
+                            </Button>
+                        </ResponsiveDialogFooter>
+                    </ResponsiveDialogContent>
+                </ResponsiveDialog>
             )}
 
             <OpenLibraryCoverSearchDialog
                 open={olSearchOpen}
                 onOpenChange={setOlSearchOpen}
-                initialQuery={[form.title, form.authors.split(/[,;]/)[0]].filter(Boolean).join(' ')}
+                initialQuery={[form.title, splitNames(form.authors)[0]].filter(Boolean).join(' ')}
                 onPick={choice => {
                     setCustomCovers(current => (current.some(item => item.ref === choice.ref) ? current : [...current, choice]));
                     pickCover(choice);
                 }}
             />
-            <IsbnScanDialog open={isbnScanOpen} onOpenChange={setIsbnScanOpen} onIsbn={isbn => set('isbn13', isbn)} />
+            <IsbnScanDialog
+                open={isbnScanOpen}
+                onOpenChange={setIsbnScanOpen}
+                onIsbn={isbn => {
+                    handleIsbn(isbn);
+                }}
+            />
             <CoverExtractorDialog open={extractorOpen} onOpenChange={setExtractorOpen} onConfirm={handleExtracted} referenceUrl={referenceUrl} />
 
             {cover.cover_r2_key && (

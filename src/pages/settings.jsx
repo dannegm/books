@@ -1,163 +1,108 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
-import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChartBarIcon, CopyIcon, GearSixIcon, LinkSimpleIcon, UsersIcon, PlusIcon, SignOutIcon, ShieldCheckIcon } from '@phosphor-icons/react';
-import { Button } from '@/ui/button';
-import { Input } from '@/ui/input';
-import { Spinner } from '@/ui/spinner';
+import { BuildingsIcon, CaretRightIcon, ChartBarIcon, DeviceMobileIcon, GearSixIcon, PaletteIcon, PlugsConnectedIcon, ShieldCheckIcon, SignOutIcon, SquaresFourIcon, UsersIcon } from '@phosphor-icons/react';
+import { Tabs, TabsList, TabsTrigger } from '@/ui/tabs';
 import { UserAvatar } from '@/ui/user-avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
-import { AiIntegrationSection } from '@/components/settings/ai-integration-section';
-import { CreateWorkspaceForm } from '@/components/workspace/create-workspace-form';
+import { SettingsGroup, SettingsRow } from '@/components/settings/settings-ui';
+import { ThemeSegmented } from '@/components/settings/theme-segmented';
+import { WorkspaceAvatar } from '@/components/layout/workspace-switcher';
 import { useAuth } from '@/providers/auth-provider';
-import { useLibraryData } from '@/providers/library-provider';
 import { useWorkspace } from '@/hooks/use-workspace';
 import { useSettings } from '@/hooks/use-settings';
-import { useConfirm } from '@/hooks/use-confirm';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { myProfileQuery } from '@/queries/workspaces';
-import { createInviteMutation, renameWorkspaceMutation } from '@/queries/workspace-admin';
 import { isBookwormsEnabled } from '@/services/bookworms';
+import { cn } from '@/helpers/utils';
 
-const THEMES = { system: 'Sistema', light: 'Claro', dark: 'Oscuro' };
+const DISPLAY_OPTIONS = [
+    { value: 'cover', label: 'Portada' },
+    { value: 'list', label: 'Lista' },
+    { value: 'spine', label: 'Espina' },
+];
 
-const Card = ({ title, children }) => (
-    <section className='flex flex-col gap-3 rounded-2xl bg-muted/25 p-4'>
-        <h2 className='font-merriweather text-sm text-brand'>{title}</h2>
-        {children}
-    </section>
-);
-
-const Choice = ({ value, options, onChange }) => (
-    <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant='outline' size='sm' />}>{options[value]}</DropdownMenuTrigger>
-        <DropdownMenuContent align='end'>
-            <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-                {Object.entries(options).map(([key, label]) => (
-                    <DropdownMenuRadioItem key={key} value={key}>
-                        {label}
-                    </DropdownMenuRadioItem>
-                ))}
-            </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-    </DropdownMenu>
-);
-
+// Settings home: who you are, then grouped rows. Each group is one scope (account, this library,
+// this device, app-wide); anything bigger opens its own page.
 export const SettingsPage = () => {
     usePageTitle('Ajustes');
-    const queryClient = useQueryClient();
-    const confirm = useConfirm();
     const { user, signOut } = useAuth();
-    const { workspaceId } = useLibraryData();
-    const { workspace, workspaces, setWorkspaceId } = useWorkspace();
+    const { workspace, workspaces } = useWorkspace();
     const { data: profile } = useQuery(myProfileQuery(user?.id, { enabled: !!user }));
-    const [theme, setTheme] = useSettings('theme', 'system');
-    const [workspaceName, setWorkspaceName] = useState(workspace?.name ?? '');
-    const [inviteLink, setInviteLink] = useState(null);
-    const [creating, setCreating] = useState(false);
-
-    const rename = useMutation(renameWorkspaceMutation());
-    const invite = useMutation(createInviteMutation());
-
-    const isOwner = workspace?.owner_id === user?.id;
-
-    const handleRename = async () => {
-        if (!workspaceName.trim() || workspaceName === workspace.name) return;
-        await rename.mutateAsync({ id: workspace.id, name: workspaceName.trim() });
-        await queryClient.invalidateQueries({ queryKey: ['workspaces'] });
-        toast.success('Biblioteca renombrada');
-    };
-
-    const handleInvite = async () => {
-        const token = await invite.mutateAsync({ workspaceId, userId: user.id });
-        const link = `${window.location.origin}/invite/${token}`;
-        setInviteLink(link);
-        await navigator.clipboard?.writeText(link).catch(() => {});
-        toast.success('Enlace copiado (válido 7 días, un solo uso)');
-    };
-
-    if (creating) return <CreateWorkspaceForm onDone={() => setCreating(false)} />;
+    const [display, setDisplay] = useSettings('libraryDisplay', 'cover');
+    const bookworms = isBookwormsEnabled();
 
     return (
-        <section data-block='SettingsPage' className='mx-auto flex max-w-2xl flex-col gap-4 px-4 py-4'>
-            <Breadcrumbs trail={[{ label: 'Ajustes' }]} />
+        <section data-block='SettingsPage' className='mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-4'>
             <h1 className='font-merriweather text-2xl'>Ajustes</h1>
 
-            <div className='flex items-center gap-4 rounded-2xl bg-muted/25 p-4'>
-                <UserAvatar user={profile} size='lg' />
-                <div className='min-w-0'>
-                    <p className='truncate font-merriweather'>{profile?.name}</p>
-                    <p className='truncate text-sm text-muted-foreground'>{user?.email}</p>
+            <Link to='/profile' data-block='SettingsProfileCard' className='surface-paper-link flex items-center gap-4 rounded-2xl p-4'>
+                <UserAvatar user={profile} size='lg' className='size-14 shadow-md shadow-black/10' />
+                <div className='min-w-0 flex-1'>
+                    <p className='truncate font-merriweather text-lg leading-tight'>{profile?.name}</p>
+                    <p className='truncate text-sm text-muted-foreground'>{profile?.email ?? user?.email}</p>
                 </div>
-            </div>
+                <CaretRightIcon className='size-4 shrink-0 text-muted-foreground' />
+            </Link>
 
-            <Card title='Este dispositivo · Apariencia'>
-                <div className='flex items-center justify-between'>
-                    <span className='text-sm'>Tema</span>
-                    <Choice value={theme} options={THEMES} onChange={setTheme} />
-                </div>
-            </Card>
+            <SettingsGroup title='Apariencia'>
+                <SettingsRow icon={PaletteIcon} label='Tema' trailing={<ThemeSegmented />} />
+                <SettingsRow
+                    icon={SquaresFourIcon}
+                    label='Vista de libros'
+                    trailing={
+                        <Tabs value={display} onValueChange={setDisplay}>
+                            <TabsList className='h-9'>
+                                {DISPLAY_OPTIONS.map(option => (
+                                    <TabsTrigger key={option.value} value={option.value} className='px-2.5'>
+                                        {option.label}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </Tabs>
+                    }
+                />
+            </SettingsGroup>
 
-            <Card title='Biblioteca activa'>
-                {workspaces.length > 1 && (
-                    <div className='flex items-center justify-between'>
-                        <span className='text-sm'>Biblioteca activa</span>
-                        <Choice value={workspace.id} options={Object.fromEntries(workspaces.map(item => [item.id, item.name]))} onChange={setWorkspaceId} />
-                    </div>
-                )}
-                {isOwner && (
-                    <div className='flex gap-2'>
-                        <Input value={workspaceName} onChange={event => setWorkspaceName(event.target.value)} onBlur={handleRename} />
-                    </div>
-                )}
-                <div className='flex flex-wrap gap-2'>
-                    <Button variant='outline' size='sm' onClick={handleInvite} disabled={invite.isPending}>
-                        {invite.isPending ? <Spinner /> : <LinkSimpleIcon />} Invitar a alguien
-                    </Button>
-                    <Button variant='outline' size='sm' onClick={() => setCreating(true)}>
-                        <PlusIcon /> Nueva biblioteca
-                    </Button>
-                    <Button variant='outline' size='sm' render={<Link to='/stats' />} nativeButton={false}>
-                        <ChartBarIcon /> Estadísticas
-                    </Button>
-                    <Button variant='outline' size='sm' render={<Link to='/collaborators' />} nativeButton={false}>
-                        <UsersIcon /> Colaboradores
-                    </Button>
-                    <Button variant='outline' size='sm' render={<Link to='/workspace/settings' />} nativeButton={false}>
-                        <GearSixIcon /> Ajustes de la biblioteca
-                    </Button>
-                </div>
-                {inviteLink && (
-                    <button type='button' onClick={() => navigator.clipboard?.writeText(inviteLink)} className='flex items-center gap-2 truncate rounded-xl bg-background p-2 text-left text-xs text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0'>
-                        <CopyIcon /> <span className='truncate'>{inviteLink}</span>
-                    </button>
-                )}
-            </Card>
+            <SettingsGroup title='Biblioteca'>
+                <Link to='/workspaces' className='flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-brand/5'>
+                    <WorkspaceAvatar workspace={workspace} size='lg' />
+                    <span className='min-w-0 flex-1'>
+                        <span className='block truncate font-merriweather'>{workspace?.name}</span>
+                        <span className='block truncate text-xs text-muted-foreground'>{workspaces.length === 1 ? '1 biblioteca' : `${workspaces.length} bibliotecas`}</span>
+                    </span>
+                    <CaretRightIcon className='size-4 shrink-0 text-muted-foreground' />
+                </Link>
+                <SettingsRow icon={GearSixIcon} label='Ajustes de la biblioteca' to='/workspace/settings' />
+                <SettingsRow icon={UsersIcon} label='Colaboradores' to='/collaborators' />
+                <SettingsRow icon={ChartBarIcon} label='Estadísticas' to='/stats' />
+            </SettingsGroup>
 
-            <Card title='Este dispositivo · Inteligencia artificial'>
-                <AiIntegrationSection />
-            </Card>
+            <SettingsGroup title='Este dispositivo'>
+                <SettingsRow icon={DeviceMobileIcon} label='Dispositivo, IA y caché' to='/settings/device' />
+            </SettingsGroup>
 
-            <Card title='Integraciones'>
-                <p className='text-sm text-muted-foreground'>
-                    bookworms (descargas digitales y portadas): <strong>{isBookwormsEnabled() ? 'conectado' : 'sin configurar (VITE_BOOKWORMS_API_KEY)'}</strong>
-                </p>
-            </Card>
+            <SettingsGroup title='Integraciones'>
+                <SettingsRow
+                    icon={PlugsConnectedIcon}
+                    label='bookworms'
+                    hint='Portadas y copias digitales'
+                    trailing={
+                        <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', { 'bg-brand/15 text-brand': bookworms, 'bg-muted text-muted-foreground': !bookworms })}>
+                            {bookworms ? 'Conectado' : 'Sin configurar'}
+                        </span>
+                    }
+                />
+            </SettingsGroup>
 
             {profile?.is_super_admin && (
-                <Card title='Modo admin'>
-                    <p className='text-sm text-muted-foreground'>Usuarios, bibliotecas, depuración y mantenimiento del almacenamiento.</p>
-                    <Button variant='outline' size='sm' className='self-start' render={<Link to='/admin/workspaces' />} nativeButton={false}>
-                        <ShieldCheckIcon /> Abrir panel de admin
-                    </Button>
-                </Card>
+                <SettingsGroup title='Administración'>
+                    <SettingsRow icon={ShieldCheckIcon} label='Modo admin' hint='Usuarios, bibliotecas y mantenimiento' to='/admin' />
+                    <SettingsRow icon={BuildingsIcon} label='Todas las bibliotecas' to='/admin/workspaces' />
+                </SettingsGroup>
             )}
 
-            <Button variant='destructive' onClick={signOut} className='self-start [&>svg]:size-4'>
-                <SignOutIcon /> Cerrar sesión
-            </Button>
+            <SettingsGroup>
+                <SettingsRow icon={SignOutIcon} label='Cerrar sesión' tone='destructive' onClick={() => signOut()} />
+            </SettingsGroup>
         </section>
     );
 };

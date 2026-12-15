@@ -1,112 +1,156 @@
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
-import { Slider } from '@/ui/slider';
+import { ArrowDownIcon, ArrowUpIcon, ArrowUUpLeftIcon, EqualsIcon, FrameCornersIcon, MagicWandIcon, MinusIcon, PaletteIcon, TextAaIcon, UserIcon } from '@phosphor-icons/react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/tabs';
 import { BookSpine } from '@/components/books/book-spine';
+import { ColorSwatch, FieldRow, IconAction, IconSegments, PillToggle, SliderField } from '@/components/books/form-primitives';
 import { SCALE_MAX, SCALE_MIN, SPINE_DECORS, SPINE_FONTS, normalizeSpineDesign } from '@/helpers/spine-design';
 import { cn } from '@/helpers/utils';
 
-const Chip = ({ active, className, ...props }) => (
-    <button type='button' className={cn('rounded-full border px-2.5 py-0.5 text-xs transition-colors', { 'border-brand bg-brand/10 text-brand': active, 'border-border hover:bg-muted': !active }, className)} {...props} />
-);
+const LINES = [
+    { id: 1, label: 'Una línea', icon: MinusIcon },
+    { id: 2, label: 'Doble línea', icon: EqualsIcon },
+];
 
-const Group = ({ label, children }) => (
-    <div className='flex flex-col gap-1.5'>
-        <span className='text-xs font-medium text-muted-foreground'>{label}</span>
-        {children}
+const ORIENTATIONS = [
+    { id: 'up', label: 'Texto hacia arriba', icon: ArrowUpIcon },
+    { id: 'down', label: 'Texto hacia abajo', icon: ArrowDownIcon },
+];
+
+// A small wooden ledge with the spine standing on it (plus a thin neighbour for scale), like the stands.
+const Preview = ({ book, spine }) => (
+    <div data-block='SpinePreview' className='relative flex h-52 items-end justify-center gap-2 overflow-hidden rounded-xl bg-linear-to-b from-muted/30 to-muted/70 px-8 pb-3 shadow-inner shadow-black/10'>
+        <BookSpine book={{ ...book, spine }} />
+        <BookSpine book={{ ...book, spine, id: `${book.id}-b`, pages: 120 }} className='opacity-50' />
+        <span aria-hidden className='absolute inset-x-0 bottom-0 h-3 bg-linear-to-b from-amber-900/35 to-amber-950/45 shadow-sm shadow-black/30' />
     </div>
 );
 
-// Spine design editor with live preview. `value` = books.spine; every change calls onChange(next).
+const ColorTile = ({ label, value, onChange, auto, onAuto }) => (
+    <div className='flex flex-1 flex-col items-center gap-2 rounded-xl border border-border/60 bg-background/50 p-3'>
+        <ColorSwatch value={value} onChange={onChange} label={label} className='size-10' />
+        <span className='text-xs font-medium text-muted-foreground'>{label}</span>
+        {onAuto && (
+            <PillToggle active={auto} icon={MagicWandIcon} onClick={onAuto} className='px-2 py-1'>
+                Auto
+            </PillToggle>
+        )}
+    </div>
+);
+
+// Spine design editor with a live preview on a real BookSpine. `spine` = books.spine; every change calls onSpine(next).
 export const SpineDesigner = ({ book, spine, onSpine, spineColor, spineAuto, onSpineColor, onSpineAuto }) => {
     const design = normalizeSpineDesign(spine);
     const set = patch => onSpine({ ...spine, ...patch });
-    const scale = design.font_scale;
+    const scalePercent = Math.round(design.font_scale * 100);
 
     return (
-        <div data-block='SpineDesigner' className='flex flex-col gap-4 sm:flex-row'>
-            <div className='flex shrink-0 items-end justify-center gap-3 rounded-2xl bg-muted/40 px-6 py-4 sm:self-start'>
-                <BookSpine book={{ ...book, spine }} />
-                <BookSpine book={{ ...book, spine, id: `${book.id}-b`, pages: 120 }} className='opacity-60' />
-            </div>
+        <div data-block='SpineDesigner' className='flex flex-col gap-4'>
+            <Preview book={book} spine={spine} />
 
-            <div className='flex min-w-0 flex-1 flex-col gap-3'>
-                <Group label='Colores'>
-                    <div className='flex flex-wrap items-center gap-2 text-xs'>
-                        <label className='flex items-center gap-1.5'>
-                            Lomo
-                            <input type='color' value={spineColor ?? '#8a6d4b'} onChange={event => { onSpineColor(event.target.value); onSpineAuto(false); }} className='size-7 cursor-pointer rounded-full border bg-transparent p-0' />
-                        </label>
-                        <Chip active={spineAuto} onClick={() => onSpineAuto(true)}>
-                            Automático (de la portada)
-                        </Chip>
-                        <label className='flex items-center gap-1.5'>
-                            Texto
-                            <input type='color' value={design.text_color ?? '#ffffff'} onChange={event => set({ text_color: event.target.value })} className='size-7 cursor-pointer rounded-full border bg-transparent p-0' />
-                        </label>
-                        {spine.text_color && (
-                            <button type='button' onClick={() => set({ text_color: undefined })} className='underline'>
-                                Auto
-                            </button>
-                        )}
-                        <label className='flex items-center gap-1.5'>
-                            Adorno
-                            <input type='color' value={design.accent_color} onChange={event => set({ accent_color: event.target.value })} className='size-7 cursor-pointer rounded-full border bg-transparent p-0' />
-                        </label>
-                    </div>
-                </Group>
+            <Tabs defaultValue='color' className='gap-4'>
+                <TabsList className='w-full group-data-horizontal/tabs:h-10'>
+                    <TabsTrigger value='color'>
+                        <PaletteIcon /> Color
+                    </TabsTrigger>
+                    <TabsTrigger value='text'>
+                        <TextAaIcon /> Texto
+                    </TabsTrigger>
+                    <TabsTrigger value='decor'>
+                        <FrameCornersIcon /> Adorno
+                    </TabsTrigger>
+                </TabsList>
 
-                <Group label='Tipografía'>
-                    <div className='flex flex-wrap gap-1.5'>
-                        {SPINE_FONTS.map(font => (
-                            <Chip key={font.id} active={design.font === font.id} onClick={() => set({ font: font.id })} style={{ fontFamily: font.family, fontWeight: font.weight }}>
-                                {font.label}
-                            </Chip>
-                        ))}
-                    </div>
-                </Group>
+                <TabsContent value='color' className='flex gap-2'>
+                    <ColorTile
+                        label='Lomo'
+                        value={spineColor ?? '#8a6d4b'}
+                        onChange={value => {
+                            onSpineColor(value);
+                            onSpineAuto(false);
+                        }}
+                        auto={spineAuto}
+                        onAuto={() => onSpineAuto(true)}
+                    />
+                    <ColorTile label='Texto' value={design.text_color ?? '#ffffff'} onChange={value => set({ text_color: value })} auto={!spine.text_color} onAuto={() => set({ text_color: undefined })} />
+                    <ColorTile label='Adorno' value={design.accent_color} onChange={value => set({ accent_color: value })} />
+                </TabsContent>
 
-                <Group label={`Tamaño del texto (${Math.round(scale * 100)} %)`}>
-                    <div className='flex items-center gap-3'>
-                        <span className='text-xs'>A</span>
-                        <Slider min={SCALE_MIN} max={SCALE_MAX} step={0.05} value={[scale]} onValueChange={value => set({ font_scale: Array.isArray(value) ? value[0] : value })} />
-                        <span className='text-base'>A</span>
-                        {scale !== 1 && (
-                            <button type='button' aria-label='Restablecer tamaño' onClick={() => set({ font_scale: 1 })} className='text-muted-foreground [&>svg]:size-4'>
-                                <ArrowCounterClockwiseIcon />
-                            </button>
-                        )}
+                <TabsContent value='text' className='flex flex-col gap-4'>
+                    <div className='grid grid-cols-2 gap-2 sm:grid-cols-5'>
+                        {SPINE_FONTS.map(font => {
+                            const active = design.font === font.id;
+                            return (
+                                <button
+                                    key={font.id}
+                                    type='button'
+                                    aria-pressed={active}
+                                    onClick={() => set({ font: font.id })}
+                                    className={cn('flex flex-col items-center gap-0.5 rounded-xl border px-2 py-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', {
+                                        'border-brand bg-brand/10 text-brand': active,
+                                        'border-border/60 bg-background/50 hover:bg-brand/5': !active,
+                                    })}
+                                >
+                                    <span style={{ fontFamily: font.family, fontWeight: font.weight }} className='text-2xl leading-none'>
+                                        Aa
+                                    </span>
+                                    <span className='max-w-full truncate text-[0.65rem] text-muted-foreground'>{font.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
-                </Group>
 
-                <Group label='Texto'>
-                    <div className='flex flex-wrap gap-1.5'>
-                        <Chip active={design.lines === 1} onClick={() => set({ lines: 1 })}>
-                            Una línea
-                        </Chip>
-                        <Chip active={design.lines === 2} onClick={() => set({ lines: 2 })}>
-                            Doble línea
-                        </Chip>
-                        <Chip active={design.orientation === 'up'} onClick={() => set({ orientation: 'up' })}>
-                            Texto ↑
-                        </Chip>
-                        <Chip active={design.orientation === 'down'} onClick={() => set({ orientation: 'down' })}>
-                            Texto ↓
-                        </Chip>
-                        <Chip active={design.show_author} onClick={() => set({ show_author: !design.show_author })}>
-                            Mostrar autor
-                        </Chip>
+                    <div className='flex items-center gap-2'>
+                        <SliderField
+                            className='flex-1'
+                            icon={TextAaIcon}
+                            min={Math.round(SCALE_MIN * 100)}
+                            max={Math.round(SCALE_MAX * 100)}
+                            step={5}
+                            unit='%'
+                            value={scalePercent}
+                            onChange={value => value !== '' && set({ font_scale: Math.min(SCALE_MAX, Math.max(SCALE_MIN, Number(value) / 100)) })}
+                        />
+                        {design.font_scale !== 1 && <IconAction label='Restablecer tamaño' icon={ArrowUUpLeftIcon} size='icon-sm' onClick={() => set({ font_scale: 1 })} />}
                     </div>
-                </Group>
 
-                <Group label='Adornos'>
-                    <div className='flex flex-wrap gap-1.5'>
-                        {SPINE_DECORS.map(decor => (
-                            <Chip key={decor.id} active={design.decor === decor.id} onClick={() => set({ decor: decor.id, band: undefined })}>
-                                {decor.label}
-                            </Chip>
-                        ))}
+                    <div className='flex flex-wrap items-center gap-3'>
+                        <IconSegments value={design.lines} options={LINES} onChange={value => set({ lines: value })} />
+                        <IconSegments value={design.orientation} options={ORIENTATIONS} onChange={value => set({ orientation: value })} />
+                        <PillToggle active={design.show_author} icon={UserIcon} onClick={() => set({ show_author: !design.show_author })}>
+                            Autor
+                        </PillToggle>
                     </div>
-                </Group>
-            </div>
+                </TabsContent>
+
+                <TabsContent value='decor'>
+                    <FieldRow as='div'>
+                        <div className='grid grid-cols-5 gap-2'>
+                            {SPINE_DECORS.map(decor => {
+                                const active = design.decor === decor.id;
+                                return (
+                                    <button
+                                        key={decor.id}
+                                        type='button'
+                                        aria-pressed={active}
+                                        aria-label={decor.label}
+                                        onClick={() => set({ decor: decor.id, band: undefined })}
+                                        className={cn('flex flex-col items-center gap-1 rounded-xl border p-1.5 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', {
+                                            'border-brand bg-brand/10': active,
+                                            'border-border/60 bg-background/50 hover:bg-brand/5': !active,
+                                        })}
+                                    >
+                                        <span className='relative block h-16 w-full overflow-hidden rounded-md bg-muted/50'>
+                                            <span className='absolute top-1 left-1/2 origin-top -translate-x-1/2 scale-[0.32]'>
+                                                <BookSpine book={{ ...book, title: '', authors: [], pages: 260, id: 'decor-thumb', spine: { ...spine, decor: decor.id } }} />
+                                            </span>
+                                        </span>
+                                        <span className='max-w-full truncate text-[0.6rem] text-muted-foreground'>{decor.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </FieldRow>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 };

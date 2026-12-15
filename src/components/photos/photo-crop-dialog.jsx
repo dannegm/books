@@ -5,6 +5,9 @@ import {
     ArrowCounterClockwiseIcon,
     FlipHorizontalIcon,
     FlipVerticalIcon,
+    ArrowUUpLeftIcon,
+    CheckIcon,
+    MagnifyingGlassMinusIcon,
     MagnifyingGlassPlusIcon,
 } from '@phosphor-icons/react';
 import {
@@ -18,6 +21,7 @@ import { Slider } from '@/ui/slider';
 import { Button } from '@/ui/button';
 import { Spinner } from '@/ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
+import { IconAction } from '@/components/books/form-primitives';
 import { getPhotoFlipStyle } from '@/helpers/photo-crop';
 import { cn } from '@/helpers/utils';
 
@@ -129,7 +133,7 @@ export const PhotoCropDialog = ({ src, photo, open, onOpenChange, onSave, aspect
                 <div className='flex flex-col gap-2 px-4 sm:px-0'>
                     <div
                         style={{ aspectRatio: aspect }}
-                        className='relative mx-auto mt-4 w-full max-w-64 overflow-hidden rounded-2xl bg-muted ring-1 ring-foreground/10'
+                        className='relative mx-auto mt-4 w-full max-w-64 overflow-hidden rounded-2xl bg-muted shadow-lg ring-1 shadow-black/20 ring-foreground/10'
                     >
                         {/* Flip is applied as its own outer wrap around the
                             whole cropper viewport, not fed into it — react-
@@ -167,96 +171,46 @@ export const PhotoCropDialog = ({ src, photo, open, onOpenChange, onSave, aspect
                         </div>
                     </div>
 
-                    <div className='mx-auto my-4 flex w-full max-w-64 items-center gap-3'>
-                        <MagnifyingGlassPlusIcon className='size-4 shrink-0 text-muted-foreground' />
-                        <Slider
-                            value={zoom}
-                            onValueChange={setZoom}
-                            min={MIN_ZOOM}
-                            max={MAX_ZOOM}
-                            step={0.05}
-                        />
+                    <div className='mx-auto mt-4 flex w-full max-w-64 items-center gap-3 text-muted-foreground'>
+                        <MagnifyingGlassMinusIcon className='size-4 shrink-0' />
+                        <Slider value={zoom} onValueChange={setZoom} min={MIN_ZOOM} max={MAX_ZOOM} step={0.05} />
+                        <MagnifyingGlassPlusIcon className='size-4 shrink-0' />
                     </div>
 
-                    <div className='mx-auto flex w-full max-w-64 items-center justify-center gap-2'>
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        type='button'
-                                        variant='outline'
-                                        size='icon'
-                                        onClick={rotateLeft}
-                                    />
-                                }
-                            >
-                                <ArrowCounterClockwiseIcon />
-                                <span className='sr-only'>Rotar a la izquierda</span>
-                            </TooltipTrigger>
-                            <TooltipContent>Rotar a la izquierda</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        type='button'
-                                        variant='outline'
-                                        size='icon'
-                                        onClick={rotateRight}
-                                    />
-                                }
-                            >
-                                <ArrowClockwiseIcon />
-                                <span className='sr-only'>Rotar a la derecha</span>
-                            </TooltipTrigger>
-                            <TooltipContent>Rotar a la derecha</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        type='button'
-                                        variant='outline'
-                                        size='icon'
-                                        onClick={() => setFlipX(current => !current)}
-                                        className={cn(flipX && 'bg-accent text-accent-foreground')}
-                                    />
-                                }
-                            >
-                                <FlipHorizontalIcon />
-                                <span className='sr-only'>Voltear horizontal</span>
-                            </TooltipTrigger>
-                            <TooltipContent>Voltear horizontal</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        type='button'
-                                        variant='outline'
-                                        size='icon'
-                                        onClick={() => setFlipY(current => !current)}
-                                        className={cn(flipY && 'bg-accent text-accent-foreground')}
-                                    />
-                                }
-                            >
-                                <FlipVerticalIcon />
-                                <span className='sr-only'>Voltear vertical</span>
-                            </TooltipTrigger>
-                            <TooltipContent>Voltear vertical</TooltipContent>
-                        </Tooltip>
+                    <div className='mx-auto my-3 flex w-full max-w-64 items-center justify-center gap-0.5 rounded-xl bg-muted/70 p-0.5 shadow-inner shadow-black/10'>
+                        {[
+                            { label: 'Rotar a la izquierda', icon: ArrowCounterClockwiseIcon, onClick: rotateLeft, active: false },
+                            { label: 'Rotar a la derecha', icon: ArrowClockwiseIcon, onClick: rotateRight, active: false },
+                            { label: 'Voltear horizontal', icon: FlipHorizontalIcon, onClick: () => setFlipX(current => !current), active: flipX },
+                            { label: 'Voltear vertical', icon: FlipVerticalIcon, onClick: () => setFlipY(current => !current), active: flipY },
+                        ].map(action => (
+                            <Tooltip key={action.label}>
+                                <TooltipTrigger
+                                    render={
+                                        <button
+                                            type='button'
+                                            aria-label={action.label}
+                                            aria-pressed={action.active}
+                                            onClick={action.onClick}
+                                            className={cn('flex h-9 flex-1 items-center justify-center rounded-lg transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:size-4', {
+                                                'bg-background text-brand shadow-sm shadow-black/15': action.active,
+                                                'text-muted-foreground hover:text-foreground active:bg-background/60': !action.active,
+                                            })}
+                                        />
+                                    }
+                                >
+                                    <action.icon />
+                                </TooltipTrigger>
+                                <TooltipContent>{action.label}</TooltipContent>
+                            </Tooltip>
+                        ))}
                     </div>
                 </div>
 
-                <ResponsiveDialogFooter>
-                    <Button type='button' variant='outline' onClick={handleReset}>
-                        Restablecer
-                    </Button>
-
-                    <div className='hidden sm:block flex-1' />
-
+                <ResponsiveDialogFooter className='flex-row items-center sm:justify-between'>
+                    <IconAction label='Restablecer' icon={ArrowUUpLeftIcon} onClick={handleReset} />
                     <Button onClick={handleSave} disabled={isSaving || !cropSize}>
-                        {isSaving && <Spinner data-icon='inline-start' />}
+                        {isSaving ? <Spinner data-icon='inline-start' /> : <CheckIcon />}
                         Guardar
                     </Button>
                 </ResponsiveDialogFooter>

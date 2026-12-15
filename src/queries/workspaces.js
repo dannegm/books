@@ -36,11 +36,11 @@ export const updateFavoriteStatsMutation = () => ({
     },
 });
 
-export const createWorkspaceMutation = () => ({
-    mutationFn: async ({ name, userId }) => {
+export const createWorkspaceMutation = (opts = {}) => ({
+    mutationFn: async ({ name, userId, color }) => {
         const client = supabase();
         const id = nanoid(8);
-        const { error } = await client.from('workspaces').insert({ id, name, owner_id: userId });
+        const { error } = await client.from('workspaces').insert({ id, name, owner_id: userId, ...(color ? { color } : {}) });
         if (error) throw error;
         // Owner is also a member, so membership is a single check everywhere.
         const { error: memberError } = await client
@@ -48,8 +48,30 @@ export const createWorkspaceMutation = () => ({
             .insert({ workspace_id: id, user_id: userId });
         if (memberError) throw memberError;
         await seedWorkspaceOptionLists(client, id);
-        return { id, name };
+        return { id, name, color };
     },
+    ...opts,
+});
+
+// Per-workspace counts for the overview cards (head counts: no rows travel).
+export const workspaceStatsQuery = (workspaceIds = [], opts = {}) => ({
+    queryKey: ['workspace-stats', workspaceIds],
+    queryFn: async () => {
+        const count = async (table, id) => {
+            const { count: total, error } = await supabase().from(table).select('*', { count: 'exact', head: true }).eq('workspace_id', id);
+            if (error) throw error;
+            return total ?? 0;
+        };
+        const entries = await Promise.all(
+            workspaceIds.map(async id => {
+                const [books, stands, members] = await Promise.all([count('books', id), count('stands', id), count('workspace_members', id)]);
+                return [id, { books, stands, members }];
+            }),
+        );
+        return Object.fromEntries(entries);
+    },
+    enabled: workspaceIds.length > 0,
+    ...opts,
 });
 
 export const workspaceQuery = (id, opts = {}) => ({
@@ -64,10 +86,10 @@ export const workspaceQuery = (id, opts = {}) => ({
 });
 
 export const updateWorkspaceMutation = (opts = {}) => ({
-    mutationFn: async ({ id, name }) => {
+    mutationFn: async ({ id, name, color }) => {
         const { data, error } = await supabase()
             .from('workspaces')
-            .update({ name, updated_at: new Date().toISOString() })
+            .update({ name, ...(color ? { color } : {}), updated_at: new Date().toISOString() })
             .eq('id', id)
             .select()
             .single();

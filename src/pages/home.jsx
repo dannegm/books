@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
-import { BooksIcon, GearSixIcon, PlusIcon } from '@phosphor-icons/react';
+import { BooksIcon, GearSixIcon, MagnifyingGlassIcon, PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { useNavigate } from '@tanstack/react-router';
@@ -17,7 +17,7 @@ import { usePageTitle } from '@/hooks/use-page-title';
 import { buildBookSearch } from '@/helpers/library';
 
 const VIEWS = ['books', 'authors', 'stands', 'series', 'tags', 'publishers', 'translators'];
-const HEADER_OFFSET = 206; // sticky global header (3.5rem) + the home's own header
+const HEADER_OFFSET = 180; // sticky global header (3.5rem) + the home's own toolbar
 
 export const HomePage = () => {
     const [manageTagsOpen, setManageTagsOpen] = useState(false);
@@ -76,7 +76,22 @@ export const HomePage = () => {
         }
         if (view === 'publishers' || view === 'translators') return <CatalogView kind={view} books={libraryBooks} query={query} />;
         if (matched && matched.length === 0) {
-            return <p className='py-16 text-center text-sm text-muted-foreground'>Sin resultados para “{query}”.</p>;
+            return (
+                <Empty className='mt-6 border'>
+                    <EmptyHeader>
+                        <EmptyMedia variant='icon'>
+                            <MagnifyingGlassIcon />
+                        </EmptyMedia>
+                        <EmptyTitle>Sin resultados</EmptyTitle>
+                        <EmptyDescription>“{query}”</EmptyDescription>
+                    </EmptyHeader>
+                    <EmptyContent>
+                        <Button variant='outline' onClick={() => setQuery(null)}>
+                            Limpiar búsqueda
+                        </Button>
+                    </EmptyContent>
+                </Empty>
+            );
         }
         if (view === 'stands') return <StandsView books={matched ?? libraryBooks} mode={mode} />;
         return <LibraryView view={view} books={libraryBooks} matched={matched} query={query} mode={mode} tags={tags} scrollPaddingStart={HEADER_OFFSET} />;
@@ -85,9 +100,10 @@ export const HomePage = () => {
     return (
         <div data-block='HomePage' className='mx-auto flex max-w-5xl flex-col px-4'>
             {!query && <StatsPanel />}
-            <header className='sticky top-(--app-header-h) z-20 -mx-4 flex flex-col gap-2 bg-background/95 px-4 pt-3 pb-2 backdrop-blur'>
+            <header data-block='HomeToolbar' className='engraved sticky top-(--app-header-h) z-20 -mx-4 flex flex-col gap-2 bg-background/90 px-4 pt-3 pb-2.5 backdrop-blur-md'>
                 <div className='flex items-center gap-2'>
                     <SearchBox value={query} onChange={value => setQuery(value || null)} />
+                    <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} />
                     <AddBookMenu onManual={openNew} />
                 </div>
                 <div className='flex items-center gap-2'>
@@ -95,14 +111,13 @@ export const HomePage = () => {
                         <ViewTabs view={view} onChange={setView} />
                     </div>
                     {view === 'tags' ? (
-                        <Button variant='outline' size='sm' onClick={() => setManageTagsOpen(true)}>
+                        <Button variant='outline' className='h-10 rounded-xl' onClick={() => setManageTagsOpen(true)}>
                             <GearSixIcon /> Administrar
                         </Button>
                     ) : (
                         <DisplayModeToggle value={mode} onChange={setMode} />
                     )}
                 </div>
-                <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} />
             </header>
             {renderBody()}
             <TagsManagerDialog open={manageTagsOpen} onOpenChange={setManageTagsOpen} />

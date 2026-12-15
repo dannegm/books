@@ -42,7 +42,7 @@ function DrawerOverlay({ className, ...props }) {
         <DialogPrimitive.Backdrop
             data-slot='drawer-overlay'
             className={cn(
-                'fixed inset-0 z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+                'fixed inset-0 z-50 bg-black/25 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
                 className,
             )}
             {...props}
@@ -193,7 +193,7 @@ function DrawerContent({ className, children, disableContentDrag = false, ...pro
                 data-slot='drawer-content'
                 style={{ '--drawer-drag-y': '0px' }}
                 className={cn(
-                    'fixed inset-x-0 bottom-0 z-50 flex h-auto max-h-[80vh] min-h-0 flex-col overflow-hidden rounded-t-xl border-t bg-popover text-sm text-popover-foreground outline-none translate-y-(--drawer-drag-y) data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom',
+                    'fixed inset-x-0 bottom-0 z-50 flex h-auto max-h-[80vh] min-h-0 flex-col overflow-hidden surface-float rounded-t-2xl border-b-0 text-sm text-popover-foreground outline-none translate-y-(--drawer-drag-y) data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom',
                     className,
                 )}
                 {...(disableContentDrag ? null : contentDragHandlers)}

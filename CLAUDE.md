@@ -100,3 +100,7 @@ Steps 1–10 of `books-plan.md` §15 were implemented in one pass at the owner's
 ## Stuffbox import
 
 `pnpm import:stuffbox --location=<id> [--workspace=<id>] [--apply] [--copy-photos]` (`scripts/import-from-stuffbox.mjs`): dry-run by default; direct children of the root location become repisas; infers the books workspace from shared members; signs in with an email OTP using the app's publishable key (RLS applies; no service role key).
+
+## Account, settings and admin (stuffbox parity)
+
+Routes: `/profile`, `/settings` (home of grouped rows), `/settings/device`, `/workspaces`, `/workspace/new`, `/workspace/$id`, `/workspace/settings`, `/collaborators`, `/admin` (overview) with `/admin/{workspaces,users,settings}`. `useUserSetting(key, default)` (hooks/use-settings.js) syncs per-user settings through `user_settings`. Shared UI ported from stuffbox into `src/ui` (calendar, date-picker, checkbox, tabs, card, color-picker, stepper-input, number-scrubber, input-group, select-search, responsive-dropdown-menu, responsive-popover…). Book form: ISBN hero first with autocomplete (`components/books/isbn-hero.jsx`, `resolveIsbn`). Statistics are a chart dashboard (`components/stats/*`, SVG/CSS only). Skeuomorphic surfaces live in `css/utilities.css` (`surface-paper`, `surface-raised`, `surface-inset`, `ledge`, `grain`…).

@@ -1,8 +1,9 @@
-import { CaretDownIcon, ListBulletsIcon, MagnifyingGlassIcon, PlusIcon, RowsIcon, SquaresFourIcon, XIcon, BarcodeIcon, PencilSimpleLineIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, FunnelIcon, ListBulletsIcon, MagnifyingGlassIcon, PlusIcon, RowsIcon, SquaresFourIcon, XIcon, BarcodeIcon, PencilSimpleLineIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
+import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from '@/ui/responsive-popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { cn } from '@/helpers/utils';
 
@@ -22,8 +23,8 @@ const TabButton = ({ active, className, children, ...props }) => (
         role='tab'
         aria-selected={active}
         className={cn(
-            'relative flex h-11 flex-1 items-center justify-center rounded-md text-sm font-medium text-foreground/60 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-            { 'bg-background text-foreground shadow-sm shadow-black/10': active },
+            'relative flex h-9 flex-1 items-center justify-center gap-0.5 rounded-lg border border-transparent px-2 text-sm font-medium text-foreground/60 transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+            { 'surface-raised text-foreground': active },
             className,
         )}
         {...props}
@@ -33,35 +34,35 @@ const TabButton = ({ active, className, children, ...props }) => (
 );
 
 // Tabs: Stands / Libros / Autores / Más (Series, Tags, Editoriales, Traductores). "Más" takes the label of
-// the chosen view while one of them is active.
+// the chosen view while one of them is active. Recessed track, raised thumb.
 export const ViewTabs = ({ view, onChange }) => {
     const isMore = MORE_VIEWS.includes(view);
     return (
-        <div role='tablist' className='flex rounded-lg bg-muted p-0.75'>
+        <div role='tablist' data-block='ViewTabs' className='surface-inset flex gap-0.5 rounded-xl p-0.75'>
             {MAIN_VIEWS.map(value => (
                 <TabButton key={value} active={view === value} onClick={() => onChange(value)}>
                     {VIEW_LABEL[value]}
                 </TabButton>
             ))}
-            <DropdownMenu>
-                <DropdownMenuTrigger render={<TabButton active={isMore} />}>
+            <ResponsiveDropdownMenu>
+                <ResponsiveDropdownMenuTrigger render={<TabButton active={isMore} />}>
                     {isMore ? VIEW_LABEL[view] : 'Más'}
-                    <CaretDownIcon className='ml-1 size-3' />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align='end'>
+                    <CaretDownIcon className='size-3' />
+                </ResponsiveDropdownMenuTrigger>
+                <ResponsiveDropdownMenuContent align='end'>
                     {MORE_VIEWS.map(value => (
-                        <DropdownMenuItem key={value} onClick={() => onChange(value)}>
+                        <ResponsiveDropdownMenuItem key={value} onClick={() => onChange(value)} className={cn({ 'text-brand': view === value })}>
                             {VIEW_LABEL[value]}
-                        </DropdownMenuItem>
+                        </ResponsiveDropdownMenuItem>
                     ))}
-                </DropdownMenuContent>
-            </DropdownMenu>
+                </ResponsiveDropdownMenuContent>
+            </ResponsiveDropdownMenu>
         </div>
     );
 };
 
 export const DisplayModeToggle = ({ value, onChange }) => (
-    <div className='flex rounded-lg bg-muted p-0.5'>
+    <div data-block='DisplayModeToggle' className='surface-inset flex rounded-xl p-0.5'>
         {DISPLAY_MODES.map(mode => (
             <Tooltip key={mode.value}>
                 <TooltipTrigger
@@ -70,8 +71,8 @@ export const DisplayModeToggle = ({ value, onChange }) => (
                             type='button'
                             aria-label={mode.label}
                             onClick={() => onChange(mode.value)}
-                            className={cn('flex-center size-8 rounded-md text-foreground/60 transition-colors [&>svg]:size-4', {
-                                'bg-background text-foreground shadow-sm shadow-black/10': value === mode.value,
+                            className={cn('flex-center size-8 rounded-lg border border-transparent text-foreground/60 transition-all hover:text-foreground [&>svg]:size-4', {
+                                'surface-raised text-foreground': value === mode.value,
                             })}
                         />
                     }
@@ -91,7 +92,7 @@ export const SearchBox = ({ value, onChange }) => (
             value={value}
             onChange={event => onChange(event.target.value)}
             placeholder='Buscar título, autor, serie, ISBN…'
-            className='h-10 rounded-xl pr-9 pl-9'
+            className='surface-inset h-10 rounded-xl border-transparent bg-transparent pr-9 pl-9 focus-visible:bg-background'
             enterKeyHint='search'
         />
         {value && (
@@ -103,38 +104,60 @@ export const SearchBox = ({ value, onChange }) => (
 );
 
 export const AddBookMenu = ({ onManual }) => (
-    <DropdownMenu>
-        <DropdownMenuTrigger render={<Button size='icon' className='size-10 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90' aria-label='Agregar libro' />}>
+    <ResponsiveDropdownMenu>
+        <ResponsiveDropdownMenuTrigger render={<Button size='icon' className='btn-raised size-10 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90' aria-label='Agregar libro' />}>
             <PlusIcon weight='bold' />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='end'>
-            <DropdownMenuItem render={<Link to='/scan' />}>
+        </ResponsiveDropdownMenuTrigger>
+        <ResponsiveDropdownMenuContent align='end'>
+            <ResponsiveDropdownMenuItem render={<Link to='/scan' />}>
                 <BarcodeIcon /> Escanear ISBN
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onManual}>
+            </ResponsiveDropdownMenuItem>
+            <ResponsiveDropdownMenuItem onClick={onManual}>
                 <PencilSimpleLineIcon /> Agregar a mano
-            </DropdownMenuItem>
-        </DropdownMenuContent>
-    </DropdownMenu>
+            </ResponsiveDropdownMenuItem>
+        </ResponsiveDropdownMenuContent>
+    </ResponsiveDropdownMenu>
 );
 
+// Etiquetas filter: one compact button (with the active tag) that opens a popover on desktop / drawer on mobile.
 export const TagFilterBar = ({ tags, value, onChange }) => {
     if (tags.length === 0) return null;
+    const active = tags.find(tag => tag.id === value);
     return (
-        <div className='flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]'>
-            {tags.map(tag => (
-                <button
-                    key={tag.id}
-                    type='button'
-                    onClick={() => onChange(value === tag.id ? null : tag.id)}
-                    className={cn('shrink-0 rounded-full border px-2.5 py-1 text-xs transition-colors', {
-                        'border-brand bg-brand/10 text-brand': value === tag.id,
-                        'border-border text-muted-foreground hover:bg-muted': value !== tag.id,
-                    })}
-                >
-                    {tag.name}
-                </button>
-            ))}
-        </div>
+        <ResponsivePopover>
+            <ResponsivePopoverTrigger
+                render={
+                    <Button variant='outline' size='icon' aria-label='Filtrar por etiqueta' className={cn('relative size-10 rounded-xl', { 'border-brand/50 text-brand': active })} />
+                }
+            >
+                <FunnelIcon weight={active ? 'fill' : 'regular'} />
+                {active && <span className='absolute -top-1 -right-1 size-2.5 rounded-full bg-brand ring-2 ring-background' />}
+            </ResponsivePopoverTrigger>
+            <ResponsivePopoverContent align='end' className='w-80 gap-3'>
+                <div className='flex items-center justify-between'>
+                    <p className='font-merriweather text-sm'>Etiquetas</p>
+                    {active && (
+                        <Button variant='ghost' size='xs' onClick={() => onChange(null)}>
+                            <XIcon /> Quitar
+                        </Button>
+                    )}
+                </div>
+                <div className='flex max-h-72 flex-wrap gap-1.5 overflow-y-auto'>
+                    {tags.map(tag => (
+                        <button
+                            key={tag.id}
+                            type='button'
+                            onClick={() => onChange(value === tag.id ? null : tag.id)}
+                            className={cn('rounded-full border px-3 py-1.5 text-xs transition-colors', {
+                                'border-brand bg-brand/10 text-brand': value === tag.id,
+                                'border-border text-muted-foreground hover:bg-muted': value !== tag.id,
+                            })}
+                        >
+                            {tag.name}
+                        </button>
+                    ))}
+                </div>
+            </ResponsivePopoverContent>
+        </ResponsivePopover>
     );
 };

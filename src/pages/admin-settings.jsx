@@ -7,6 +7,7 @@ import { Spinner } from '@/ui/spinner';
 import { Switch } from '@/ui/switch';
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/ui/field';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { AppSettingsEditor } from '@/components/admin/app-settings-editor';
 import { BREAKPOINT_INDICATOR_POSITIONS, BREAKPOINT_INDICATOR_POSITION_LABELS } from '@/components/debug/breakpoint-indicator';
 import { useSettings } from '@/hooks/use-settings';
 import { usePageTitle } from '@/hooks/use-page-title';
@@ -15,7 +16,7 @@ import { optimizeStorage } from '@/services/uploads';
 import { parseUA } from '@/helpers/ua-parser';
 
 const Card = ({ icon: Icon, block, children }) => (
-    <div data-block={block} className='flex items-start gap-3 rounded-2xl bg-muted/25 p-4'>
+    <div data-block={block} className='surface-paper flex items-start gap-3 rounded-2xl p-4'>
         <span className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand [&>svg]:size-4.5'>
             <Icon />
         </span>
@@ -67,19 +68,21 @@ export const AdminSettingsPage = () => {
 
     return (
         <div data-block='AdminSettingsPage' className='flex flex-col gap-4'>
+            <AppSettingsEditor />
+
             <Card icon={BugIcon} block='AdminDebugCard'>
                 <FieldGroup>
                     <Field orientation='horizontal'>
                         <FieldContent>
                             <FieldLabel htmlFor='admin-debug-mode'>Modo debug</FieldLabel>
-                            <FieldDescription>Resalta bloques y no guarda calificaciones en la baraja. Solo en este dispositivo (localStorage), no en la base de datos.</FieldDescription>
+                            <FieldDescription>Resalta bloques y no guarda calificaciones. Solo este dispositivo.</FieldDescription>
                         </FieldContent>
                         <Switch id='admin-debug-mode' checked={debug} onCheckedChange={setDebug} />
                     </Field>
                     <Field orientation='horizontal'>
                         <FieldContent>
                             <FieldLabel htmlFor='admin-breakpoint-indicator'>Indicador de breakpoint</FieldLabel>
-                            <FieldDescription>Muestra el breakpoint activo y el tamaño de la ventana en una esquina. También local.</FieldDescription>
+                            <FieldDescription>Breakpoint y tamaño de ventana en una esquina.</FieldDescription>
                         </FieldContent>
                         <Switch id='admin-breakpoint-indicator' checked={indicator} onCheckedChange={setIndicator} />
                     </Field>
@@ -112,7 +115,7 @@ export const AdminSettingsPage = () => {
             <Card icon={DatabaseIcon} block='AdminStorageCard'>
                 <Field>
                     <FieldLabel>Optimizar almacenamiento</FieldLabel>
-                    <FieldDescription>Busca imágenes en R2 (solo bajo books/) que ningún libro referencia, como subidas interrumpidas o libros borrados, y las elimina.</FieldDescription>
+                    <FieldDescription>Elimina de R2 (solo books/) las imágenes que ningún libro usa.</FieldDescription>
                     <Button type='button' variant='outline' className='mt-1 self-start' disabled={optimize.isPending} onClick={handleOptimize}>
                         {optimize.isPending ? <Spinner /> : <BroomIcon />} Optimizar almacenamiento
                     </Button>
@@ -127,8 +130,7 @@ export const AdminSettingsPage = () => {
             {environment && (
                 <Card icon={MonitorIcon} block='AdminEnvironmentCard'>
                     <FieldLabel>Entorno detectado</FieldLabel>
-                    <FieldDescription>Este dispositivo y navegador; útil para reproducir problemas de pantalla.</FieldDescription>
-                    <div className='mt-3 flex flex-col gap-2'>
+                                        <div className='mt-3 flex flex-col gap-2'>
                         <InfoRow label='Navegador' value={environment.browser} />
                         <InfoRow label='Sistema' value={environment.os} />
                         <InfoRow label='Dispositivo' value={environment.device} />

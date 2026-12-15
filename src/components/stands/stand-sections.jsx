@@ -180,7 +180,7 @@ export const StandSection = ({ stand, shelves, booksByShelf, mode, showEdit = tr
                     </Button>
                 )}
                 <Link to='/stand/$id' params={{ id: stand.id }} className='group mr-auto flex min-w-0 items-center gap-2'>
-                    <h2 className='truncate font-merriweather text-lg'>{stand.name}</h2>
+                    <h2 className='text-emboss truncate font-merriweather text-lg font-bold'>{stand.name}</h2>
                     <span className='text-xs text-muted-foreground'>{total}</span>
                     <CaretRightIcon className='size-4 text-muted-foreground transition-transform group-hover:translate-x-1' />
                 </Link>

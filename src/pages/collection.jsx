@@ -40,7 +40,7 @@ const CollectionPage = ({ title, subtitle, leading, books, mode, setMode, isLoad
                 <Empty className='border'>
                     <EmptyHeader>
                         <EmptyTitle>No hay libros aquí</EmptyTitle>
-                        <EmptyDescription>Esta colección no tiene libros en tu estantería.</EmptyDescription>
+                        <EmptyDescription>Nada de esta colección está en tu estantería.</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             ) : (

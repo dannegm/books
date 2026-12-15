@@ -1,8 +1,7 @@
-import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BarcodeIcon, HeartIcon, PencilSimpleLineIcon, ShoppingCartIcon } from '@phosphor-icons/react';
+import { BarcodeIcon, HeartIcon, PencilSimpleLineIcon, PlusIcon, ShoppingCartIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/ui/empty';
 import { BookGrid } from '@/components/library/book-grid';
@@ -33,16 +32,18 @@ export const WishlistPage = () => {
 
     return (
         <div data-block='WishlistPage' className='mx-auto flex max-w-5xl flex-col gap-6 px-4 py-4'>
-            <Breadcrumbs trail={[{ label: 'Deseos' }]} />
-            <header className='flex items-center justify-between gap-2'>
-                <h1 className='font-merriweather text-2xl'>Deseos</h1>
+            <header data-block='WishlistHeader' className='engraved flex items-center justify-between gap-2 pb-3'>
+                <div className='flex items-baseline gap-2'>
+                    <h1 className='text-emboss font-merriweather text-2xl font-bold'>Deseos</h1>
+                    {wishlist.length > 0 && <span className='font-merriweather text-sm text-muted-foreground tabular-nums'>{wishlist.length}</span>}
+                </div>
                 <div className='flex items-center gap-2'>
                     <DisplayModeToggle value={mode} onChange={setMode} />
-                    <Button variant='outline' size='sm' render={<Link to='/scan' search={{ status: 'wishlist' }} />} nativeButton={false}>
-                        <BarcodeIcon /> Escanear
+                    <Button variant='outline' className='h-10 rounded-xl' aria-label='Escanear' render={<Link to='/scan' search={{ status: 'wishlist' }} />} nativeButton={false}>
+                        <BarcodeIcon /> <span className='hidden sm:inline'>Escanear</span>
                     </Button>
-                    <Button size='sm' onClick={openNew}>
-                        <PencilSimpleLineIcon /> A mano
+                    <Button className='h-10 rounded-xl' aria-label='A mano' onClick={openNew}>
+                        <PencilSimpleLineIcon /> <span className='hidden sm:inline'>A mano</span>
                     </Button>
                 </div>
             </header>
@@ -53,11 +54,13 @@ export const WishlistPage = () => {
                         <EmptyMedia variant='icon'>
                             <HeartIcon />
                         </EmptyMedia>
-                        <EmptyTitle className='font-merriweather'>Nada en tu lista de deseos</EmptyTitle>
-                        <EmptyDescription>Escanea o agrega los libros que quieres conseguir.</EmptyDescription>
+                        <EmptyTitle>Nada en tu lista de deseos</EmptyTitle>
+                        <EmptyDescription>Escanea o agrega libros que quieres conseguir.</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
-                        <Button onClick={openNew}>Agregar</Button>
+                        <Button onClick={openNew}>
+                            <PlusIcon /> Agregar
+                        </Button>
                     </EmptyContent>
                 </Empty>
             ) : (
@@ -65,7 +68,7 @@ export const WishlistPage = () => {
                     books={wishlist}
                     mode={mode}
                     renderExtra={book => (
-                        <Button variant='secondary' size='xs' onClick={() => markOwned(book)}>
+                        <Button variant='outline' size='xs' onClick={() => markOwned(book)}>
                             <ShoppingCartIcon /> Ya lo tengo
                         </Button>
                     )}
@@ -74,7 +77,7 @@ export const WishlistPage = () => {
 
             {archived.length > 0 && (
                 <section className='flex flex-col gap-2'>
-                    <h2 className='font-merriweather text-sm text-muted-foreground'>Vendidos y perdidos</h2>
+                    <h2 className='engraved pb-2 font-merriweather text-sm font-bold text-muted-foreground'>Vendidos y perdidos</h2>
                     <BookGrid books={archived} mode='list' />
                 </section>
             )}

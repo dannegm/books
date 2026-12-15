@@ -44,7 +44,7 @@ export const StandsSkeleton = () => (
 export const AuthorsSkeleton = () => (
     <div data-block='AuthorsSkeleton' className='grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3'>
         {repeat(9, index => (
-            <div key={index} className='flex items-center gap-3 rounded-2xl bg-muted/25 p-3'>
+            <div key={index} className='flex items-center gap-3 surface-paper rounded-2xl p-3'>
                 <Skeleton className='size-14 shrink-0 rounded-full' />
                 <div className='flex flex-1 flex-col gap-2'>
                     <Skeleton className='h-4 w-3/4' />
@@ -75,7 +75,7 @@ export const SeriesSkeleton = () => (
 export const CardsSkeleton = () => (
     <div data-block='CardsSkeleton' className='grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2 lg:grid-cols-3'>
         {repeat(9, index => (
-            <div key={index} className='flex flex-col gap-3 rounded-2xl bg-muted/25 p-4'>
+            <div key={index} className='flex flex-col gap-3 surface-paper rounded-2xl p-4'>
                 <Skeleton className='h-5 w-2/3' />
                 <Skeleton className='h-5 w-16 rounded-full' />
             </div>
@@ -99,22 +99,30 @@ export const LibraryLoading = ({ view }) => {
     return <Skeletons />;
 };
 
-// Book detail: cover + title block + sections.
+// Book detail: hero sheet (cover + title block), then the two columns of sections.
 export const BookDetailSkeleton = () => (
-    <div data-block='BookDetailSkeleton' className='mx-auto flex max-w-3xl flex-col gap-6 px-4 pt-6'>
-        <div className='flex gap-4'>
-            <Skeleton className='aspect-book w-32 shrink-0 rounded-lg sm:w-40' />
-            <div className='flex flex-1 flex-col gap-3 pt-2'>
+    <div data-block='BookDetailSkeleton' className='mx-auto flex max-w-4xl flex-col gap-4 px-4 pt-6'>
+        <div className='surface-paper flex flex-col gap-5 rounded-3xl p-5 sm:flex-row sm:p-7'>
+            <Skeleton className='aspect-book mx-auto w-40 shrink-0 rounded-md sm:mx-0 sm:w-52' />
+            <div className='flex flex-1 flex-col items-center gap-3 pt-2 sm:items-start'>
                 <Skeleton className='h-8 w-3/4' />
                 <Skeleton className='h-4 w-1/2' />
-                <Skeleton className='h-4 w-1/3' />
+                <Skeleton className='h-6 w-28 rounded-full' />
                 <div className='flex gap-2 pt-2'>
                     <Skeleton className='h-6 w-16 rounded-full' />
                     <Skeleton className='h-6 w-20 rounded-full' />
                 </div>
             </div>
         </div>
-        <Skeleton className='h-24 w-full rounded-2xl' />
-        <Skeleton className='h-40 w-full rounded-2xl' />
+        <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]'>
+            <div className='flex flex-col gap-4'>
+                <Skeleton className='h-28 w-full rounded-2xl' />
+                <Skeleton className='h-40 w-full rounded-2xl' />
+            </div>
+            <div className='flex flex-col gap-4'>
+                <Skeleton className='h-32 w-full rounded-2xl' />
+                <Skeleton className='h-24 w-full rounded-2xl' />
+            </div>
+        </div>
     </div>
 );

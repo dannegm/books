@@ -77,7 +77,7 @@ const buildGroupRows = ({ view, books, tags, width }) => {
 };
 
 const LetterHeader = ({ letter }) => (
-    <h2 className='sticky top-(--app-header-h) z-0 pt-4 pb-1.5 font-merriweather text-lg text-brand/70'>{letter}</h2>
+    <h2 className='sticky top-(--app-header-h) z-0 flex items-center gap-3 pt-5 pb-2 font-merriweather text-lg font-bold text-brand/70 after:h-px after:flex-1 after:bg-border/70'>{letter}</h2>
 );
 
 // The scrollable body of the home tabs Libros / Autores / Series / Tags
@@ -136,7 +136,7 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                 return <BookItem book={row.book} mode='list' query={query} />;
             case 'spines':
                 return (
-                    <div className='flex items-end gap-1 border-b-4 border-brand/20 pb-0 pt-3'>
+                    <div className='flex items-end gap-1 border-b-4 border-(--wood-lo) pt-3 pb-0'>
                         {row.items.map(book => (
                             <BookItem key={book.id} book={book} mode='spine' />
                         ))}

@@ -49,10 +49,10 @@ export const CatalogView = ({ kind, books, query }) => {
     }
 
     return (
-        <ul data-block='CatalogView' className='flex flex-col py-2'>
+        <ul data-block='CatalogView' className='flex flex-col gap-2 py-3'>
             {rows.map(({ entry, count, rating }) => (
                 <li key={entry.id}>
-                    <Link to={config.path} params={{ id: entry.id }} className='flex items-center gap-3 border-b border-border/60 px-1 py-3 hover:bg-brand/5'>
+                    <Link to={config.path} params={{ id: entry.id }} className='surface-paper-link flex items-center gap-3 rounded-xl px-3.5 py-3'>
                         <span className='min-w-0 flex-1 truncate font-merriweather'>{entry.name}</span>
                         {rating !== null && (
                             <span className='flex items-center gap-1 text-xs text-brand [&>svg]:size-3.5'>
