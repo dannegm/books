@@ -24,7 +24,7 @@ import { BookSpine } from '@/components/books/book-spine';
 import { QuantityBadge } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { Plank, StandFrame } from '@/components/stands/stand-frame';
-import { DIM_OTHERS, DropFeedbackProvider, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, DropFeedbackProvider, dragClickGuard, DropGap, TARGET_CLASS, bookDropCollision, gapShiftStyle, useDropFeedback, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { createShelfMutation, deleteShelfMutation, updateShelfMutation } from '@/queries/stands';
 import { useLibraryData } from '@/providers/library-provider';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -191,7 +191,7 @@ const Container = ({ id, books, mode, selection, onToggle, onMoveHere, wrap, sel
                     </div>
                 ))}
                 {feedback.cross && feedback.index >= books.length && <DropGap width={feedback.width} />}
-                {books.length === 0 && !selecting && <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>}
+                {books.length === 0 && !selecting && !feedback.cross && <p className='self-center py-4 text-sm text-muted-foreground italic'>Arrastra libros aquí</p>}
             </div>
         </SortableContext>
     );
@@ -290,6 +290,7 @@ export const StandEditor = ({ stand, mode }) => {
     };
 
     const handleDragEnd = ({ active, over }) => {
+        dragClickGuard.end();
         setActiveId(null);
         clear();
         if (!over) return;
@@ -333,7 +334,7 @@ export const StandEditor = ({ stand, mode }) => {
     return (
         <div data-block='StandEditor' data-dragging={Boolean(activeId) && !activeId.startsWith('shelf:')} className='group/dnd flex flex-col gap-4'>
             {selecting && (
-                <div className='sticky top-14 z-20 flex items-center justify-between gap-2 rounded-xl bg-brand px-3 py-2 text-sm text-brand-foreground shadow-md'>
+                <div className='sticky top-[calc(var(--app-header-h)+3.5rem)] z-20 flex items-center justify-between gap-2 rounded-xl bg-brand px-3 py-2 text-sm text-brand-foreground shadow-md'>
                     <span>
                         {selection.size} {selection.size === 1 ? 'seleccionado' : 'seleccionados'} · toca un “+” para moverlos ahí
                     </span>
@@ -342,7 +343,14 @@ export const StandEditor = ({ stand, mode }) => {
                     </Button>
                 </div>
             )}
-            <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => setActiveId(String(active.id))} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => { setActiveId(null); clear(); }}>
+            <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={({ active }) => {
+                    dragClickGuard.start();
+                    setActiveId(String(active.id));
+                }} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => {
+                    dragClickGuard.end();
+                    setActiveId(null);
+                    clear();
+                }}>
                 <DropFeedbackProvider value={feedback}>
                 <StandFrame style={stand.style}>
                     <SortableContext items={standShelves.map(shelf => `shelf:${shelf.id}`)} strategy={verticalListSortingStrategy}>

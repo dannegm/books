@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { CopyIcon, DotsThreeVerticalIcon, MapPinIcon, MinusIcon, PencilSimpleIcon, PlusIcon, StarIcon, TrashIcon } from '@phosphor-icons/react';
 import { normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
+import { TraitList } from '@/components/books/trait-chips';
 import { Skeleton } from '@/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
@@ -276,6 +277,12 @@ export const BookDetailPage = () => {
                     )}
                 </div>
             </Section>
+
+            {(book.traits ?? []).length > 0 && (
+                <Section title='Rasgos de este ejemplar'>
+                    <TraitList book={book} />
+                </Section>
+            )}
 
             <Section title='Mi lectura'>
                 <div className='flex flex-wrap gap-1.5'>

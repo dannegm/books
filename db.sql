@@ -212,7 +212,7 @@ create table if not exists books.books (
                   check (cover_shape in ('portrait', 'landscape', 'square', 'free')),
   cover_aspect    real not null default 0.6667 check (cover_aspect > 0.2 and cover_aspect < 5),
   size_class      text not null default 'standard'
-                  check (size_class in ('pocket', 'standard', 'large', 'xlarge')),
+                  check (size_class in ('miniature', 'pocket', 'standard', 'large', 'xlarge', 'giant')),
   width_mm        int,
   height_mm       int,
   depth_mm        int,
@@ -228,6 +228,9 @@ create table if not exists books.books (
   -- AI review of translation + edition (workspace-shared; personal stars live in book_reading).
   -- { translation:{rating,review}, edition:{rating,review}, confidence, basedOn, caveats, sources[], model, web, generated_at }
   ai_review       jsonb,
+  -- Special traits of this copy (ids from src/constants/book-traits.js): signed, damaged, dust_jacket, …
+  traits          text[] not null default '{}',
+  boxset_name     text,                                  -- name of the box set when the 'boxset' trait is on
   digital_available boolean not null default false,
 
   created_at      timestamptz not null default now(),

@@ -17,7 +17,7 @@ import { usePageTitle } from '@/hooks/use-page-title';
 import { buildBookSearch } from '@/helpers/library';
 
 const VIEWS = ['books', 'authors', 'stands', 'series', 'tags', 'publishers', 'translators'];
-const HEADER_OFFSET = 150;
+const HEADER_OFFSET = 206; // sticky global header (3.5rem) + the home's own header
 
 const LoadingGrid = () => (
     <div className='grid grid-cols-3 gap-3 pt-4'>
@@ -93,7 +93,7 @@ export const HomePage = () => {
     return (
         <div data-block='HomePage' className='mx-auto flex max-w-5xl flex-col px-4'>
             {!query && <StatsPanel />}
-            <header className='sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-background/95 px-4 pt-3 pb-2 backdrop-blur'>
+            <header className='sticky top-(--app-header-h) z-20 -mx-4 flex flex-col gap-2 bg-background/95 px-4 pt-3 pb-2 backdrop-blur'>
                 <div className='flex items-center gap-2'>
                     <SearchBox value={query} onChange={value => setQuery(value || null)} />
                     <AddBookMenu onManual={openNew} />

@@ -7,7 +7,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { ShelfRow, StandSection } from '@/components/stands/stand-sections';
 import { StandFormDialog } from '@/components/stands/stand-form-dialog';
 import { useLibraryData } from '@/providers/library-provider';
-import { DropFeedbackProvider, bookDropCollision, useDropFeedbackState } from '@/components/stands/drop-feedback';
+import { DropFeedbackProvider, bookDropCollision, dragClickGuard, useDropFeedbackState } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { TRAY, useBookMoves } from '@/hooks/use-book-moves';
 import { sortByShelfOrder } from '@/helpers/library';
@@ -48,6 +48,7 @@ export const StandsView = ({ books, mode }) => {
     const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }));
 
     const handleDragEnd = ({ active, over }) => {
+        dragClickGuard.end();
         setActiveId(null);
         clear();
         if (!over) return;
@@ -57,7 +58,14 @@ export const StandsView = ({ books, mode }) => {
     const activeBook = activeId ? owned.find(book => book.id === activeId) : null;
 
     return (
-        <DndContext sensors={sensors} collisionDetection={bookDropCollision} onDragStart={({ active }) => setActiveId(String(active.id))} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => { setActiveId(null); clear(); }}>
+        <DndContext sensors={sensors} collisionDetection={bookDropCollision} onDragStart={({ active }) => {
+            dragClickGuard.start();
+            setActiveId(String(active.id));
+        }} onDragMove={track} onDragEnd={handleDragEnd} onDragCancel={() => {
+            dragClickGuard.end();
+            setActiveId(null);
+            clear();
+        }}>
         <DropFeedbackProvider value={feedback}>
         <div data-block='StandsView' data-dragging={Boolean(activeId)} className='group/dnd flex flex-col gap-4'>
             {stands.length === 0 && (

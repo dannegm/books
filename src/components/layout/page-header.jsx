@@ -5,7 +5,7 @@ import { Button } from '@/ui/button';
 export const PageHeader = ({ title, subtitle, leading, actions }) => {
     const router = useRouter();
     return (
-        <header data-block='PageHeader' className='sticky top-0 z-20 -mx-4 flex items-center gap-3 bg-background/95 px-4 py-3 backdrop-blur'>
+        <header data-block='PageHeader' className='sticky top-(--app-header-h) z-20 -mx-4 flex items-center gap-3 bg-background/95 px-4 py-3 backdrop-blur'>
             <Button variant='ghost' size='icon' aria-label='Volver' onClick={() => router.history.back()}>
                 <ArrowLeftIcon />
             </Button>

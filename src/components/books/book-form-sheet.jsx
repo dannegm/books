@@ -14,6 +14,7 @@ import {
 import { LANGUAGES, normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
+import { TraitPicker } from '@/components/books/trait-chips';
 import { Textarea } from '@/ui/textarea';
 import { Spinner } from '@/ui/spinner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
@@ -105,6 +106,8 @@ const toForm = (book, translatorsById) => ({
     shelf_id: book.shelf_id ?? null,
     notes: book.notes ?? '',
     description: book.description ?? '',
+    traits: book.traits ?? [],
+    boxset_name: book.boxset_name ?? '',
 });
 
 const numberOrNull = value => (value === '' || value == null ? null : Number(value));
@@ -306,6 +309,8 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             format: form.format || null,
             condition: form.condition || null,
             notes: form.notes.trim() || null,
+            traits: form.traits,
+            boxset_name: form.traits.includes('boxset') ? form.boxset_name.trim() || null : null,
             status: form.status,
             quantity: Math.max(1, Number(form.quantity) || 1),
             purchase_price: numberOrNull(form.purchase_price),
@@ -596,6 +601,12 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                     <Input type='date' value={form.acquired_at} onChange={event => set('acquired_at', event.target.value)} />
                                 </FormRow>
                             </div>
+                            <FormRow label='Rasgos especiales'>
+                                <div className='flex flex-col gap-2'>
+                                    <TraitPicker value={form.traits} onChange={value => set('traits', value)} />
+                                    {form.traits.includes('boxset') && <Input value={form.boxset_name} onChange={event => set('boxset_name', event.target.value)} placeholder='Nombre del boxset' />}
+                                </div>
+                            </FormRow>
                             <FormRow label='Ubicación'>
                                 <LocationPicker value={form.shelf_id} onChange={value => set('shelf_id', value)} />
                             </FormRow>

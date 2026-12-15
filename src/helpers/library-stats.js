@@ -1,3 +1,4 @@
+import { SIZE_CLASSES } from '@/helpers/book-shape';
 import { keyCase } from '@/helpers/strings';
 import { normalizeLanguage } from '@/helpers/languages';
 
@@ -39,7 +40,7 @@ export const computeLibraryStats = ({ books, shelves, stands, tags, publishers, 
     const formats = tally(book => book.format?.trim() || 'Sin formato');
     const languages = tally(book => normalizeLanguage(book.language) || 'Sin idioma');
     const conditions = tally(book => book.condition?.trim() || 'Sin estado');
-    const sizes = tally(book => book.size_class);
+    const sizes = tally(book => SIZE_CLASSES[book.size_class]?.name ?? book.size_class);
     const authorsTally = tally(book => book.authors);
     const publishersTally = tally(book => publishersById.get(book.publisher_id)?.name ?? book.publisher);
     const translatorsTally = tally(book => (book.book_translators ?? []).map(link => translatorsById.get(link.translator_id)?.name));

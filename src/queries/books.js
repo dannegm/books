@@ -43,6 +43,7 @@ const BOOK_COLUMNS = [
     'cover_r2_key', 'cover_crop', 'spine_color', 'bookworms_libid', 'digital_available', 'cover_shape', 'cover_aspect',
     'size_class', 'width_mm', 'height_mm', 'depth_mm', 'cover_treatment', 'cover_ai_model', 'cover_ai_reviewed', 'cover_original_r2_key',
     'publisher_id', 'series_id', 'edition', 'edition_year', 'original_title', 'original_language', 'spine',
+    'traits', 'boxset_name',
 ];
 
 const pickColumns = book => Object.fromEntries(BOOK_COLUMNS.filter(key => key in book).map(key => [key, book[key]]));

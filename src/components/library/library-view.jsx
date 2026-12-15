@@ -77,7 +77,7 @@ const buildGroupRows = ({ view, books, tags, width }) => {
 };
 
 const LetterHeader = ({ letter }) => (
-    <h2 className='sticky top-0 z-0 pt-4 pb-1.5 font-merriweather text-lg text-brand/70'>{letter}</h2>
+    <h2 className='sticky top-(--app-header-h) z-0 pt-4 pb-1.5 font-merriweather text-lg text-brand/70'>{letter}</h2>
 );
 
 // The scrollable body of the home tabs Libros / Autores / Series / Tags
@@ -178,7 +178,7 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                 <VirtualRows rows={rows} renderRow={renderRow} getKey={getKey} estimateSize={view === 'books' && mode === 'cover' ? 220 : 120} scrollPaddingStart={scrollPaddingStart} handleRef={handleRef} />
             )}
             {showRail && (
-                <IndexRail items={RAIL_ITEMS} available={available} onSelect={handleSelect} className='top-40 right-0 bottom-24 lg:bottom-6' />
+                <IndexRail items={RAIL_ITEMS} available={available} onSelect={handleSelect} className='top-[calc(var(--app-header-h)+10rem)] right-0 bottom-24 lg:bottom-6' />
             )}
         </div>
     );

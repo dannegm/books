@@ -64,13 +64,13 @@ export const AppShell = () => {
             <GlobalSearchProvider>
                 <SidebarProvider>
                     <AppSidebar />
-                    <SidebarInset className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6'>
-                        {/* The home has its own search field; every other page gets this slim bar on mobile. */}
-                        {pathname !== '/' && (
-                            <div data-block='MobileSearchBar' className='sticky top-0 z-20 bg-background/95 px-4 pt-3 pb-1 backdrop-blur md:hidden'>
+                    <SidebarInset style={{ '--app-header-h': '3.5rem' }} className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6'>
+                        {/* Global header: the search box is reachable from every page (pages' own sticky bars sit below it). */}
+                        <div data-block='AppHeader' className='sticky top-0 z-30 flex h-(--app-header-h) items-center border-b border-border/50 bg-background/95 px-4 backdrop-blur'>
+                            <div className='mx-auto w-full max-w-2xl'>
                                 <SearchTrigger />
                             </div>
-                        )}
+                        </div>
                         <Outlet />
                     </SidebarInset>
                     <BottomNav pathname={pathname} />

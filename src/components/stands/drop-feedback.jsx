@@ -1,6 +1,10 @@
 import { createContext, useContext, useState } from 'react';
 import { closestCenter, closestCorners, pointerWithin } from '@dnd-kit/core';
-import { PlusIcon } from '@phosphor-icons/react';
+import { BookCover } from '@/components/books/book-cover';
+import { BookSpine } from '@/components/books/book-spine';
+import { useLibraryData } from '@/providers/library-provider';
+import { useSettings } from '@/hooks/use-settings';
+import { cn } from '@/helpers/utils';
 import { TRAY, containerOf } from '@/hooks/use-book-moves';
 
 // Live feedback while a book is dragged: which repisa will receive it, where, and (for a repisa the book
@@ -17,18 +21,25 @@ export const useDropFeedback = containerId => {
     return { isTarget, cross: isTarget && feedback.sourceId !== containerId, index: feedback?.index ?? 0, width: feedback?.width ?? 0 };
 };
 
-// The slot the book will take: book-sized, solid brand color and an unmistakable "Aquí".
-export const DropGap = ({ width }) => (
-    <div aria-hidden data-block='DropGap' className='pointer-events-none relative z-10 -ml-1.5 w-0 shrink-0 self-stretch'>
-        <div
-            style={{ '--gap-w': `${width}px` }}
-            className='absolute bottom-0 left-0 flex aspect-book w-(--gap-w) flex-col items-center justify-center gap-1 rounded-sm border-2 border-brand bg-brand/30 text-xs font-bold text-brand shadow-[0_0_1rem_var(--color-brand)] [&>svg]:size-6'
-        >
-            <PlusIcon weight='bold' />
-            Aquí
+// The slot the book will take: a translucent "ghost" of the dragged book itself, at its real size.
+export const DropGap = ({ width }) => {
+    const feedback = useContext(DropFeedbackContext);
+    const { booksById } = useLibraryData();
+    const [mode] = useSettings('libraryDisplay', 'cover');
+    const book = feedback ? booksById.get(feedback.bookId) : null;
+    const spine = mode === 'spine';
+
+    return (
+        <div aria-hidden data-block='DropGap' className='pointer-events-none relative z-10 -ml-1.5 w-0 shrink-0 self-end'>
+            <div
+                style={{ '--gap-w': `${width}px` }}
+                className={cn('absolute bottom-0 left-0 rounded-sm opacity-55 outline-2 outline-offset-2 outline-brand/70 outline-dashed saturate-75', { 'w-(--gap-w)': !spine })}
+            >
+                {book && (spine ? <BookSpine book={book} /> : <BookCover book={book} />)}
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 // Names the repisa that will receive the book (only on the target).
 export const DropLabel = ({ children }) => (
@@ -64,9 +75,40 @@ export const useDropFeedbackState = ({ resolveDrop, owned }) => {
         const drop = resolveDrop(active, over, [active.id], owned);
         if (!drop) return setFeedback(null);
         const source = owned.find(book => book.id === active.id);
-        const next = { ...drop, sourceId: source ? containerOf(source) : TRAY, width: active.rect.current.initial?.width ?? 80 };
-        setFeedback(prev => (prev && prev.containerId === next.containerId && prev.index === next.index && prev.sourceId === next.sourceId ? prev : next));
+        const next = { ...drop, bookId: String(active.id), sourceId: source ? containerOf(source) : TRAY, width: active.rect.current.initial?.width ?? 80 };
+        setFeedback(prev => (prev && prev.containerId === next.containerId && prev.index === next.index && prev.sourceId === next.sourceId && prev.bookId === next.bookId ? prev : next));
     };
 
     return { feedback, track, clear: () => setFeedback(null) };
 };
+
+// A drag must never be read as a click (a link opening the book, or the editor toggling a selection).
+// The browser still fires `click` when the pointer is released over the element it started on, and
+// dnd-kit's own click blocker is not enough (a blocked click lets the anchor navigate by default).
+// So: swallow every click in the capture phase from drag start until shortly after it ends.
+let suppressClicksUntil = 0;
+
+if (typeof window !== 'undefined') {
+    window.addEventListener(
+        'click',
+        event => {
+            if (Date.now() >= suppressClicksUntil) return;
+            event.preventDefault();
+            event.stopPropagation();
+        },
+        true,
+    );
+}
+
+export const dragClickGuard = {
+    start: () => {
+        // Safety net: if a drag ever fails to report its end, clicks come back after 10 s instead of never.
+        suppressClicksUntil = Date.now() + 10000;
+    },
+    end: () => {
+        suppressClicksUntil = Date.now() + 350;
+    },
+};
+
+// Stops the browser's native HTML5 drag of anchors/images, which fights with dnd-kit's pointer drag.
+export const preventNativeDrag = event => event.preventDefault();

@@ -9,7 +9,7 @@ import { Button } from '@/ui/button';
 import { Plank, StandFrame, useStandSkin } from '@/components/stands/stand-frame';
 import { getBookScale } from '@/helpers/book-shape';
 import { sortByShelfOrder } from '@/helpers/library';
-import { DIM_OTHERS, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
+import { DIM_OTHERS, preventNativeDrag, DropGap, DropLabel, TARGET_CLASS, gapShiftStyle, useDropFeedback } from '@/components/stands/drop-feedback';
 import { useSettings } from '@/hooks/use-settings';
 import { cn } from '@/helpers/utils';
 
@@ -25,6 +25,7 @@ const SortableCell = ({ id, className, style, shift, children }) => {
             ref={setNodeRef}
             style={{ ...style, ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
             className={cn(className, 'cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'opacity-40': isDragging })}
+            onDragStart={preventNativeDrag}
             {...listeners}
         >
             {children}
@@ -57,7 +58,7 @@ export const ShelfRow = ({ title, books, mode, className, containerId }) => {
     const feedback = useDropFeedback(containerId);
     const cells = (
         <>
-            {books.length === 0 && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
+            {books.length === 0 && !feedback.cross && <p className='self-center rounded-full bg-background/75 px-3 py-1 text-xs text-muted-foreground italic'>{containerId ? 'Arrastra libros aquí' : 'Repisa vacía'}</p>}
             {books.map((book, position) => (
                 <Fragment key={book.id}>
                 {feedback.cross && feedback.index === position && <DropGap width={feedback.width} />}

@@ -4,6 +4,7 @@ import { BookCover } from '@/components/books/book-cover';
 import { BookSpine } from '@/components/books/book-spine';
 import { Highlight } from '@/ui/highlight';
 import { useLibraryData } from '@/providers/library-provider';
+import { TraitBadges } from '@/components/books/trait-chips';
 import { cn } from '@/helpers/utils';
 
 export const READING_STATUS = {
@@ -79,6 +80,7 @@ export const BookItem = ({ book, mode = 'cover', query, className }) => {
         <Link to='/book/$id' params={{ id: book.id }} aria-label={book.title} className={cn('group block', className)}>
             <BookCover book={book} className='transition-transform group-active:scale-[0.97]'>
                 <QuantityBadge quantity={book.quantity} className='absolute top-1 right-1' />
+                <TraitBadges book={book} className='absolute top-1 left-1' />
                 {status && (
                     <span className='absolute bottom-1 left-1'>
                         <ReadingBadge status={status} />
