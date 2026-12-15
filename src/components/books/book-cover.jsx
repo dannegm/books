@@ -33,7 +33,7 @@ const AiBadge = ({ reviewed }) => (
 
 // THE cover component: every cover is aspect-book (340/510 = 2:3), whatever its
 // source. Sources are forced into 2:3 with cover-fit. Provenance is books.cover_source.
-export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, children }) => {
+export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, style, children }) => {
     const [failed, setFailed] = useState(false);
     const source = failed ? 'none' : book.cover_source;
     const aspect = getBookAspect(book);
@@ -63,7 +63,7 @@ export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, children })
 
     if (standard) {
         return (
-            <div data-block='BookCover' className={cn('relative aspect-book w-full overflow-hidden rounded-lg bg-muted shadow-sm shadow-black/10', className)}>
+            <div data-block='BookCover' style={style} className={cn('relative aspect-book w-full overflow-hidden rounded-lg bg-muted shadow-sm shadow-black/10', className)}>
                 {body}
             </div>
         );
@@ -71,7 +71,7 @@ export const BookCover = ({ book, size = PHOTO_SIZE.CARD, className, children })
 
     // Other shapes keep their real proportion, contained in the standard 2:3 cell and resting on its bottom edge.
     return (
-        <div data-block='BookCover' className={cn('flex aspect-book w-full items-end justify-center', className)}>
+        <div data-block='BookCover' style={style} className={cn('flex aspect-book w-full items-end justify-center', className)}>
             <div
                 style={{ '--cover-aspect': aspect }}
                 className={cn('relative aspect-(--cover-aspect) overflow-hidden rounded-lg bg-muted shadow-sm shadow-black/10', {

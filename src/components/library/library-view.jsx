@@ -125,7 +125,7 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                 return <LetterHeader letter={row.letter} />;
             case 'covers':
                 return (
-                    <div style={{ '--cols': row.cols }} className='grid grid-cols-(--cols) gap-3 pb-3'>
+                    <div style={{ '--cols': `repeat(${row.cols}, minmax(0, 1fr))` }} className='grid grid-cols-(--cols) gap-3 pb-3'>
                         {row.items.map(book => (
                             <BookItem key={book.id} book={book} mode='cover' query={query} />
                         ))}
@@ -143,7 +143,7 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                 );
             case 'authors':
                 return (
-                    <div style={{ '--cols': row.cols }} className='grid grid-cols-(--cols) gap-3 pb-3'>
+                    <div style={{ '--cols': `repeat(${row.cols}, minmax(0, 1fr))` }} className='grid grid-cols-(--cols) gap-3 pb-3'>
                         {row.items.map(author => (
                             <AuthorCard key={author.key} author={author} query={query} />
                         ))}
@@ -153,7 +153,7 @@ export const LibraryView = ({ view, books, matched, query, mode, tags, scrollPad
                 return <SerieRow serie={row.item} index={row.index} query={query} />;
             case 'tags':
                 return (
-                    <div style={{ '--cols': row.cols }} className='grid grid-cols-(--cols) gap-3 pb-3'>
+                    <div style={{ '--cols': `repeat(${row.cols}, minmax(0, 1fr))` }} className='grid grid-cols-(--cols) gap-3 pb-3'>
                         {row.items.map(tag => (
                             <TagCard key={tag.key} tag={tag} maxCount={row.max} query={query} />
                         ))}

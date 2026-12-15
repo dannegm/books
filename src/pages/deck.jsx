@@ -10,13 +10,15 @@ import { bookRatingsQuery, rateBookMutation } from '@/queries/ratings';
 import { useAuth } from '@/providers/auth-provider';
 import { useLibraryData } from '@/providers/library-provider';
 import { usePageTitle } from '@/hooks/use-page-title';
+import { PHOTO_SIZE } from '@/helpers/photos';
 import { hashString } from '@/helpers/hash';
 import { cn } from '@/helpers/utils';
 
 const DeckBookCard = ({ book, likes, dislikes }) => (
     <DeckItem className='flex size-full flex-col gap-3 rounded-3xl bg-card p-4 shadow-xl shadow-black/15 select-none'>
-        <div className='flex min-h-0 flex-1 items-end justify-center'>
-            <BookCover book={book} className='max-h-full w-auto' />
+        <div className='@container-[size] flex min-h-0 w-full flex-1 items-center justify-center'>
+            {/* Largest 2:3 cover that fits the free area, whichever side is the limit. */}
+            <BookCover book={book} size={PHOTO_SIZE.LIGHTBOX} style={{ '--cover-w': 'min(100cqw, calc(100cqh * 2 / 3))' }} className='w-(--cover-w) shrink-0' />
         </div>
         <div className='flex items-end justify-between gap-3'>
             <div className='min-w-0'>
