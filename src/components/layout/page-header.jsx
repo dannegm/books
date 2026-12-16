@@ -14,7 +14,7 @@ export const PageHeader = ({ title, subtitle, leading, actions, trail }) => {
     return (
         <>
             {trail && <Breadcrumbs trail={trail} />}
-            <header ref={stickyRef} data-block='PageHeader' className='sticky top-(--app-header-h) z-20 -mx-(--page-gutter,1rem) flex min-h-12 items-center gap-2 border-b border-transparent bg-background px-(--page-gutter,1rem) py-1.5'>
+            <header ref={stickyRef} data-block='PageHeader' className='sticky top-(--app-header-h) z-30 -mx-(--page-gutter,1rem) flex min-h-12 items-center gap-2 border-b border-transparent bg-background px-(--page-gutter,1rem) py-1.5'>
                 {parent ? (
                     <Button variant='ghost' size='icon-sm' aria-label={`Volver a ${parent.label}`} render={<Link to={parent.to} params={parent.params} search={parent.search} />} nativeButton={false}>
                         <ArrowLeftIcon />

@@ -107,7 +107,7 @@ export const HomePage = () => {
     return (
         <div data-block='HomePage' className='mx-auto flex max-w-6xl flex-col px-4 pb-6'>
             {!query && <StatsPanel />}
-            <header ref={toolbarRef} data-block='HomeToolbar' className='sticky top-(--app-header-h) z-20 -mx-4 flex flex-col gap-2 border-b border-border/60 bg-background px-4 py-2 lg:flex-row lg:items-center'>
+            <header ref={toolbarRef} data-block='HomeToolbar' className='sticky top-(--app-header-h) z-30 -mx-4 flex flex-col gap-2 border-b border-border/60 bg-background px-4 py-2 lg:flex-row lg:items-center'>
                 <div className='flex items-center gap-2 lg:contents'>
                     <SearchBox value={query} onChange={value => setQuery(value || null)} className='lg:order-2' />
                     <TagFilterBar tags={tags} value={tagFilter} onChange={setTagFilter} onManage={() => setManageTagsOpen(true)} className='lg:order-3' />
