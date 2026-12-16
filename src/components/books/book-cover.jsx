@@ -2,15 +2,19 @@ import { useState } from 'react';
 import { cn } from '@/helpers/utils';
 import { getBookwormsCoverStyle, getOpenLibraryCoverUrl, getPlaceholderGradient, getUploadedCoverUrl } from '@/helpers/book-cover';
 import { PHOTO_SIZE } from '@/helpers/photos';
+import { CoverArt } from '@/components/books/cover-art';
 import { CroppedPhoto } from '@/ui/cropped-photo';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
 import { DEFAULT_ASPECT, getBookAspect, isStandardAspect } from '@/helpers/book-shape';
 
-const Placeholder = ({ book }) => (
+const Placeholder = ({ book }) =>
+    book.cover_design ? (
+        <CoverArt book={book} design={book.cover_design} />
+    ) : (
     <div style={{ background: getPlaceholderGradient(book) }} className='flex size-full items-end p-[8%]'>
         <span className='line-clamp-5 font-merriweather text-[0.7rem] leading-snug text-balance text-white/85 sm:text-xs'>{book.title}</span>
     </div>
-);
+    );
 
 // Marks covers redrawn by a generative model: they may contain errors.
 const AiBadge = ({ reviewed }) => (

@@ -206,6 +206,9 @@ create table if not exists books.books (
   -- Spine design overrides: { text_color, accent_color, font: 'serif'|'sans', orientation: 'up'|'down',
   -- show_author: bool, band: bool }. Width/height come from depth_mm / height_mm / size_class / pages.
   spine           jsonb not null default '{}'::jsonb,
+  -- Own cover design for books without a cover image (cover_source = 'none'): { bg, bg2, text_color, accent_color,
+  -- font, font_scale, align, valign, decor, show_author }.
+  cover_design    jsonb,
 
   -- Physical shape/size. cover_aspect = width / height of the cover (2:3 = 0.6667).
   cover_shape     text not null default 'portrait'

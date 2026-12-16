@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useFloatingBar } from '@/hooks/use-floating-bar';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/ui/button';
@@ -125,6 +126,7 @@ const makeMaterial = (id, previous) => {
 // Design editor for a stand: presets, wall (solid color or wallpaper), furniture material and back.
 // Edits are kept as { preset, ...overrides } in stands.style.
 export const StandDesigner = ({ stand, onDone, onCancel }) => {
+    useFloatingBar();
     const { workspaceId } = useLibraryData();
     const queryClient = useQueryClient();
     const update = useMutation(updateStandMutation());
@@ -275,7 +277,7 @@ export const StandDesigner = ({ stand, onDone, onCancel }) => {
             </TabsContent>
             </Tabs>
 
-                <div data-block='DesignerActions' className='sticky bottom-[calc(var(--bottom-nav-h,5rem)+0.5rem)] z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-border bg-popover p-2 md:static md:rounded-none md:border-x-0 md:border-b-0 md:bg-transparent md:px-0 md:pb-0'>
+                <div data-block='DesignerActions' className='sticky bottom-[calc(var(--bottom-nav-h,5rem)-1px)] z-10 flex flex-wrap items-center justify-end gap-2 rounded-t-2xl border border-border bg-popover p-2 md:static md:rounded-none md:border-x-0 md:border-b-0 md:bg-transparent md:px-0 md:pb-0'>
                     <Button type='button' variant='ghost' onClick={() => setDraft({ preset: activePreset })}>
                         Restablecer
                     </Button>

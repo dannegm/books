@@ -21,11 +21,11 @@ const ORIENTATIONS = [
 const NEIGHBOURS_LEFT = [
     { id: 'l1', pages: 180, h: 160 },
     { id: 'l2', pages: 320, h: 176 },
-    { id: 'l3', pages: 240, h: 150 },
 ];
 const NEIGHBOURS_RIGHT = [
-    { id: 'r1', pages: 400, h: 168 },
-    { id: 'r2', pages: 150, h: 156 },
+    { id: 'r1', pages: 240, h: 150 },
+    { id: 'r2', pages: 400, h: 168 },
+    { id: 'r3', pages: 150, h: 156 },
 ];
 const Neighbour = ({ pages, h }) => (
     <span aria-hidden style={{ '--w': `${getSpineWidth(pages)}px`, '--h': `${h}px` }} className='h-(--h) w-(--w) shrink-0 rounded-xs bg-foreground/10' />
@@ -41,13 +41,13 @@ const Preview = ({ book, spine }) => (
     </div>
 );
 
-const ColorTile = ({ label, value, onChange, auto, onAuto }) => (
+export const ColorTile = ({ label, value, onChange, auto, onAuto, autoLabel = 'Auto' }) => (
     <div className='flex flex-1 flex-col items-center gap-2 rounded-xl border border-border/60 bg-background/50 p-3'>
         <ColorSwatch value={value} onChange={onChange} label={label} className='size-10' />
         <span className='text-xs font-medium text-muted-foreground'>{label}</span>
         {onAuto && (
             <PillToggle active={auto} icon={MagicWandIcon} onClick={onAuto} className='px-2 py-1'>
-                Auto
+                {autoLabel}
             </PillToggle>
         )}
     </div>

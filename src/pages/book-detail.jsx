@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useFloatingBar } from '@/hooks/use-floating-bar';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -82,6 +83,7 @@ const ExpandableText = ({ text }) => {
 };
 
 export const BookDetailPage = () => {
+    useFloatingBar();
     const { id } = useParams({ strict: false });
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -468,7 +470,7 @@ export const BookDetailPage = () => {
             </div>
 
             {/* Mobile action bar: sticks above the bottom nav. */}
-            <div data-block='BookActionBar' className='surface-float sticky bottom-[calc(var(--bottom-nav-h,5rem)+0.5rem)] z-10 flex items-center gap-2 rounded-2xl p-2 md:hidden'>
+            <div data-block='BookActionBar' className='surface-float sticky bottom-[calc(var(--bottom-nav-h,5rem)-1px)] z-10 flex items-center gap-2 rounded-t-2xl p-2 md:hidden'>
                 <Button className='h-10 flex-1' render={<Link to='/book/$id/edit' params={{ id }} />} nativeButton={false}>
                     <PencilSimpleIcon /> Editar
                 </Button>

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { CaretRightIcon } from '@phosphor-icons/react';
+import { useFloatingBar } from '@/hooks/use-floating-bar';
 import { cn } from '@/helpers/utils';
 
 // Grouped settings surface: a small serif caption above one paper card whose rows are split by hairlines.
@@ -72,8 +73,11 @@ export const StatTile = ({ icon: Icon, value, label, className }) => (
 );
 
 // Sticky action bar for forms: sits above the mobile bottom nav, floats at the bottom on desktop.
-export const StickyActions = ({ children, className }) => (
-    <div data-block='StickyActions' className={cn('surface-float sticky bottom-[calc(var(--bottom-nav-h,5rem)+0.5rem)] z-20 flex items-center justify-end gap-2 rounded-2xl p-2 md:bottom-4', className)}>
+export const StickyActions = ({ children, className }) => {
+    useFloatingBar();
+    return (
+    <div data-block='StickyActions' className={cn('surface-float sticky bottom-[calc(var(--bottom-nav-h,5rem)-1px)] z-20 flex items-center justify-end gap-2 rounded-t-2xl p-2 md:bottom-4 md:rounded-2xl', className)}>
         {children}
     </div>
-);
+    );
+};

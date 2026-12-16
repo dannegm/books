@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { CameraIcon, CropIcon, MagnifyingGlassIcon, ProhibitIcon, UploadSimpleIcon, ArrowUUpLeftIcon } from '@phosphor-icons/react';
 import { BookCover } from '@/components/books/book-cover';
+import { Book3D } from '@/components/books/book-3d';
+import { Button } from '@/ui/button';
 import { Checkbox } from '@/ui/checkbox';
 import { Spinner } from '@/ui/spinner';
 import { IconAction } from '@/components/books/form-primitives';
@@ -9,29 +11,48 @@ import { cn } from '@/helpers/utils';
 
 const isSelected = (cover, choice) => cover.cover_source === choice.source && (choice.source === 'upload' || choice.source === 'none' || cover.cover_ref === choice.ref);
 
-// Cover preview + the sources to pick from + the cover tools (upload, Open Library, from a photo, crop).
+// The cover on its own (no box), as a Book3D: hovering it turns the book to show the designed spine. The form shows it
+// beside the tabs; `book` feeds the spine (pages, color, design), `coverBook` the front.
+export const CoverPreview = ({ book, coverBook, isUploading, className }) => (
+    <div data-block='CoverPreview' className={className}>
+        <Book3D book={book} coverBook={coverBook} size={PHOTO_SIZE.LIGHTBOX}>
+            {isUploading && (
+                <span className='flex-center absolute inset-0 z-20 bg-background/60 backdrop-blur-[1px]'>
+                    <Spinner className='size-6' />
+                </span>
+            )}
+        </Book3D>
+    </div>
+);
+
+// The sources to pick the cover from + the cover tools (upload, Open Library, from a photo, crop).
 // `choices`: [{ source, ref, key }]; the tool callbacks are wired by the form, this is presentation only.
-export const CoverPanel = ({ book, cover, choices, title, bookId, onPick, onUpload, onSearch, onExtract, onCrop, onReviewed, onRevert, isUploading, className }) => {
+export const CoverPanel = ({ cover, choices, title, bookId, onPick, onUpload, onSearch, onExtract, onCrop, onReviewed, onRevert, isUploading, className }) => {
     const $file = useRef(null);
     const showChoices = choices.length > 1;
 
     return (
-        <div data-block='CoverPanel' className={cn('flex items-start gap-4 lg:flex-col lg:items-center', className)}>
-            <div className='relative w-28 shrink-0 sm:w-36 lg:w-44'>
-                <BookCover book={book} size={PHOTO_SIZE.LIGHTBOX} className='rounded-md ring-1 shadow-black/30 ring-black/10' />
-                {isUploading && (
-                    <span className='flex-center absolute inset-0 rounded-md bg-background/60 backdrop-blur-[1px]'>
-                        <Spinner className='size-6' />
-                    </span>
+        <div data-block='CoverPanel' className={cn('flex flex-col gap-4', className)}>
+            <div className='flex min-w-0 flex-1 flex-col gap-3'>
+            <div className='flex flex-wrap items-center gap-2'>
+                <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={() => $file.current?.click()}>
+                    <UploadSimpleIcon data-icon='inline-start' />
+                    Subir imagen
+                </Button>
+                <Button type='button' variant='outline' size='sm' onClick={onSearch}>
+                    <MagnifyingGlassIcon data-icon='inline-start' />
+                    Buscar en Open Library
+                </Button>
+                <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={onExtract}>
+                    <CameraIcon data-icon='inline-start' />
+                    Extraer de una foto
+                </Button>
+                {cover.cover_source === 'upload' && cover.cover_r2_key && (
+                    <Button type='button' variant='outline' size='sm' onClick={onCrop}>
+                        <CropIcon data-icon='inline-start' />
+                        Encuadrar
+                    </Button>
                 )}
-            </div>
-
-            <div className='flex min-w-0 flex-1 flex-col gap-3 lg:w-full lg:flex-none lg:items-center'>
-            <div className='flex items-center gap-1.5'>
-                <IconAction label='Subir imagen' icon={UploadSimpleIcon} disabled={isUploading} onClick={() => $file.current?.click()} />
-                <IconAction label='Buscar en Open Library' icon={MagnifyingGlassIcon} onClick={onSearch} />
-                <IconAction label='Extraer de una foto' icon={CameraIcon} disabled={isUploading} onClick={onExtract} />
-                {cover.cover_source === 'upload' && cover.cover_r2_key && <IconAction label='Encuadrar' icon={CropIcon} onClick={onCrop} />}
                 <input ref={$file} type='file' accept='image/*' hidden onChange={onUpload} />
             </div>
 

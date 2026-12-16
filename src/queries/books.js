@@ -42,7 +42,7 @@ const BOOK_COLUMNS = [
     'quantity', 'purchase_price', 'acquired_at', 'shelf_id', 'shelf_order', 'cover_source', 'cover_ref',
     'cover_r2_key', 'cover_crop', 'spine_color', 'bookworms_libid', 'digital_available', 'cover_shape', 'cover_aspect',
     'size_class', 'width_mm', 'height_mm', 'depth_mm', 'cover_treatment', 'cover_ai_model', 'cover_ai_reviewed', 'cover_original_r2_key',
-    'publisher_id', 'series_id', 'edition', 'edition_year', 'original_title', 'original_language', 'spine',
+    'publisher_id', 'series_id', 'edition', 'edition_year', 'original_title', 'original_language', 'spine', 'cover_design',
     'traits', 'boxset_name',
 ];
 

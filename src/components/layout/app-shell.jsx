@@ -37,12 +37,12 @@ const BottomNav = ({ pathname }) => {
         <ul style={{ '--cols': `repeat(${BOTTOM_NAV_ITEMS.length}, minmax(0, 1fr))` }} className='mx-auto grid max-w-lg grid-cols-(--cols) items-end px-2 pt-1 pb-1'>
             {BOTTOM_NAV_ITEMS.map(item => {
                 const active = isActive(item, pathname);
-                // Centre action: a brand disc that rises above the bar; the background-coloured border reads as a notch (flat, no shadow).
+                // Centre action: a brand disc that rises above the bar (a squircle inside it while a floating action bar is on screen); the background-coloured border reads as a notch (flat, no shadow).
                 if (item.primary)
                     return (
                         <li key={item.to} className='flex justify-center'>
                             <Link to={item.to} aria-label={item.label} aria-current={active ? 'page' : undefined} className='group flex flex-col items-center gap-0.5 text-[0.6875rem] font-medium text-foreground/70'>
-                                <span className='-mt-6 flex size-14 items-center justify-center rounded-full border-4 border-background bg-brand text-brand-foreground transition-transform group-active:scale-95 [&>svg]:size-6'>
+                                <span className='-mt-6 flex size-14 items-center justify-center rounded-full border-4 border-background bg-brand text-brand-foreground transition-all group-active:scale-95 in-data-[floating-bar]:mt-0 in-data-[floating-bar]:size-10 in-data-[floating-bar]:rounded-xl in-data-[floating-bar]:border-0 [&>svg]:size-6'>
                                     <item.icon weight='bold' />
                                 </span>
                                 <span className={cn({ 'text-brand': active })}>{item.label}</span>
@@ -112,7 +112,7 @@ export const AppShell = () => {
             <GlobalSearchProvider>
                 <SidebarProvider>
                     <AppSidebar />
-                    <SidebarInset style={{ '--app-header-h': '3.5rem' }} className='pt-safe min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-4'>
+                    <SidebarInset style={{ '--app-header-h': '3.5rem' }} className='pt-safe min-w-0 pb-[var(--bottom-nav-h,calc(4.5rem+env(safe-area-inset-bottom)))] md:pb-4'>
                         <TopBar pathname={pathname} view={view} />
                         {/* SidebarInset is a flex column, where a `mx-auto max-w-*` child shrinks to its content: narrow while a
                             page loads, wide once it fills. Forcing every page root to w-full (max-w still caps it) keeps one width. */}

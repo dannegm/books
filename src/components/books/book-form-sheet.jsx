@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useFloatingBar } from '@/hooks/use-floating-bar';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -21,6 +22,7 @@ import {
     ListNumbersIcon,
     NotePencilIcon,
     PackageIcon,
+    PaletteIcon,
     ProhibitIcon,
     QuestionIcon,
     RectangleIcon,
@@ -50,12 +52,16 @@ import { CoverExtractorDialog } from '@/components/covers/cover-extractor-dialog
 import { OpenLibraryCoverSearchDialog } from '@/components/covers/openlibrary-cover-search-dialog';
 import { PhotoCropDialog } from '@/components/photos/photo-crop-dialog';
 import { IsbnScanDialog } from '@/components/scan/isbn-scan-dialog';
-import { CoverPanel } from '@/components/books/cover-panel';
+import { CoverPanel, CoverPreview } from '@/components/books/cover-panel';
+import { BookCover } from '@/components/books/book-cover';
+import { Tabs, TabsList, TabsTrigger } from '@/ui/tabs';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/ui/drawer';
 import { IsbnHero } from '@/components/books/isbn-hero';
 import { NameListInput } from '@/components/books/name-list-input';
 import { FieldGrid, FieldRow, FormCard, IconSegments, OptionSelect } from '@/components/books/form-primitives';
 import { LocationPicker } from '@/components/books/location-picker';
 import { TagPicker } from '@/components/books/tag-picker';
+import { CoverDesigner } from '@/components/books/cover-designer';
 import { SpineDesigner } from '@/components/books/spine-designer';
 import { ContentsEditor } from '@/components/books/contents-editor';
 import { SHAPES, SIZE_CLASSES } from '@/helpers/book-shape';
@@ -74,6 +80,12 @@ import { endOrder } from '@/helpers/library';
 import { parseIsbn } from '@/helpers/isbn';
 import { photoUrl, PHOTO_SIZE } from '@/helpers/photos';
 import { cn } from '@/helpers/utils';
+
+const TABS = [
+    { id: 'ficha', label: 'Ficha', icon: BookOpenTextIcon },
+    { id: 'diseno', label: 'Diseño', icon: ImageSquareIcon },
+    { id: 'contenido', label: 'Contenido', icon: ListNumbersIcon },
+];
 
 const STATUS_OPTIONS = [
     { value: 'owned', label: 'En mi biblioteca', icon: CheckCircleIcon },
@@ -184,6 +196,17 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const [form, setForm] = useState(() => toForm(initial, translatorsById));
     const [cover, setCover] = useState({ cover_source: 'none', cover_ref: null, cover_r2_key: null, cover_crop: null, ...NO_TREATMENT });
     const [shape, setShape] = useState(() => toShape(initial));
+    const [tab, setTab] = useState('ficha');
+    const [coverOpen, setCoverOpen] = useState(false);
+    // Once the big cover scrolls out of view (mobile) a thumbnail takes its place inside the sticky tab bar.
+    const [coverEl, setCoverEl] = useState(null);
+    const [coverHidden, setCoverHidden] = useState(false);
+    useEffect(() => {
+        if (!coverEl) return undefined;
+        const observer = new IntersectionObserver(([entry]) => setCoverHidden(!entry.isIntersecting));
+        observer.observe(coverEl);
+        return () => observer.disconnect();
+    }, [coverEl]);
     const [extractorOpen, setExtractorOpen] = useState(false);
     const [isbnScanOpen, setIsbnScanOpen] = useState(false);
     const [olSearchOpen, setOlSearchOpen] = useState(false);
@@ -194,6 +217,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const [bookwormsMatch, setBookwormsMatch] = useState(null);
     const [autofill, setAutofill] = useState({ status: 'idle', summary: null });
     const [spine, setSpine] = useState(() => initial.spine ?? {});
+    const [coverDesign, setCoverDesign] = useState(() => initial.cover_design ?? null);
     const [spineColor, setSpineColor] = useState(initial.spine_color ?? null);
     const [spineAuto, setSpineAuto] = useState(!initial.id || !initial.spine?.manual_color);
     const [tagIds, setTagIds] = useState(initialTagIds);
@@ -212,6 +236,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         if (!open) return;
         setForm(toForm(initial, translatorsById));
         setSpine(initial.spine ?? {});
+        setCoverDesign(initial.cover_design ?? null);
         setSpineColor(initial.spine_color ?? null);
         setSpineAuto(!initial.id || !initial.spine?.manual_color);
         setTagIds(initialTagIds);
@@ -250,7 +275,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const bookId = initial.id ?? 'draft';
     const title = form.title || 'Sin título';
     const spineBook = { id: bookId, title, authors: splitNames(form.authors), pages: numberOrNull(form.pages), size_class: shape.size_class, height_mm: numberOrNull(shape.height_mm), depth_mm: numberOrNull(shape.depth_mm), spine_color: spineColor, spine };
-    const coverBook = { id: bookId, title, ...cover, cover_aspect: shape.cover_aspect };
+    const coverBook = { id: bookId, title, authors: splitNames(form.authors), ...cover, cover_design: coverDesign, cover_aspect: shape.cover_aspect };
     const olCandidate = allCandidates.find(candidate => candidate.source === 'openlibrary');
     const referenceUrl = olCandidate?.ref ? getOpenLibraryCoverUrl(olCandidate.ref, 'L') : null;
     const coverChoices = [
@@ -392,7 +417,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         if (form.isbn13 && !parsedIsbn) return toast.error('El ISBN no es válido');
 
         const shelfChanged = !isEdit || form.shelf_id !== (initial.shelf_id ?? null);
-        const coverChanged = !isEdit || cover.cover_source !== initial.cover_source || cover.cover_ref !== initial.cover_ref || cover.cover_r2_key !== initial.cover_r2_key;
+        const coverChanged = !isEdit || cover.cover_source !== initial.cover_source || cover.cover_ref !== initial.cover_ref || cover.cover_r2_key !== initial.cover_r2_key || (cover.cover_source === 'none' && coverDesign?.bg !== initial.cover_design?.bg);
 
         let publisherEntry = null;
         let translatorIds = [];
@@ -463,6 +488,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             digital_available: Boolean(linkedLibid),
             spine_color: spineAuto ? (initial.spine_color ?? null) : spineColor,
             spine: { ...spine, manual_color: !spineAuto },
+            cover_design: cover.cover_source === 'none' ? coverDesign : null,
         };
         if (spineAuto && (coverChanged || !book.spine_color)) {
             book.spine_color = await computeSpineColor({ ...book, id: initial.id ?? 'new' });
@@ -491,31 +517,14 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     };
 
     const isBusy = save.isPending || setReading.isPending;
+    useFloatingBar(page);
     const languageOptions = LANGUAGES.map(language => ({ value: language.name, label: language.name }));
     const readingLabel = READING_OPTIONS.find(option => option.id === (myReading ?? 'none'))?.label;
 
-    const formBody = (
-        <div data-block='BookFormBody' aria-busy={isBusy} className={cn('flex flex-col gap-4 transition-opacity', { 'pointer-events-none opacity-60 select-none': isBusy })}>
-            <div className='grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start'>
-                <FormCard icon={ImageSquareIcon} title='Portada' className={cn('lg:sticky', { 'lg:top-[calc(var(--app-header-h)+4.5rem)]': page, 'lg:top-0': !page })}>
-                    <CoverPanel
-                        book={coverBook}
-                        cover={cover}
-                        choices={coverChoices}
-                        title={form.title}
-                        bookId={bookId}
-                        isUploading={isUploading}
-                        onPick={pickCover}
-                        onUpload={handleUpload}
-                        onSearch={() => setOlSearchOpen(true)}
-                        onExtract={() => setExtractorOpen(true)}
-                        onCrop={() => setCropOpen(true)}
-                        onReviewed={checked => setCover(current => ({ ...current, cover_ai_reviewed: checked }))}
-                        onRevert={handleRevertAi}
-                    />
-                </FormCard>
-
-                <div className='flex min-w-0 flex-col gap-4'>
+    const stickyTop = page ? 'top-(--sticky-below,var(--app-header-h))' : 'top-0';
+    const panels = {
+        ficha: (
+            <>
                 <IsbnHero value={form.isbn13} onChange={handleIsbn} onScan={() => setIsbnScanOpen(true)} onAutofill={handleAutofill} onReplace={handleReplaceAll} status={autofill.status} summary={autofill.summary} />
                     <FormCard icon={BookOpenTextIcon} title='Libro'>
                         <FieldRow label='Título *'>
@@ -555,9 +564,6 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                                 <OptionSelect icon={TranslateIcon} value={form.language} options={languageOptions} onChange={value => set('language', value)} clearLabel='Sin idioma' placeholder='Elegir' />
                             </FieldRow>
                         </FieldGrid>
-                        <FieldRow label='Páginas' as='div'>
-                            <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={20000} step={1} scrubSensitivity={2} value={form.pages === '' ? '' : Number(form.pages)} onChange={value => set('pages', value)} />
-                        </FieldRow>
                         <FieldRow label='Traductores' as='div'>
                             <NameListInput value={form.translators} onChange={value => set('translators', value)} icon={TranslateIcon} entries={translators} placeholder='Traductores' />
                         </FieldRow>
@@ -624,11 +630,34 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         </FieldRow>
                     </FormCard>
 
-                    <FormCard icon={TextAlignLeftIcon} title='Descripción' collapsible defaultOpen={Boolean(form.description)}>
-                        <Textarea rows={5} value={form.description} onChange={event => set('description', event.target.value)} />
+            </>
+        ),
+        diseno: (
+            <>
+                    <FormCard icon={ImageSquareIcon} title='Portada'>
+                        <CoverPanel
+                            cover={cover}
+                            choices={coverChoices}
+                            title={form.title}
+                            bookId={bookId}
+                            isUploading={isUploading}
+                            onPick={pickCover}
+                            onUpload={handleUpload}
+                            onSearch={() => setOlSearchOpen(true)}
+                            onExtract={() => setExtractorOpen(true)}
+                            onCrop={() => setCropOpen(true)}
+                            onReviewed={checked => setCover(current => ({ ...current, cover_ai_reviewed: checked }))}
+                            onRevert={handleRevertAi}
+                        />
                     </FormCard>
 
-                    <FormCard icon={RulerIcon} title='Formato y medidas' collapsible defaultOpen={false}>
+                    {cover.cover_source === 'none' && (
+                        <FormCard icon={PaletteIcon} title='Diseño de portada'>
+                            <CoverDesigner book={coverBook} design={coverDesign} onChange={setCoverDesign} />
+                        </FormCard>
+                    )}
+
+                    <FormCard icon={RulerIcon} title='Formato y medidas'>
                         <IconSegments
                             value={shape.cover_shape}
                             options={SHAPE_OPTIONS}
@@ -653,15 +682,74 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         </FieldGrid>
                     </FormCard>
 
-                    <FormCard icon={BookIcon} title='Lomo' collapsible defaultOpen={false}>
+                    <FormCard icon={BookIcon} title='Lomo'>
                         <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
                     </FormCard>
+            </>
+        ),
+        contenido: (
+            <>
+                    <FormCard icon={TextAlignLeftIcon} title='Descripción'>
+                        <Textarea rows={5} value={form.description} onChange={event => set('description', event.target.value)} />
+                    </FormCard>
 
-                    <FormCard icon={ListNumbersIcon} title='Sub-libros' aside={contents.length > 0 ? contents.length : null} collapsible defaultOpen={contents.length > 0}>
+                    <FormCard icon={HashIcon} title='Páginas'>
+                        <FieldRow as='div'>
+                            <StepperInput className='h-9 w-full' min={0} max={20000} step={10} initial={100} placeholder='—' value={form.pages === '' || form.pages == null ? null : Number(form.pages)} onChange={value => set('pages', value)} />
+                        </FieldRow>
+                    </FormCard>
+
+                    <FormCard icon={ListNumbersIcon} title='Índice' aside={contents.length > 0 ? contents.length : null}>
                         <ContentsEditor contents={contents} onChange={setContents} />
                     </FormCard>
+            </>
+        ),
+    };
+
+    const formBody = (
+        <div data-block='BookFormBody' aria-busy={isBusy} className={cn('flex flex-col gap-4 transition-opacity', { 'pointer-events-none opacity-60 select-none': isBusy })}>
+            <div className='grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start'>
+                <div className={cn('flex justify-center lg:sticky', stickyTop)}>
+                    <div ref={setCoverEl} className='w-32 sm:w-40 lg:w-full lg:max-w-56'>
+                        <CoverPreview book={spineBook} coverBook={coverBook} isUploading={isUploading} />
+                    </div>
+                </div>
+
+                <div className='flex min-w-0 flex-col gap-4'>
+                    <Tabs value={tab} onValueChange={setTab} className={cn('sticky z-20 -mx-4 gap-0 border-b border-border bg-background px-4 pt-2 sm:mx-0 sm:px-0', stickyTop)}>
+                        <div className='flex items-center gap-2'>
+                            <button
+                                type='button'
+                                aria-label='Ver portada'
+                                onClick={() => setCoverOpen(true)}
+                                className={cn('mb-2 w-0 shrink-0 overflow-hidden rounded-[0.3rem] opacity-0 transition-all duration-200 lg:hidden', { 'w-8 opacity-100': coverHidden })}
+                            >
+                                <BookCover book={coverBook} className='rounded-[0.3rem]' />
+                            </button>
+                            <TabsList variant='line' className='h-10 flex-1 justify-start gap-5 p-0'>
+                                {TABS.map(({ id, label, icon: Icon }) => (
+                                    <TabsTrigger key={id} value={id} className='h-full flex-none gap-1.5 px-0.5 text-sm data-active:text-foreground'>
+                                        <Icon />
+                                        {label}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </div>
+                    </Tabs>
+                    {panels[tab]}
                 </div>
             </div>
+
+            <Drawer open={coverOpen} onOpenChange={setCoverOpen}>
+                <DrawerContent>
+                    <DrawerHeader>
+                        <DrawerTitle className='font-merriweather'>{title}</DrawerTitle>
+                    </DrawerHeader>
+                    <div className='mx-auto w-3/4 max-w-xs pb-8'>
+                        <BookCover book={coverBook} size={PHOTO_SIZE.LIGHTBOX} className='rounded-md ring-1 shadow-black/30 ring-black/10' />
+                    </div>
+                </DrawerContent>
+            </Drawer>
         </div>
     );
 

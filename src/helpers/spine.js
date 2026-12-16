@@ -64,7 +64,7 @@ const getCoverImageSource = book => {
 // there is no cover or the canvas is tainted (CORS).
 export const computeSpineColor = async book => {
     const source = getCoverImageSource(book);
-    if (!source) return fallbackSpineColor(book.title);
+    if (!source) return book.cover_design?.bg ?? fallbackSpineColor(book.title);
 
     try {
         const image = await loadImage(source.url ?? source.sprite.url);

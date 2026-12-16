@@ -1,7 +1,8 @@
 import { ArrowsClockwiseIcon, BarcodeIcon, CheckCircleIcon, CheckIcon, MagicWandIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Spinner } from '@/ui/spinner';
-import { IconAction, PAPER } from '@/components/books/form-primitives';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
+import { PAPER } from '@/components/books/form-primitives';
 import { IsbnInput } from '@/components/books/isbn-input';
 import { cleanIsbn, parseIsbn } from '@/helpers/isbn';
 import { cn } from '@/helpers/utils';
@@ -38,15 +39,20 @@ export const IsbnHero = ({ value, onChange, onScan, onAutofill, onReplace, statu
                                 onAutofill();
                             }
                         }}
-                        className='pr-10 tabular-nums'
+                        className='pr-20 tabular-nums'
                     />
-                    <span className={cn('pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 [&>svg]:size-4', { 'text-brand': valid, 'text-amber-500': invalid })}>
+                    <span className={cn('pointer-events-none absolute top-1/2 right-11 -translate-y-1/2 [&>svg]:size-4', { 'text-brand': valid, 'text-amber-500': invalid })}>
                         {valid && <CheckCircleIcon weight='fill' />}
                         {invalid && <WarningCircleIcon weight='fill' />}
                     </span>
+                    <Tooltip>
+                        <TooltipTrigger render={<Button type='button' variant='ghost' size='icon-sm' aria-label='Escanear código de barras' onClick={onScan} className='absolute top-1/2 right-1.5 -translate-y-1/2' />}>
+                            <BarcodeIcon />
+                        </TooltipTrigger>
+                        <TooltipContent>Escanear código de barras</TooltipContent>
+                    </Tooltip>
                 </div>
                 <div className='flex gap-2'>
-                    <IconAction label='Escanear código de barras' icon={BarcodeIcon} onClick={onScan} />
                     <Button type='button' className='flex-1 sm:flex-none' disabled={!valid || isLoading} onClick={onAutofill}>
                         {isLoading ? <Spinner data-icon='inline-start' /> : <MagicWandIcon data-icon='inline-start' />}
                         Autocompletar
