@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { CaretDownIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Slider } from '@/ui/slider';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/ui/input-group';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/ui/collapsible';
 import { ColorPicker } from '@/ui/color-picker';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/tooltip';
-import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
+import { SelectSearch } from '@/ui/select-search';
 import { cn } from '@/helpers/utils';
 
 // Shared building blocks of the book form and its mini editors, so every control looks the same:
@@ -62,36 +62,9 @@ export const FieldGrid = ({ cols = 2, className, children }) => (
 );
 
 // Drawer on mobile, dropdown on desktop. `options`: [{ value, label, icon? }]. `clearLabel` adds an "unset" row.
-export const OptionSelect = ({ value, options, onChange, placeholder = 'Elegir', clearLabel, icon: Icon, className }) => {
-    const current = options.find(option => option.value === value);
-    return (
-        <ResponsiveDropdownMenu>
-            <ResponsiveDropdownMenuTrigger render={<Button type='button' variant='outline' className={cn('w-full justify-between font-normal', { 'text-muted-foreground': !current }, className)} />}>
-                <span className='flex min-w-0 items-center gap-2'>
-                    {Icon && <Icon className='text-muted-foreground' />}
-                    <span className='truncate'>{current?.label ?? (value ? value : placeholder)}</span>
-                </span>
-                <CaretDownIcon className='text-muted-foreground' />
-            </ResponsiveDropdownMenuTrigger>
-            <ResponsiveDropdownMenuContent align='start' className='min-w-48'>
-                <div className='flex max-h-[60dvh] flex-col overflow-y-auto sm:max-h-72'>
-                    {clearLabel && (
-                        <ResponsiveDropdownMenuItem onClick={() => onChange('')} className='text-muted-foreground'>
-                            <XIcon /> {clearLabel}
-                        </ResponsiveDropdownMenuItem>
-                    )}
-                    {options.map(option => (
-                        <ResponsiveDropdownMenuItem key={option.value} onClick={() => onChange(option.value)}>
-                            {option.icon && <option.icon />}
-                            <span className='flex-1 truncate'>{option.label}</span>
-                            {option.value === value && <CheckIcon className='text-brand' />}
-                        </ResponsiveDropdownMenuItem>
-                    ))}
-                </div>
-            </ResponsiveDropdownMenuContent>
-        </ResponsiveDropdownMenu>
-    );
-};
+export const OptionSelect = ({ value, options, onChange, placeholder = 'Elegir', clearLabel, icon, className }) => (
+    <SelectSearch value={value} options={options} onChange={onChange} placeholder={placeholder} clearLabel={clearLabel} icon={icon} triggerClassName={className} />
+);
 
 // A bevelled tray of icon (and optional text) toggles. `options`: [{ id, label, icon, text? }].
 export const IconSegments = ({ value, options, onChange, className }) => (

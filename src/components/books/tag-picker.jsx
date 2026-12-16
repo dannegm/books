@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MagnifyingGlassIcon, PlusIcon, SparkleIcon, TagIcon, XIcon } from '@phosphor-icons/react';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/ui/input-group';
+import { PlusIcon, SparkleIcon, TagIcon, XIcon } from '@phosphor-icons/react';
+import { SearchList } from '@/ui/search-list';
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from '@/ui/responsive-popover';
 import { createTagMutation } from '@/queries/tags';
 import { useLibraryData } from '@/providers/library-provider';
 import { normalizeText } from '@/helpers/strings';
 import { cn } from '@/helpers/utils';
 
-const KIND_LABEL = { genre: 'Género', type: 'Tipo', other: 'Otras' };
+const KIND_LABEL = { genre: 'Género', type: 'Tipo', other: 'Otra' };
+const KIND_ORDER = ['genre', 'type', 'other'];
 
 const Chip = ({ active, dashed, onClick, className, children }) => (
     <button
@@ -53,9 +54,39 @@ export const TagPicker = ({ value, onChange, suggestions = [] }) => {
     };
 
     const q = normalizeText(text);
-    const visible = tags.filter(tag => !q || normalizeText(tag.name).includes(q));
     const pendingSuggestions = suggestions.filter(name => !value.some(id => normalizeText(tagsById.get(id)?.name ?? '') === normalizeText(name))).slice(0, 8);
     const canCreate = text.trim() && !tags.some(tag => normalizeText(tag.name) === q);
+
+    const items = [
+        ...tags
+            .filter(tag => !q || normalizeText(tag.name).includes(q))
+            .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+            .map(tag => ({
+                key: tag.id,
+                label: tag.name,
+                selected: value.includes(tag.id),
+                node: (
+                    <>
+                        <span className='min-w-0 flex-1 truncate'>{tag.name}</span>
+                        <span className='text-[0.65rem] text-muted-foreground'>{KIND_LABEL[tag.kind] ?? ''}</span>
+                    </>
+                ),
+            })),
+        ...(canCreate
+            ? [undefined, 'genre', 'type'].map(kind => ({
+                  key: `__create-${kind ?? 'other'}`,
+                  label: text.trim(),
+                  dashed: true,
+                  onSelect: () => handleCreate(text, kind),
+                  node: (
+                      <>
+                          <PlusIcon />
+                          <span className='min-w-0 flex-1 truncate'>Crear “{text.trim()}”{kind ? ` como ${KIND_LABEL[kind].toLowerCase()}` : ''}</span>
+                      </>
+                  ),
+              }))
+            : []),
+    ];
 
     return (
         <div data-block='TagPicker' className='flex flex-col gap-3'>
@@ -70,53 +101,15 @@ export const TagPicker = ({ value, onChange, suggestions = [] }) => {
                     <ResponsivePopoverTrigger render={<button type='button' className='flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&>svg]:size-3.5' />}>
                         <TagIcon /> {value.length === 0 ? 'Etiquetas' : <PlusIcon />}
                     </ResponsivePopoverTrigger>
-                    <ResponsivePopoverContent align='start' className='flex max-h-[80dvh] w-80 flex-col gap-3'>
-                        <InputGroup>
-                            <InputGroupAddon>
-                                <MagnifyingGlassIcon />
-                            </InputGroupAddon>
-                            <InputGroupInput
-                                value={text}
-                                onChange={event => setText(event.target.value)}
-                                onKeyDown={event => {
-                                    if (event.key === 'Enter') {
-                                        event.preventDefault();
-                                        handleCreate(text);
-                                    }
-                                }}
-                                placeholder='Buscar o crear'
-                            />
-                        </InputGroup>
-                        <div className='flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto'>
-                            {canCreate && (
-                                <div className='flex flex-wrap gap-1.5'>
-                                    <Chip dashed onClick={() => handleCreate(text)}>
-                                        <PlusIcon /> “{text.trim()}”
-                                    </Chip>
-                                    {['genre', 'type'].map(kind => (
-                                        <Chip key={kind} dashed onClick={() => handleCreate(text, kind)}>
-                                            <PlusIcon /> {KIND_LABEL[kind].toLowerCase()}
-                                        </Chip>
-                                    ))}
-                                </div>
-                            )}
-                            {['genre', 'type', 'other'].map(kind => {
-                                const list = visible.filter(tag => tag.kind === kind);
-                                if (list.length === 0) return null;
-                                return (
-                                    <div key={kind} className='flex flex-col gap-1.5'>
-                                        <span className='text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase'>{KIND_LABEL[kind]}</span>
-                                        <div className='flex flex-wrap gap-1.5'>
-                                            {list.map(tag => (
-                                                <Chip key={tag.id} active={value.includes(tag.id)} onClick={() => toggle(tag.id)}>
-                                                    {tag.name}
-                                                </Chip>
-                                            ))}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                    <ResponsivePopoverContent align='start' className='w-72 gap-2 p-2'>
+                        <SearchList
+                            items={items}
+                            query={text}
+                            onQueryChange={setText}
+                            placeholder='Buscar o crear…'
+                            clear={value.length > 0 ? { label: 'Quitar todas', onClear: () => onChange([]) } : undefined}
+                            onSelect={row => toggle(row.key)}
+                        />
                     </ResponsivePopoverContent>
                 </ResponsivePopover>
             </div>

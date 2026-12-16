@@ -42,6 +42,7 @@ import { Spinner } from '@/ui/spinner';
 import { NumberScrubber } from '@/ui/number-scrubber';
 import { DatePicker } from '@/ui/date-picker';
 import { StepperInput } from '@/ui/stepper-input';
+import { ComboField } from '@/ui/combo-field';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/ui/input-group';
 import { PageHeader } from '@/components/layout/page-header';
 import { TraitPicker } from '@/components/books/trait-chips';
@@ -524,16 +525,11 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             <Input value={form.subtitle} onChange={event => set('subtitle', event.target.value)} />
                         </FieldRow>
                         <FieldRow label='Autores' as='div'>
-                            <NameListInput value={form.authors} onChange={value => set('authors', value)} icon={UserIcon} entries={authorEntries} placeholder='Autor, Autor…' />
+                            <NameListInput value={form.authors} onChange={value => set('authors', value)} icon={UserIcon} entries={authorEntries} placeholder='Autores' />
                         </FieldRow>
                         <div className='grid grid-cols-[minmax(0,1fr)_9rem] gap-3'>
-                            <FieldRow label='Serie'>
-                                <Input list='series-options' value={form.series_name} onChange={event => set('series_name', event.target.value)} />
-                                <datalist id='series-options'>
-                                    {seriesList.map(item => (
-                                        <option key={item.id} value={item.name} />
-                                    ))}
-                                </datalist>
+                            <FieldRow label='Serie' as='div'>
+                                <ComboField value={form.series_name} onChange={value => set('series_name', value)} options={seriesList.map(item => item.name)} placeholder='Sin serie' clearLabel='Quitar serie' />
                             </FieldRow>
                             <FieldRow label='Volumen'>
                                 <StepperInput className='h-9 w-full' min={0} max={999} placeholder='—' value={form.series_index === '' || form.series_index == null ? null : Number(form.series_index)} onChange={value => set('series_index', value)} />
@@ -542,13 +538,8 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                     </FormCard>
 
                     <FormCard icon={BuildingsIcon} title='Edición'>
-                        <FieldRow label='Editorial'>
-                            <Input list='publisher-options' value={form.publisher} onChange={event => set('publisher', event.target.value)} />
-                            <datalist id='publisher-options'>
-                                {publishers.map(item => (
-                                    <option key={item.id} value={item.name} />
-                                ))}
-                            </datalist>
+                        <FieldRow label='Editorial' as='div'>
+                            <ComboField value={form.publisher} onChange={value => set('publisher', value)} options={publishers.map(item => item.name)} placeholder='Sin editorial' clearLabel='Quitar editorial' />
                         </FieldRow>
                         <FieldGrid>
                             <FieldRow label='Edición'>
@@ -568,7 +559,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={20000} step={1} scrubSensitivity={2} value={form.pages === '' ? '' : Number(form.pages)} onChange={value => set('pages', value)} />
                         </FieldRow>
                         <FieldRow label='Traductores' as='div'>
-                            <NameListInput value={form.translators} onChange={value => set('translators', value)} icon={TranslateIcon} entries={translators} placeholder='Traductor, Traductor…' />
+                            <NameListInput value={form.translators} onChange={value => set('translators', value)} icon={TranslateIcon} entries={translators} placeholder='Traductores' />
                         </FieldRow>
                         <FieldGrid>
                             <FieldRow label='Título original'>

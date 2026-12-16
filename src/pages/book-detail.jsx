@@ -9,7 +9,7 @@ import { BookDetailSkeleton } from '@/components/library/loading-states';
 import { homeTab } from '@/components/layout/breadcrumbs';
 import { IsbnText } from '@/components/books/isbn-input';
 import { TraitList } from '@/components/books/trait-chips';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
+import { SelectSearch } from '@/ui/select-search';
 import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuSeparator, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
 import { LocationPicker } from '@/components/books/location-picker';
@@ -393,18 +393,12 @@ export const BookDetailPage = () => {
                         </div>
                         <div className='flex items-center justify-between gap-3'>
                             <span className='text-sm'>Estado</span>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger render={<Button variant='outline' size='sm' />}>{STATUS_LABEL[book.status]}</DropdownMenuTrigger>
-                                <DropdownMenuContent align='end'>
-                                    <DropdownMenuRadioGroup value={book.status} onValueChange={value => patch({ status: value })}>
-                                        {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                                            <DropdownMenuRadioItem key={value} value={value}>
-                                                {label}
-                                            </DropdownMenuRadioItem>
-                                        ))}
-                                    </DropdownMenuRadioGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                            <SelectSearch
+                                value={book.status}
+                                options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))}
+                                onChange={value => patch({ status: value })}
+                                triggerClassName='h-8 w-44'
+                            />
                         </div>
                         <div className='flex items-center justify-between gap-3'>
                             <span className='text-sm'>Copias</span>
