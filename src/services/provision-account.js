@@ -19,7 +19,7 @@ const popPendingIdentity = () => {
     }
 };
 
-const CONDITION_OPTIONS = ['Nuevo', 'Como nuevo', 'Muy bueno', 'Bueno', 'Aceptable', 'Desgastado', 'Dañado'];
+const CONDITION_OPTIONS = ['Nuevo', 'Como nuevo', 'Muy bueno', 'Bueno', 'Aceptable', 'Desgastado', 'Dañado', 'Vintage'];
 
 const FORMAT_OPTIONS = ['Tapa dura', 'Tapa blanda', 'Bolsillo', 'Otro'];
 

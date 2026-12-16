@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { QuantityBadge, VolumeBadge } from '@/components/books/book-item';
+import { TraitBadges } from '@/components/books/trait-chips';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { ArrowRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/ui/dialog';
@@ -191,7 +193,12 @@ export const ResultRow = ({ result, query }) => {
                     </p>
                     <p className='truncate text-xs text-muted-foreground'>{[(book.authors ?? []).join(', '), book.series_name].filter(Boolean).join(' · ')}</p>
                 </div>
-                {STATUS_HINT[book.status] && <span className='shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.65rem] text-muted-foreground'>{STATUS_HINT[book.status]}</span>}
+                <div className='flex shrink-0 items-center gap-1'>
+                    <TraitBadges book={book} className='flex-row' />
+                    <VolumeBadge book={book} />
+                    <QuantityBadge quantity={book.quantity} />
+                    {STATUS_HINT[book.status] && <span className='rounded-full bg-muted px-2 py-0.5 text-[0.65rem] text-muted-foreground'>{STATUS_HINT[book.status]}</span>}
+                </div>
             </>
         );
     }

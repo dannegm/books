@@ -11,7 +11,7 @@ const year = date => (date ? Number(String(date).slice(0, 4)) : null);
 
 const duplicateKey = book => {
     const isbn = book.isbn13 || book.isbn10;
-    return isbn ? `isbn:${isbn}` : `t:${keyCase(book.title)}|${keyCase(book.authors?.[0] ?? '')}`;
+    return isbn ? `isbn:${isbn}` : `t:${keyCase(book.title)}|${keyCase(book.authors?.[0] ?? '')}|v:${book.series_index ?? ''}`;
 };
 
 // Everything the stats page shows, computed in one pass over the library.
@@ -21,7 +21,7 @@ export const computeLibraryStats = ({ books, shelves, stands, tags, publishers, 
     const copies = mine.reduce((sum, book) => sum + qty(book), 0);
     const thisYear = new Date().getFullYear();
 
-    // Repeated: same ISBN or same title + first author, or quantity > 1.
+    // Repeated: same ISBN or same title + first author + volume, or quantity > 1.
     const groups = new Map();
     mine.forEach(book => groups.set(duplicateKey(book), [...(groups.get(duplicateKey(book)) ?? []), book]));
     const repeated = [...groups.values()]
