@@ -296,7 +296,7 @@ export const BarcodeScanner = ({ onDetect, paused, fill = false, anyCode = false
 
     return (
         <div data-block='BarcodeScanner' className={cn('relative overflow-hidden rounded-2xl bg-black', { 'max-md:min-h-72 max-md:flex-1': fill })}>
-            <video ref={$video} onClick={handleFocusTap} className={cn('aspect-[4/3] w-full cursor-crosshair object-cover', { 'md:-scale-x-100': mirror, 'max-md:absolute max-md:inset-0 max-md:aspect-auto max-md:h-full': fill })} muted playsInline />
+            <video ref={$video} onClick={handleFocusTap} className={cn('aspect-4/3 w-full cursor-crosshair object-cover', { 'md:-scale-x-100': mirror, 'max-md:absolute max-md:inset-0 max-md:aspect-auto max-md:h-full': fill })} muted playsInline />
             <canvas ref={$canvas} aria-hidden className='pointer-events-none absolute inset-0 z-5 size-full' />
             {focusPoint && (
                 <span
