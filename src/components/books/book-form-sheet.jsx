@@ -66,7 +66,7 @@ import { TagPicker } from '@/components/books/tag-picker';
 import { CoverDesigner } from '@/components/books/cover-designer';
 import { SpineDesigner } from '@/components/books/spine-designer';
 import { ContentsEditor } from '@/components/books/contents-editor';
-import { SHAPES, SIZE_CLASSES } from '@/helpers/book-shape';
+import { SHAPES, SIZE_CLASSES, shapeFromAspect } from '@/helpers/book-shape';
 import { getOpenLibraryCoverUrl, pickDefaultCover } from '@/helpers/book-cover';
 import { uploadImage } from '@/services/uploads';
 import { resolveIsbn } from '@/services/resolve-isbn';
@@ -77,7 +77,7 @@ import { setReadingMutation } from '@/queries/reading';
 import { uploadCover } from '@/queries/photos';
 import { useLibraryData } from '@/providers/library-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { computeSpineColor } from '@/helpers/spine';
+import { computeSpineColor, getCoverAspect } from '@/helpers/spine';
 import { endOrder } from '@/helpers/library';
 import { parseIsbn } from '@/helpers/isbn';
 import { photoUrl, PHOTO_SIZE } from '@/helpers/photos';
@@ -251,7 +251,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         const preferred = initial.cover_source
             ? { source: initial.cover_source, ref: initial.cover_ref }
             : pickDefaultCover(candidates);
-        setCover({
+        const startCover = {
             cover_source: preferred.source,
             cover_ref: preferred.ref ?? null,
             cover_r2_key: initial.cover_r2_key ?? null,
@@ -260,8 +260,11 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             cover_ai_model: initial.cover_ai_model ?? null,
             cover_ai_reviewed: initial.cover_ai_reviewed ?? false,
             cover_original_r2_key: initial.cover_original_r2_key ?? null,
-        });
+        };
+        setCover(startCover);
         setShape(toShape(initial));
+        // A new book starts with its default cover: measure it too (existing books keep their saved shape and colour).
+        if (!initial.id && startCover.cover_source !== 'none') deriveFromCover(startCover);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, initial.id]);
 
@@ -288,14 +291,27 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     ];
     const tagSuggestions = [...new Set([...suggestedTags, ...autoTags])];
 
-    const pickCover = choice =>
-        setCover(current => ({
-            ...current,
+    // A cover was just set (picked, uploaded, extracted): measure it. The proportion goes to the shape (unless the
+    // caller already knows it) and, while the spine colour is on Auto, the colour is recomputed from the new image.
+    // Takes the cover explicitly because state isn't updated yet when this runs.
+    const deriveFromCover = async (nextCover, { aspect = true } = {}) => {
+        const probe = { id: bookId, title, cover_design: coverDesign, ...nextCover };
+        const [measured, color] = await Promise.all([aspect ? getCoverAspect(probe) : null, spineAuto ? computeSpineColor(probe) : null]);
+        if (measured) setShape(current => ({ ...current, cover_aspect: measured, cover_shape: shapeFromAspect(measured) }));
+        if (color) setSpineColor(color);
+    };
+
+    const pickCover = choice => {
+        const next = {
+            ...cover,
             cover_source: choice.source,
             cover_ref: choice.ref ?? null,
-            cover_crop: choice.source === 'upload' ? current.cover_crop : null,
+            cover_crop: choice.source === 'upload' ? cover.cover_crop : null,
             ...(choice.source === 'upload' ? {} : NO_TREATMENT),
-        }));
+        };
+        setCover(next);
+        deriveFromCover(next, { aspect: choice.source !== 'none' });
+    };
 
     // Fills the form from an ISBN lookup. Without `replace`, only empty fields are filled; whatever differs from what
     // is already there is counted as `skipped` so the hero can offer "Reemplazar todo".
@@ -378,8 +394,10 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         setIsUploading(true);
         try {
             const r2Key = await uploadCover({ workspaceId, file });
-            setCover({ cover_source: 'upload', cover_ref: null, cover_r2_key: r2Key, cover_crop: null, ...NO_TREATMENT });
+            const next = { cover_source: 'upload', cover_ref: null, cover_r2_key: r2Key, cover_crop: null, ...NO_TREATMENT };
+            setCover(next);
             setCropOpen(true);
+            deriveFromCover(next);
         } catch (error) {
             toast.error(error.message ?? 'No se pudo subir la portada');
         } finally {
@@ -392,7 +410,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         try {
             const r2Key = await uploadImage({ workspaceId, blob, kind: 'covers' });
             const originalKey = originalBlob ? await uploadImage({ workspaceId, blob: originalBlob, kind: 'covers' }) : null;
-            setCover({
+            const next = {
                 cover_source: 'upload',
                 cover_ref: null,
                 cover_r2_key: r2Key,
@@ -401,8 +419,10 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                 cover_ai_model: model,
                 cover_ai_reviewed: false,
                 cover_original_r2_key: originalKey,
-            });
+            };
+            setCover(next);
             setShape(current => ({ ...current, cover_aspect: aspect, cover_shape: detectedShape }));
+            deriveFromCover(next, { aspect: false });
         } catch (error) {
             toast.error(error.message ?? 'No se pudo guardar la portada');
         } finally {
@@ -684,7 +704,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                     </FormCard>
 
                     <FormCard icon={BookIcon} title='Lomo'>
-                        <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} depth={shape.depth_mm ?? ''} onDepth={value => setShapeKey('depth_mm', value)} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
+                        <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} depth={shape.depth_mm ?? ''} onDepth={value => setShapeKey('depth_mm', value)} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={auto => { setSpineAuto(auto); if (auto) computeSpineColor({ id: bookId, title, cover_design: coverDesign, ...cover }).then(setSpineColor); }} />
                     </FormCard>
             </>
         ),

@@ -85,6 +85,21 @@ export const computeSpineColor = async book => {
     }
 };
 
+// Width / height of the cover image as it really is (the proxy only downsizes, it never crops). Bookworms sprite cells
+// are 2:3 by construction. Null when there is no image or it can't be loaded; near-2:3 snaps to the standard 2:3.
+export const getCoverAspect = async book => {
+    const source = getCoverImageSource(book);
+    if (!source) return null;
+    try {
+        const image = await loadImage(source.url ?? source.sprite.url);
+        const aspect = source.sprite ? image.naturalWidth / 4 / (image.naturalHeight / 3) : image.naturalWidth / image.naturalHeight;
+        if (!Number.isFinite(aspect) || aspect <= 0) return null;
+        return Math.abs(aspect - 2 / 3) < 0.03 ? 2 / 3 : Math.round(aspect * 1000) / 1000;
+    } catch {
+        return null;
+    }
+};
+
 const parseColor = color => {
     if (color.startsWith('#')) {
         const hex = color.slice(1);
