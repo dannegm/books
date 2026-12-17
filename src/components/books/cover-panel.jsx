@@ -65,7 +65,8 @@ export const CoverPanel = ({ cover, choices, title, bookId, onPick, onUpload, on
                             aria-label={choice.source === 'none' ? 'Sin portada' : `Portada de ${choice.source}`}
                             aria-pressed={isSelected(cover, choice)}
                             onClick={() => onPick(choice)}
-                            className={cn('relative w-11 shrink-0 overflow-hidden rounded-[0.3rem] ring-2 ring-transparent transition-all outline-none focus-visible:ring-ring/60', {
+                            style={{ '--cover-radius': '0.3rem' }}
+                            className={cn('relative w-11 shrink-0 overflow-hidden rounded-(--cover-radius) ring-2 ring-transparent transition-all outline-none focus-visible:ring-ring/60', {
                                 'ring-brand': isSelected(cover, choice),
                                 'opacity-70 hover:opacity-100': !isSelected(cover, choice),
                             })}
