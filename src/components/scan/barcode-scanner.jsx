@@ -95,7 +95,7 @@ const drawTracking = (ctx, points, { color, alpha, label }) => {
 // Inline camera scanner (own <video> + ZXing continuous decode). Book ISBNs are EAN-13.
 // Needs HTTPS on phones. Chained setup/teardown avoids the Strict Mode double-start race
 // where a late stop() blanks the live session's video.
-export const BarcodeScanner = ({ onDetect, paused }) => {
+export const BarcodeScanner = ({ onDetect, paused, fill = false }) => {
     const $video = useRef(null);
     const $session = useRef(Promise.resolve(null));
     const $last = useRef({ code: null, at: 0 });
@@ -284,8 +284,8 @@ export const BarcodeScanner = ({ onDetect, paused }) => {
     }, [paused]);
 
     return (
-        <div data-block='BarcodeScanner' className='relative overflow-hidden rounded-2xl bg-black'>
-            <video ref={$video} onClick={handleFocusTap} className={cn('aspect-[4/3] w-full cursor-crosshair object-cover', { 'md:-scale-x-100': mirror })} muted playsInline />
+        <div data-block='BarcodeScanner' className={cn('relative overflow-hidden rounded-2xl bg-black', { 'max-md:min-h-72 max-md:flex-1': fill })}>
+            <video ref={$video} onClick={handleFocusTap} className={cn('aspect-[4/3] w-full cursor-crosshair object-cover', { 'md:-scale-x-100': mirror, 'max-md:absolute max-md:inset-0 max-md:aspect-auto max-md:h-full': fill })} muted playsInline />
             <canvas ref={$canvas} aria-hidden className='pointer-events-none absolute inset-0 z-5 size-full' />
             {focusPoint && (
                 <span

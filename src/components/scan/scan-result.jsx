@@ -1,4 +1,4 @@
-import { ArrowsMergeIcon, HeartIcon, ShoppingCartIcon, BarcodeIcon, FloppyDiskIcon, MapPinIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from '@phosphor-icons/react';
+import { ArrowsMergeIcon, HeartIcon, ShoppingCartIcon, FloppyDiskIcon, MapPinIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { BookCover } from '@/components/books/book-cover';
 import { QuantityBadge } from '@/components/books/book-item';
@@ -36,7 +36,7 @@ const Ficha = ({ book, location, badge, children }) => (
 const Heading = ({ children }) => <h2 className='text-xs font-semibold tracking-wide text-muted-foreground uppercase'>{children}</h2>;
 
 // What the scan found: my copies of that ISBN, similar books of mine (merge suggestion) and the Open Library record.
-export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNew, onReset }) => {
+export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNew }) => {
     const { shelves, shelvesById, standsById } = useLibraryData();
     const { isbn13, meta, exact, similar } = result;
 
@@ -52,16 +52,6 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
 
     return (
         <div data-block='ScanResult' className='flex flex-col gap-4'>
-            <div className='flex items-center justify-between gap-2 rounded-xl border border-border/60 px-3 py-2 text-sm'>
-                <span className='flex items-center gap-2 text-muted-foreground tabular-nums [&>svg]:size-4'>
-                    <BarcodeIcon />
-                    {formatIsbn(isbn13)}
-                </span>
-                <Button variant='ghost' size='sm' onClick={onReset}>
-                    Escanear otro
-                </Button>
-            </div>
-
             {hasExact && (
                 <section className='flex flex-col gap-2'>
                     <Heading>Ya está en tu biblioteca</Heading>

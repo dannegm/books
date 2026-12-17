@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFloatingBar } from '@/hooks/use-floating-bar';
+import { useSettings } from '@/hooks/use-settings';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -755,19 +756,14 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
 
     const heading = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
     const cancel = onCancel ?? (() => onOpenChange(false));
-    // In the scan flow the form ends with two choices: finish, or save and go back to the scanner.
+    // In the scan flow there is ONE save button; what it does afterwards (scan another / finish) is a device setting.
+    const [scanSaveMode] = useSettings('scanSaveMode', 'scan');
     const saveButtons = className =>
         scanMode ? (
-            <>
-                <Button type='button' variant='outline' className={className} onClick={() => handleSave('scan')} disabled={isBusy}>
-                    <BarcodeIcon data-icon='inline-start' />
-                    Guardar y escanear otro
-                </Button>
-                <Button type='button' className={className} onClick={() => handleSave('finish')} disabled={isBusy}>
-                    {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-                    {isBusy ? 'Guardando…' : 'Guardar y terminar'}
-                </Button>
-            </>
+            <Button type='button' className={className} onClick={() => handleSave(scanSaveMode)} disabled={isBusy}>
+                {isBusy ? <Spinner data-icon='inline-start' /> : scanSaveMode === 'scan' ? <BarcodeIcon data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
+                {isBusy ? 'Guardando…' : scanSaveMode === 'scan' ? 'Guardar y escanear otro' : 'Guardar y terminar'}
+            </Button>
         ) : (
             <Button type='button' className={className} onClick={() => handleSave()} disabled={isBusy}>
                 {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
@@ -811,9 +807,11 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         <div className='flex max-h-[68dvh] flex-col gap-4 overflow-y-auto px-4 pb-2 sm:px-0'>{formBody}</div>
 
                         <ResponsiveDialogFooter className='flex-row sm:justify-end'>
-                            <Button type='button' variant='outline' onClick={cancel}>
-                                Cancelar
-                            </Button>
+                            {!scanMode && (
+                                <Button type='button' variant='outline' onClick={cancel}>
+                                    Cancelar
+                                </Button>
+                            )}
                             {saveButtons('flex-1 sm:flex-none')}
                         </ResponsiveDialogFooter>
                     </ResponsiveDialogContent>

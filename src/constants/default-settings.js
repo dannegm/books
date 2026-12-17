@@ -10,6 +10,8 @@ export const defaultSettings = {
     workspaceId: null,
     // Library display mode, shared by every tab and the stand views (plan §8.3).
     libraryDisplay: 'cover', // 'cover' | 'list' | 'spine'
+    // What the scan form's single save button does next: 'scan' (back to the scanner) | 'finish' (open the book).
+    scanSaveMode: 'scan',
     // Ids of the libreros folded on the home's Stands tab (this device).
     collapsedStands: [],
     // Bring-your-own-key AI config (src/services/ai.js, Ajustes). Never synced to the DB: it lives

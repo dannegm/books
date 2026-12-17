@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { ArrowRightIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { Spinner } from '@/ui/spinner';
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/ui/drawer';
 import { BarcodeScanner } from '@/components/scan/barcode-scanner';
 import { ScanResult } from '@/components/scan/scan-result';
 import { BookFormSheet } from '@/components/books/book-form-sheet';
@@ -14,7 +15,7 @@ import { resolveIsbn } from '@/services/resolve-isbn';
 import { lookupIsbn } from '@/services/openlibrary';
 import { useLibraryData } from '@/providers/library-provider';
 import { usePageTitle } from '@/hooks/use-page-title';
-import { cleanIsbn, parseIsbn } from '@/helpers/isbn';
+import { formatIsbn, parseIsbn } from '@/helpers/isbn';
 import { findLibraryMatches, mergeScanned } from '@/helpers/book-match';
 import { IsbnInput } from '@/components/books/isbn-input';
 
@@ -40,10 +41,11 @@ export const ScanPage = () => {
         $full.current = null;
     };
 
-    const handleCode = async raw => {
-        if (isResolving || result) return;
+    // `auto` = the camera read it: codes that aren't ISBNs (price add-ons, other barcodes) are ignored without a toast.
+    const handleCode = async (raw, { auto = false } = {}) => {
+        if (isResolving || result || draft) return;
         const isbn = parseIsbn(raw);
-        if (!isbn) return toast.error('Ese código no es un ISBN válido');
+        if (!isbn) return auto ? undefined : toast.error('Ese código no es un ISBN válido');
         setIsResolving(true);
         try {
             // Quick look (Open Library only) for the ficha; the slow full pipeline (bookworms match) runs behind it.
@@ -104,30 +106,12 @@ export const ScanPage = () => {
     };
 
     return (
-        <div data-block='ScanPage' className='mx-auto flex max-w-xl flex-col gap-4 px-4 py-4'>
-            <Breadcrumbs trail={[{ label: 'Escanear' }]} />
-            <h1 className='font-merriweather text-2xl'>{wishlist ? 'Escanear deseo' : 'Escanear libro'}</h1>
+        <div data-block='ScanPage' className='mx-auto flex min-h-[calc(100dvh-var(--app-header-h)-var(--bottom-nav-h,4.5rem))] max-w-xl flex-col gap-3 px-4 py-3 md:min-h-0 md:gap-4 md:py-4'>
+            <Breadcrumbs trail={[{ label: 'Escanear' }]} className='max-md:hidden' />
+            <h1 className='font-merriweather text-2xl max-md:hidden'>{wishlist ? 'Escanear deseo' : 'Escanear libro'}</h1>
 
-            {!result && (
-                <>
-                    {/* The reader only fills the ISBN field; the search runs when you submit it (arrow / Enter). */}
-                    <BarcodeScanner onDetect={code => setManual(cleanIsbn(code))} paused={isResolving} />
-
-                    <form
-                        onSubmit={event => {
-                            event.preventDefault();
-                            handleCode(manual);
-                            setManual('');
-                        }}
-                        className='flex gap-2'
-                    >
-                        <IsbnInput placeholder='O escribe el ISBN' value={manual} onChange={setManual} />
-                        <Button type='submit' size='icon' aria-label='Buscar ISBN' disabled={!manual.trim() || isResolving}>
-                            <ArrowRightIcon />
-                        </Button>
-                    </form>
-                </>
-            )}
+            {/* The camera reads and searches on its own; the field below is the manual way in. */}
+            <BarcodeScanner fill onDetect={code => handleCode(code, { auto: true })} />
 
             {isResolving && (
                 <p className='flex items-center justify-center gap-2 text-sm text-muted-foreground'>
@@ -135,7 +119,32 @@ export const ScanPage = () => {
                 </p>
             )}
 
-            {result && <ScanResult result={result} wishlist={wishlist} busy={isResolving || update.isPending} onEdit={openForm} onAddCopy={handleAddCopy} onSaveNew={status => openForm(null, { status })} onReset={reset} />}
+            <form
+                onSubmit={event => {
+                    event.preventDefault();
+                    handleCode(manual);
+                    setManual('');
+                }}
+                className='flex gap-2'
+            >
+                <IsbnInput placeholder='O escribe el ISBN' value={manual} onChange={setManual} />
+                <Button type='submit' size='icon' aria-label='Buscar ISBN' disabled={!manual.trim() || isResolving}>
+                    <ArrowRightIcon />
+                </Button>
+            </form>
+
+            {/* Dismissing the drawer goes straight back to the scanner. While the form is open it steps aside, and comes back if the form is dismissed. */}
+            <Drawer open={Boolean(result) && !draft} onOpenChange={open => !open && reset()}>
+                <DrawerContent>
+                    <DrawerHeader>
+                        <DrawerTitle className='font-merriweather'>{wishlist ? 'Deseo escaneado' : 'Libro escaneado'}</DrawerTitle>
+                        <DrawerDescription className='tabular-nums'>ISBN {result ? formatIsbn(result.isbn13) : ''}</DrawerDescription>
+                    </DrawerHeader>
+                    <div className='max-h-[65dvh] overflow-y-auto px-4 pb-6'>
+                        {result && <ScanResult result={result} wishlist={wishlist} busy={isResolving || update.isPending} onEdit={openForm} onAddCopy={handleAddCopy} onSaveNew={status => openForm(null, { status })} />}
+                    </div>
+                </DrawerContent>
+            </Drawer>
 
             {draft && (
                 <BookFormSheet
