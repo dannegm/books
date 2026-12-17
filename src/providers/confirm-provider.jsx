@@ -15,6 +15,7 @@ import {
 } from '@/ui/responsive-alert-dialog';
 import { Field, FieldLabel } from '@/ui/field';
 import { Input } from '@/ui/input';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export const ConfirmContext = createContext(null);
 
@@ -37,6 +38,7 @@ export const ConfirmProvider = ({ children }) => {
     const [copied, setCopied] = useState(false);
     const [, copyToClipboard] = useCopyToClipboard();
     const $resolve = useRef(null);
+    const isMobile = useIsMobile();
 
     const confirm = useCallback(
         ({
@@ -48,7 +50,7 @@ export const ConfirmProvider = ({ children }) => {
             confirmText: confirmTextOption,
         } = {}) =>
             new Promise(resolve => {
-                // Every destructive confirmation is type-to-confirm, on desktop and mobile alike.
+                // Every destructive confirmation is type-to-confirm on desktop (mobile skips it, see requiresTyping).
                 const confirmText = confirmTextOption ?? (variant === 'destructive' ? 'eliminar' : undefined);
                 $resolve.current = resolve;
                 setTypedValue('');
@@ -58,8 +60,9 @@ export const ConfirmProvider = ({ children }) => {
         [],
     );
 
-    // Typing guard, checked on every path that confirms (button, Enter), not only through the disabled state.
-    const requiresTyping = !!state?.confirmText;
+    // Type-to-confirm is a desktop guard: on mobile (drawer) a tap on the confirm button is enough. Checked on every
+    // path that confirms (button, Enter), not only through the disabled state.
+    const requiresTyping = !!state?.confirmText && !isMobile;
     const isConfirmDisabled = requiresTyping && typedValue.trim().toLowerCase() !== state?.confirmText.trim().toLowerCase();
     const isConfirmDisabledNow = () => isConfirmDisabled;
 
