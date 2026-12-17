@@ -47,7 +47,7 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
         return `${standsById.get(shelf.stand_id)?.name ?? 'Librero'} · ${shelfLabel(shelf, siblings.findIndex(item => item.id === shelf.id))}`;
     };
 
-    const scanned = meta ? { ...meta, isbn13, cover_source: 'openlibrary', cover_ref: meta.cover_id ? `id/${meta.cover_id}` : `isbn/${isbn13}` } : null;
+    const scanned = meta && isbn13 ? { ...meta, isbn13, cover_source: 'openlibrary', cover_ref: meta.cover_id ? `id/${meta.cover_id}` : `isbn/${isbn13}` } : null;
     const hasExact = exact.length > 0;
 
     return (
@@ -116,17 +116,7 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
                 </section>
             )}
 
-            {!scanned && !hasExact && (
-                <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-4 text-center'>
-                    <p className='text-sm text-muted-foreground'>No encontramos datos de este ISBN.</p>
-                    <Button size='sm' className='self-center' onClick={() => onSaveNew(wishlist ? 'wishlist' : 'owned')}>
-                        <PencilSimpleIcon data-icon='inline-start' />
-                        Crear a mano
-                    </Button>
-                </section>
-            )}
-
-            {hasExact && (
+            {hasExact && isbn13 && (
                 <Button variant='ghost' size='sm' className='self-start' disabled={busy} onClick={() => onSaveNew(wishlist ? 'wishlist' : 'owned')}>
                     Es otra edición: guardar como nueva entrada
                 </Button>

@@ -9,10 +9,16 @@ import { cn } from '@/helpers/utils';
 const REPEAT_GUARD_MS = 3000;
 
 // TRY_HARDER: slower per frame but far better with blurry / low-res webcam frames (the usual desktop case).
-const HINTS = new Map([
-    [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A]],
-    [DecodeHintType.TRY_HARDER, true],
-]);
+const BOOK_FORMATS = [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A];
+// `anyCode`: also QR and the usual 1D/2D labels (own or internal codes), not only book barcodes.
+const ANY_FORMATS = [...BOOK_FORMATS, BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.CODE_93, BarcodeFormat.CODABAR, BarcodeFormat.ITF, BarcodeFormat.UPC_E, BarcodeFormat.DATA_MATRIX, BarcodeFormat.AZTEC, BarcodeFormat.PDF_417];
+const NATIVE_BOOK_FORMATS = ['ean_13', 'ean_8', 'upc_a'];
+const NATIVE_ANY_FORMATS = [...NATIVE_BOOK_FORMATS, 'qr_code', 'code_128', 'code_39', 'code_93', 'codabar', 'itf', 'upc_e', 'data_matrix', 'aztec', 'pdf417'];
+const buildHints = anyCode =>
+    new Map([
+        [DecodeHintType.POSSIBLE_FORMATS, anyCode ? ANY_FORMATS : BOOK_FORMATS],
+        [DecodeHintType.TRY_HARDER, true],
+    ]);
 
 // Desktop webcams default to 640x480, which is too little resolution for a barcode held at a normal distance.
 // Ask for HD and continuous autofocus (ignored where unsupported). Retry a decode every 100 ms instead of 500.
@@ -52,7 +58,7 @@ const polygonFromZxing = result => {
     const left = Math.min(...xs);
     const right = Math.max(...xs);
     const width = Math.max(right - left, 40);
-    const height = Math.max(Math.max(...ys) - Math.min(...ys), width * 0.45);
+    const height = Math.max(Math.max(...ys) - Math.min(...ys), width * (points.length >= 3 ? 1 : 0.45)); // 2D codes (QR) are square
     const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
     return boxPolygon(left, centerY - height / 2, width, height);
 };
@@ -95,7 +101,7 @@ const drawTracking = (ctx, points, { color, alpha, label }) => {
 // Inline camera scanner (own <video> + ZXing continuous decode). Book ISBNs are EAN-13.
 // Needs HTTPS on phones. Chained setup/teardown avoids the Strict Mode double-start race
 // where a late stop() blanks the live session's video.
-export const BarcodeScanner = ({ onDetect, paused, fill = false }) => {
+export const BarcodeScanner = ({ onDetect, paused, fill = false, anyCode = false }) => {
     const $video = useRef(null);
     const $session = useRef(Promise.resolve(null));
     const $last = useRef({ code: null, at: 0 });
@@ -135,10 +141,15 @@ export const BarcodeScanner = ({ onDetect, paused, fill = false }) => {
     useEffect(() => {
         if (paused || !('BarcodeDetector' in window)) return;
         let detector;
+        // A browser that doesn't know one of the extra formats throws: fall back to the book formats.
         try {
-            detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+            detector = new window.BarcodeDetector({ formats: anyCode ? NATIVE_ANY_FORMATS : NATIVE_BOOK_FORMATS });
         } catch {
-            return;
+            try {
+                detector = new window.BarcodeDetector({ formats: NATIVE_BOOK_FORMATS });
+            } catch {
+                return;
+            }
         }
         let stopped = false;
         let timer;
@@ -162,7 +173,7 @@ export const BarcodeScanner = ({ onDetect, paused, fill = false }) => {
             stopped = true;
             clearTimeout(timer);
         };
-    }, [paused]);
+    }, [paused, anyCode]);
 
     // Autofocus: only cameras that expose `focusMode` can be driven from the browser. Turn continuous AF on when offered.
     const inspectFocus = () => {
@@ -253,7 +264,7 @@ export const BarcodeScanner = ({ onDetect, paused, fill = false }) => {
         $session.current = $session.current.then(async () => {
             if (cancelled) return null;
             try {
-                const controls = await new BrowserMultiFormatReader(HINTS, READER_OPTIONS).decodeFromConstraints(
+                const controls = await new BrowserMultiFormatReader(buildHints(anyCode), READER_OPTIONS).decodeFromConstraints(
                     CONSTRAINTS,
                     $video.current,
                     (result, err) => {
@@ -281,7 +292,7 @@ export const BarcodeScanner = ({ onDetect, paused, fill = false }) => {
                 return null;
             });
         };
-    }, [paused]);
+    }, [paused, anyCode]);
 
     return (
         <div data-block='BarcodeScanner' className={cn('relative overflow-hidden rounded-2xl bg-black', { 'max-md:min-h-72 max-md:flex-1': fill })}>

@@ -41,17 +41,26 @@ export const ScanPage = () => {
         $full.current = null;
     };
 
-    // `auto` = the camera read it: codes that aren't ISBNs (price add-ons, other barcodes) are ignored without a toast.
-    const handleCode = async (raw, { auto = false } = {}) => {
-        if (isResolving || result || draft) return;
-        const isbn = parseIsbn(raw);
-        if (!isbn) return auto ? undefined : toast.error('Ese código no es un ISBN válido');
+    // Any reading triggers the search (own codes, internal labels, ISBNs). A code is looked up in my library first (id,
+    // ISBN-13/10); a valid ISBN is also looked up in Open Library. Nothing found -> a notice, back to scanning.
+    const handleCode = async raw => {
+        const code = String(raw ?? '').trim();
+        if (!code || isResolving || result || draft) return;
+        const isbn = parseIsbn(code);
+        const plain = code.toLowerCase();
         setIsResolving(true);
         try {
             // Quick look (Open Library only) for the ficha; the slow full pipeline (bookworms match) runs behind it.
-            const meta = await lookupIsbn(isbn.isbn13).catch(() => null);
-            $full.current = resolveIsbn({ workspaceId, isbn13: isbn.isbn13 }).catch(() => null);
-            setResult({ isbn13: isbn.isbn13, meta, ...findLibraryMatches(books, { isbn13: isbn.isbn13, meta }) });
+            const meta = isbn ? await lookupIsbn(isbn.isbn13).catch(() => null) : null;
+            const found = isbn ? findLibraryMatches(books, { isbn13: isbn.isbn13, meta }) : { exact: [], similar: [] };
+            const byCode = books.filter(book => book.id.toLowerCase() === plain || (isbn && book.isbn10 && book.isbn10 === isbn.isbn10));
+            const exact = [...new Set([...found.exact, ...byCode])];
+            if (exact.length === 0 && !meta && found.similar.length === 0) {
+                toast.info('No se encontraron resultados', { id: 'scan-not-found', description: code });
+                return;
+            }
+            $full.current = isbn ? resolveIsbn({ workspaceId, isbn13: isbn.isbn13 }).catch(() => null) : null;
+            setResult({ code, isbn13: isbn?.isbn13 ?? null, meta, exact, similar: found.similar });
         } finally {
             setIsResolving(false);
         }
@@ -81,7 +90,7 @@ export const ScanPage = () => {
                       shelf_id: null,
                   };
             setDraft({
-                key: `${result.isbn13}:${book?.id ?? 'new'}:${Date.now()}`,
+                key: `${result.code}:${book?.id ?? 'new'}:${Date.now()}`,
                 initial: base,
                 initialTagIds: (book?.book_tags ?? []).map(row => row.tag_id),
                 candidates: full?.candidates ?? [],
@@ -110,8 +119,8 @@ export const ScanPage = () => {
             <Breadcrumbs trail={[{ label: 'Escanear' }]} className='max-md:hidden' />
             <h1 className='font-merriweather text-2xl max-md:hidden'>{wishlist ? 'Escanear deseo' : 'Escanear libro'}</h1>
 
-            {/* The camera reads and searches on its own; the field below is the manual way in. */}
-            <BarcodeScanner fill onDetect={code => handleCode(code, { auto: true })} />
+            {/* Any reading from the camera searches on its own; the field below is the manual way in. */}
+            <BarcodeScanner fill anyCode onDetect={handleCode} />
 
             {isResolving && (
                 <p className='flex items-center justify-center gap-2 text-sm text-muted-foreground'>
@@ -138,7 +147,7 @@ export const ScanPage = () => {
                 <DrawerContent>
                     <DrawerHeader>
                         <DrawerTitle className='font-merriweather'>{wishlist ? 'Deseo escaneado' : 'Libro escaneado'}</DrawerTitle>
-                        <DrawerDescription className='tabular-nums'>ISBN {result ? formatIsbn(result.isbn13) : ''}</DrawerDescription>
+                        <DrawerDescription className='tabular-nums'>{result?.isbn13 ? `ISBN ${formatIsbn(result.isbn13)}` : `Código ${result?.code ?? ''}`}</DrawerDescription>
                     </DrawerHeader>
                     <div className='max-h-[65dvh] overflow-y-auto px-4 pb-6'>
                         {result && <ScanResult result={result} wishlist={wishlist} busy={isResolving || update.isPending} onEdit={openForm} onAddCopy={handleAddCopy} onSaveNew={status => openForm(null, { status })} />}
