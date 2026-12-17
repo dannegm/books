@@ -53,6 +53,9 @@ importers:
       '@fontsource/cinzel':
         specifier: ^5
         version: 5.3.1
+      '@fontsource/comic-neue':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/cormorant-garamond':
         specifier: ^5
         version: 5.3.1
@@ -60,9 +63,6 @@ importers:
         specifier: ^5
         version: 5.3.1
       '@fontsource/oswald':
-        specifier: ^5
-        version: 5.3.1
-      '@fontsource/playfair-display':
         specifier: ^5
         version: 5.3.1
       '@fontsource/radley':
@@ -929,6 +929,9 @@ packages:
   '@fontsource/cinzel@5.3.1':
     resolution: {integrity: sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg==}
 
+  '@fontsource/comic-neue@5.3.1':
+    resolution: {integrity: sha512-6ERto+92eOpG2inOrQf4KdgObng3W266D00qsq7DMaGms/MfUZTzupIJeX1Id+SzOF4of8ymY78WbruyWPWPGA==}
+
   '@fontsource/cormorant-garamond@5.3.1':
     resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
 
@@ -937,9 +940,6 @@ packages:
 
   '@fontsource/oswald@5.3.1':
     resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
-
-  '@fontsource/playfair-display@5.3.1':
-    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
 
   '@fontsource/radley@5.3.1':
     resolution: {integrity: sha512-bnSY+oIB8m7tMYCDvFLKWy+dCG6oxTKCHUNSV2iq2J2t0bR/F4+bDen9UCwZqSX1nTJ2wgPwp4zUh7X1AX7VGA==}
@@ -4422,13 +4422,13 @@ snapshots:
 
   '@fontsource/cinzel@5.3.1': {}
 
+  '@fontsource/comic-neue@5.3.1': {}
+
   '@fontsource/cormorant-garamond@5.3.1': {}
 
   '@fontsource/lora@5.3.1': {}
 
   '@fontsource/oswald@5.3.1': {}
-
-  '@fontsource/playfair-display@5.3.1': {}
 
   '@fontsource/radley@5.3.1': {}
 

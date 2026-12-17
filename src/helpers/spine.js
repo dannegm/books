@@ -116,6 +116,9 @@ const parseColor = color => {
     return [f(0), f(8), f(4)];
 };
 
+// Any colour the spine can have (#hex or the hsl() fallback) as #hex, which is what the colour pickers take.
+export const colorToHex = color => toHex(...parseColor(color));
+
 const luminance = ([r, g, b]) => {
     const [rl, gl, bl] = [r, g, b].map(value => {
         const channel = value / 255;

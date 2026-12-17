@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/ui/tabs';
 import { BookSpine } from '@/components/books/book-spine';
 import { ColorSwatch, FieldRow, IconAction, IconSegments, PillToggle } from '@/components/books/form-primitives';
 import { MARGIN_MAX, SCALE_MAX, SCALE_MIN, SPINE_DECORS, SPINE_FONTS, normalizeSpineDesign } from '@/helpers/spine-design';
-import { getSpineWidth } from '@/helpers/spine';
+import { colorToHex, fallbackSpineColor, getSpineTextColor, getSpineWidth } from '@/helpers/spine';
 import { cn } from '@/helpers/utils';
 
 const LINES = [
@@ -74,6 +74,9 @@ export const SpineDesigner = ({ book, spine, onSpine, depth, onDepth, spineColor
     const design = normalizeSpineDesign(spine);
     const set = patch => onSpine({ ...spine, ...patch });
     const scalePercent = Math.round(design.font_scale * 100);
+    // The swatches show the colours the spine really has (Auto included), not placeholders.
+    const lomoColor = colorToHex(spineColor ?? fallbackSpineColor(book.title));
+    const textColor = design.text_color ?? getSpineTextColor(lomoColor);
 
     return (
         <div data-block='SpineDesigner' className='flex flex-col gap-4'>
@@ -99,7 +102,7 @@ export const SpineDesigner = ({ book, spine, onSpine, depth, onDepth, spineColor
                 <TabsContent value='color' className='flex gap-2'>
                     <ColorTile
                         label='Lomo'
-                        value={spineColor ?? '#8a6d4b'}
+                        value={lomoColor}
                         onChange={value => {
                             onSpineColor(value);
                             onSpineAuto(false);
@@ -107,7 +110,7 @@ export const SpineDesigner = ({ book, spine, onSpine, depth, onDepth, spineColor
                         auto={spineAuto}
                         onAuto={() => onSpineAuto(true)}
                     />
-                    <ColorTile label='Texto' value={design.text_color ?? '#ffffff'} onChange={value => set({ text_color: value })} auto={!spine.text_color} onAuto={() => set({ text_color: undefined })} />
+                    <ColorTile label='Texto' value={textColor} onChange={value => set({ text_color: value })} auto={!spine.text_color} onAuto={() => set({ text_color: undefined })} />
                     <ColorTile label='Adorno' value={design.accent_color} onChange={value => set({ accent_color: value })} />
                 </TabsContent>
 

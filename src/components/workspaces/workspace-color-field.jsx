@@ -25,13 +25,24 @@ export const WorkspaceColorField = ({ value, onChange, disabled }) => {
                 <button
                     type='button'
                     aria-label='Color personalizado'
-                    aria-pressed={isCustom}
-                    style={{ '--swatch-color': isCustom ? value : 'transparent' }}
-                    className={cn('flex size-8 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 bg-(--swatch-color) text-muted-foreground ring-offset-2 ring-offset-background transition-transform active:scale-95 aria-pressed:ring-2 aria-pressed:ring-foreground/60 [&>svg]:size-4', { 'text-white': isCustom })}
+                    className='chromatic-wheel flex size-8 items-center justify-center rounded-full text-white shadow-sm shadow-black/20 transition-transform active:scale-95 [&>svg]:size-4'
                 >
-                    <PaletteIcon />
+                    <PaletteIcon weight='bold' className='drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]' />
                 </button>
             </ColorPicker>
+            {/* The custom colour joins the swatches, right after the wheel, as one more selected option. */}
+            {isCustom && (
+                <button
+                    type='button'
+                    aria-label={`Color ${value}`}
+                    aria-pressed
+                    onClick={() => onChange(value)}
+                    style={{ '--swatch-color': value }}
+                    className='flex size-8 items-center justify-center rounded-full bg-(--swatch-color) text-white shadow-sm shadow-black/20 ring-2 ring-foreground/60 ring-offset-2 ring-offset-background [&>svg]:size-4'
+                >
+                    <CheckIcon weight='bold' />
+                </button>
+            )}
         </div>
     );
 };

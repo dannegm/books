@@ -5,7 +5,7 @@ export const SPINE_FONTS = [
     { id: 'serif', label: 'Merriweather', family: "'Merriweather Variable', serif", weight: 700 },
     { id: 'sans', label: 'Noto Sans', family: "'Noto Sans Variable', sans-serif", weight: 700 },
     { id: 'radley', label: 'Radley', family: "'Radley', serif", weight: 400 },
-    { id: 'playfair', label: 'Playfair', family: "'Playfair Display', serif", weight: 700 },
+    { id: 'comic', label: 'Comic', family: "'Comic Neue', 'Comic Sans MS', cursive", weight: 700 },
     { id: 'lora', label: 'Lora', family: "'Lora', serif", weight: 700 },
     { id: 'cormorant', label: 'Cormorant', family: "'Cormorant Garamond', serif", weight: 700 },
     { id: 'cinzel', label: 'Cinzel', family: "'Cinzel', serif", weight: 700 },

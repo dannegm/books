@@ -7,6 +7,7 @@ import {
     ArrowsHorizontalIcon,
     ArrowsVerticalIcon,
     BarcodeIcon,
+    MagicWandIcon,
     BookOpenTextIcon,
     BookmarkSimpleIcon,
     BookIcon,
@@ -60,7 +61,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/ui/tabs';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/ui/drawer';
 import { IsbnHero } from '@/components/books/isbn-hero';
 import { NameListInput } from '@/components/books/name-list-input';
-import { FieldGrid, FieldRow, FormCard, IconSegments, OptionSelect } from '@/components/books/form-primitives';
+import { FieldGrid, FieldRow, FormCard, IconSegments, OptionSelect, PillToggle } from '@/components/books/form-primitives';
 import { LocationPicker } from '@/components/books/location-picker';
 import { TagPicker } from '@/components/books/tag-picker';
 import { CoverDesigner } from '@/components/books/cover-designer';
@@ -299,6 +300,13 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         const [measured, color] = await Promise.all([aspect ? getCoverAspect(probe) : null, spineAuto ? computeSpineColor(probe) : null]);
         if (measured) setShape(current => ({ ...current, cover_aspect: measured, cover_shape: shapeFromAspect(measured) }));
         if (color) setSpineColor(color);
+    };
+
+    // "Auto" in Formato y medidas: take the proportion from the current cover image again.
+    const autoShape = async () => {
+        const measured = await getCoverAspect({ id: bookId, title, cover_design: coverDesign, ...cover });
+        if (!measured) return toast.info('Esta portada no tiene una imagen de la que medir la proporción');
+        setShape(current => ({ ...current, cover_aspect: measured, cover_shape: shapeFromAspect(measured) }));
     };
 
     const pickCover = choice => {
@@ -680,11 +688,19 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                     )}
 
                     <FormCard icon={RulerIcon} title='Formato y medidas'>
-                        <IconSegments
-                            value={shape.cover_shape}
-                            options={SHAPE_OPTIONS}
-                            onChange={id => setShape(current => ({ ...current, cover_shape: id, cover_aspect: SHAPES[id].aspect ?? current.cover_aspect }))}
-                        />
+                        <div className='flex flex-wrap items-center gap-2'>
+                            <IconSegments
+                                value={shape.cover_shape}
+                                options={SHAPE_OPTIONS}
+                                onChange={id => setShape(current => ({ ...current, cover_shape: id, cover_aspect: SHAPES[id].aspect ?? current.cover_aspect }))}
+                            />
+                            <PillToggle active={false} icon={MagicWandIcon} onClick={autoShape}>
+                                Auto
+                            </PillToggle>
+                            <span className='text-xs text-muted-foreground tabular-nums'>
+                                Aspect: {Number(shape.cover_aspect || 2 / 3).toFixed(3)}
+                            </span>
+                        </div>
                         {shape.cover_shape === 'free' && (
                             <FieldRow label='Proporción' as='div'>
                                 <NumberScrubber wrapperClassName='w-full' className='w-full' min={0.25} max={4} step={0.01} value={shape.cover_aspect ?? ''} onChange={value => setShapeKey('cover_aspect', value)} />
