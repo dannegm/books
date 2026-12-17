@@ -61,6 +61,7 @@ export const RatedBooksDialog = ({ open, onOpenChange, ratedItems, unrated, work
             description: 'Se borran todos tus likes y dislikes en esta biblioteca y la baraja vuelve a empezar de cero. No se puede deshacer.',
             confirmLabel: 'Eliminar todo',
             variant: 'destructive',
+            confirmText: 'eliminar',
         });
         if (ok) clearAll.mutate({ workspaceId, profileId });
     };

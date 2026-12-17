@@ -18,7 +18,7 @@ export const TagsManager = () => {
     const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['tags', workspaceId] }), queryClient.invalidateQueries({ queryKey: ['books', workspaceId] })]);
 
     const handleDelete = async tag => {
-        const ok = await confirm({ title: 'Eliminar etiqueta', description: `“${tag.name}” se quita de todos los libros.`, confirmLabel: 'Eliminar', variant: 'destructive' });
+        const ok = await confirm({ title: 'Eliminar etiqueta', description: `“${tag.name}” se quita de todos los libros.`, confirmLabel: 'Eliminar', variant: 'destructive', confirmText: tag.name });
         if (!ok) return;
         await remove.mutateAsync(tag.id);
         await refresh();

@@ -102,7 +102,7 @@ export const TagPage = () => {
     }, [books, tagsById, id]);
 
     const handleDelete = async () => {
-        const ok = await confirm({ title: 'Eliminar etiqueta', description: `“${name}” se quita de ${countLabel(list.length)}. Ningún libro se elimina.`, confirmLabel: 'Eliminar', variant: 'destructive' });
+        const ok = await confirm({ title: 'Eliminar etiqueta', description: `“${name}” se quita de ${countLabel(list.length)}. Ningún libro se elimina.`, confirmLabel: 'Eliminar', variant: 'destructive', confirmText: name });
         if (!ok) return;
         await remove.mutateAsync(id);
         await Promise.all([queryClient.invalidateQueries({ queryKey: ['tags', workspaceId] }), queryClient.invalidateQueries({ queryKey: ['books', workspaceId] })]);

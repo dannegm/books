@@ -49,7 +49,7 @@ export const PhotoGallery = ({ workspaceId, bookId }) => {
 
     const handleDelete = async () => {
         if (!current) return;
-        const ok = await confirm({ title: '¿Eliminar foto?', description: 'Se borra de forma permanente.', confirmLabel: 'Eliminar', variant: 'destructive' });
+        const ok = await confirm({ title: '¿Eliminar foto?', description: 'Se borra de forma permanente.', confirmLabel: 'Eliminar', variant: 'destructive', confirmText: 'eliminar' });
         if (!ok) return;
         await remove.mutateAsync(current);
         setSelected(null);

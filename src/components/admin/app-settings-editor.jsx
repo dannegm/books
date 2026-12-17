@@ -99,7 +99,7 @@ export const AppSettingsEditor = () => {
     );
 
     const handleDelete = async entry => {
-        const ok = await confirm({ title: `¿Eliminar «${entry.key}»?`, confirmLabel: 'Eliminar', variant: 'destructive' });
+        const ok = await confirm({ title: `¿Eliminar «${entry.key}»?`, confirmLabel: 'Eliminar', variant: 'destructive', confirmText: entry.key });
         if (ok) destroy.mutate(entry.key);
     };
 

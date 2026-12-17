@@ -268,6 +268,7 @@ export const CollaboratorsPage = () => {
             description: 'El enlace deja de funcionar de inmediato.',
             confirmLabel: 'Eliminar',
             variant: 'destructive',
+            confirmText: 'eliminar',
         });
         if (!ok) return;
         deleteInvite.mutate(inviteId);

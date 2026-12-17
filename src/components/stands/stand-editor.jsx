@@ -350,6 +350,7 @@ export const StandEditor = ({ stand, mode, toolbarEnd }) => {
             description: count > 0 ? `Sus ${count} libros pasarán a “Sin ubicar”; ningún libro se elimina.` : 'La repisa está vacía.',
             confirmLabel: 'Eliminar',
             variant: 'destructive',
+            confirmText: 'eliminar',
         });
         if (!ok) return;
         await deleteShelf.mutateAsync(shelf.id);

@@ -70,6 +70,7 @@ const CatalogEntryPage = ({ kind }) => {
             description: 'Los libros se conservan; solo se quita este vínculo.',
             confirmLabel: 'Eliminar',
             variant: 'destructive',
+            confirmText: entry.name,
         });
         if (!ok) return;
         await remove.mutateAsync(id);

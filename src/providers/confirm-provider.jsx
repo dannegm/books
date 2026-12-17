@@ -45,9 +45,11 @@ export const ConfirmProvider = ({ children }) => {
             confirmLabel = 'Confirmar',
             cancelLabel = 'Cancelar',
             variant,
-            confirmText,
+            confirmText: confirmTextOption,
         } = {}) =>
             new Promise(resolve => {
+                // Every destructive confirmation is type-to-confirm, on desktop and mobile alike.
+                const confirmText = confirmTextOption ?? (variant === 'destructive' ? 'eliminar' : undefined);
                 $resolve.current = resolve;
                 setTypedValue('');
                 setCopied(false);
@@ -56,7 +58,13 @@ export const ConfirmProvider = ({ children }) => {
         [],
     );
 
+    // Typing guard, checked on every path that confirms (button, Enter), not only through the disabled state.
+    const requiresTyping = !!state?.confirmText;
+    const isConfirmDisabled = requiresTyping && typedValue.trim().toLowerCase() !== state?.confirmText.trim().toLowerCase();
+    const isConfirmDisabledNow = () => isConfirmDisabled;
+
     const settle = result => {
+        if (result && isConfirmDisabledNow()) return;
         setState(null);
         setTypedValue('');
         setCopied(false);
@@ -71,9 +79,6 @@ export const ConfirmProvider = ({ children }) => {
         setTimeout(() => setCopied(false), 2000);
     };
 
-    const requiresTyping = !!state?.confirmText;
-    const isConfirmDisabled =
-        requiresTyping && typedValue.trim().toLowerCase() !== state?.confirmText.trim().toLowerCase();
 
     return (
         <ConfirmContext.Provider value={confirm}>
