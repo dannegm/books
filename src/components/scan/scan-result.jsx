@@ -1,4 +1,4 @@
-import { ArrowsMergeIcon, HeartIcon, ShoppingCartIcon, FloppyDiskIcon, MapPinIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from '@phosphor-icons/react';
+import { ArrowsMergeIcon, BarcodeIcon, MagnifyingGlassIcon, HeartIcon, ShoppingCartIcon, FloppyDiskIcon, MapPinIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { BookCover } from '@/components/books/book-cover';
 import { QuantityBadge } from '@/components/books/book-item';
@@ -124,3 +124,35 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
         </div>
     );
 };
+
+// 404 of the scanner: nothing matched the reading. A valid ISBN can still be added by hand; any reading can be dismissed
+// to go back to the camera.
+export const ScanNotFound = ({ result, wishlist, busy, onCreate, onClose }) => (
+    <div data-block='ScanNotFound' className='flex flex-col items-center gap-4 py-2 text-center'>
+        <span className='flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground [&>svg]:size-8'>
+            <MagnifyingGlassIcon />
+        </span>
+        <div className='flex flex-col gap-1'>
+            <p className='font-merriweather text-lg font-bold'>No se encontraron resultados</p>
+            <p className='text-sm text-muted-foreground'>
+                {result.isbn13 ? 'Ese ISBN no está en tu biblioteca ni en Open Library.' : 'Ese código no corresponde a ningún libro de tu biblioteca.'}
+            </p>
+            <p className='mt-1 flex items-center justify-center gap-1.5 text-xs text-muted-foreground tabular-nums [&>svg]:size-3.5'>
+                <BarcodeIcon />
+                <span className='max-w-56 truncate'>{result.isbn13 ? formatIsbn(result.isbn13) : result.code}</span>
+            </p>
+        </div>
+        <div className='flex w-full flex-col gap-2'>
+            <Button onClick={onClose}>
+                <BarcodeIcon data-icon='inline-start' />
+                Escanear otro
+            </Button>
+            {result.isbn13 && (
+                <Button variant='outline' disabled={busy} onClick={() => onCreate(wishlist ? 'wishlist' : 'owned')}>
+                    <PencilSimpleIcon data-icon='inline-start' />
+                    Agregar a mano con este ISBN
+                </Button>
+            )}
+        </div>
+    </div>
+);

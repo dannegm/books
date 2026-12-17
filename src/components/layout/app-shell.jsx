@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { BooksIcon, PlusIcon } from '@phosphor-icons/react';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { Skeleton } from '@/ui/skeleton';
@@ -17,8 +17,9 @@ import { LibraryProvider } from '@/providers/library-provider';
 const isActive = (item, pathname) => (item.exact ? pathname === item.to : pathname.startsWith(item.to) || Boolean(item.also?.some(prefix => pathname.startsWith(prefix))));
 
 // Publishes the real height of the bottom nav as --bottom-nav-h so sticky action bars sit exactly above it.
+// Layout effect: the value lands before the first paint, so pages sized by it don't jump once it is measured.
 const useBottomNavHeight = $nav => {
-    useEffect(() => {
+    useLayoutEffect(() => {
         const node = $nav.current;
         if (!node) return;
         const publish = () => document.documentElement.style.setProperty('--bottom-nav-h', `${node.offsetHeight}px`);

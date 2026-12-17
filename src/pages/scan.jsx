@@ -8,7 +8,7 @@ import { Button } from '@/ui/button';
 import { Spinner } from '@/ui/spinner';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/ui/drawer';
 import { BarcodeScanner } from '@/components/scan/barcode-scanner';
-import { ScanResult } from '@/components/scan/scan-result';
+import { ScanNotFound, ScanResult } from '@/components/scan/scan-result';
 import { BookFormSheet } from '@/components/books/book-form-sheet';
 import { updateBookMutation } from '@/queries/books';
 import { resolveIsbn } from '@/services/resolve-isbn';
@@ -42,7 +42,7 @@ export const ScanPage = () => {
     };
 
     // Any reading triggers the search (own codes, internal labels, ISBNs). A code is looked up in my library first (id,
-    // ISBN-13/10); a valid ISBN is also looked up in Open Library. Nothing found -> a notice, back to scanning.
+    // ISBN-13/10); a valid ISBN is also looked up in Open Library. Nothing found -> the drawer shows a 404 with a clear way out.
     const handleCode = async raw => {
         const code = String(raw ?? '').trim();
         if (!code || isResolving || result || draft) return;
@@ -56,7 +56,8 @@ export const ScanPage = () => {
             const byCode = books.filter(book => book.id.toLowerCase() === plain || (isbn && book.isbn10 && book.isbn10 === isbn.isbn10));
             const exact = [...new Set([...found.exact, ...byCode])];
             if (exact.length === 0 && !meta && found.similar.length === 0) {
-                toast.info('No se encontraron resultados', { id: 'scan-not-found', description: code });
+                $full.current = null;
+                setResult({ code, isbn13: isbn?.isbn13 ?? null, meta: null, exact: [], similar: [], notFound: true });
                 return;
             }
             $full.current = isbn ? resolveIsbn({ workspaceId, isbn13: isbn.isbn13 }).catch(() => null) : null;
@@ -115,7 +116,7 @@ export const ScanPage = () => {
     };
 
     return (
-        <div data-block='ScanPage' className='mx-auto flex min-h-[calc(100dvh-var(--app-header-h)-var(--bottom-nav-h,4.5rem))] max-w-xl flex-col gap-3 px-4 py-3 md:min-h-0 md:gap-4 md:py-4'>
+        <div data-block='ScanPage' className='mx-auto flex flex-1 max-w-xl flex-col gap-3 px-4 py-3 md:min-h-0 md:gap-4 md:py-4'>
             <Breadcrumbs trail={[{ label: 'Escanear' }]} className='max-md:hidden' />
             <h1 className='font-merriweather text-2xl max-md:hidden'>{wishlist ? 'Escanear deseo' : 'Escanear libro'}</h1>
 
@@ -146,11 +147,12 @@ export const ScanPage = () => {
             <Drawer open={Boolean(result) && !draft} onOpenChange={open => !open && reset()}>
                 <DrawerContent>
                     <DrawerHeader>
-                        <DrawerTitle className='font-merriweather'>{wishlist ? 'Deseo escaneado' : 'Libro escaneado'}</DrawerTitle>
+                        <DrawerTitle className='font-merriweather'>{result?.notFound ? 'Sin resultados' : wishlist ? 'Deseo escaneado' : 'Libro escaneado'}</DrawerTitle>
                         <DrawerDescription className='tabular-nums'>{result?.isbn13 ? `ISBN ${formatIsbn(result.isbn13)}` : `Código ${result?.code ?? ''}`}</DrawerDescription>
                     </DrawerHeader>
                     <div className='max-h-[65dvh] overflow-y-auto px-4 pb-6'>
-                        {result && <ScanResult result={result} wishlist={wishlist} busy={isResolving || update.isPending} onEdit={openForm} onAddCopy={handleAddCopy} onSaveNew={status => openForm(null, { status })} />}
+                        {result?.notFound && <ScanNotFound result={result} wishlist={wishlist} busy={isResolving} onCreate={status => openForm(null, { status })} onClose={reset} />}
+                        {result && !result.notFound && <ScanResult result={result} wishlist={wishlist} busy={isResolving || update.isPending} onEdit={openForm} onAddCopy={handleAddCopy} onSaveNew={status => openForm(null, { status })} />}
                     </div>
                 </DrawerContent>
             </Drawer>

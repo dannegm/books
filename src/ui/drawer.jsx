@@ -74,6 +74,94 @@ const findScrollableAncestor = (node, boundary) => {
     return null;
 };
 
+const settleDrag = (popup, deltaY, velocity, close) => {
+    popup.style.transition = '';
+    popup.style.setProperty('--drawer-drag-y', '0px');
+    const height = popup.getBoundingClientRect().height;
+    if (deltaY > height * DRAG_CLOSE_DISTANCE_RATIO || velocity > DRAG_CLOSE_VELOCITY) close();
+};
+
+const TOUCH_DRAG_START = 6;
+
+// Touch version of the content drag. Pointer events can't do this on touch: the browser claims a vertical pan and
+// fires `pointercancel`, so the sheet never gets the gesture (and iOS shows its rubber-band instead). Native,
+// non-passive `touchmove` can `preventDefault()` that pan: when the scroll area is already at its top (or there is
+// none) and the finger moves down, the scroll/bounce is cancelled and the sheet follows the finger instead. A gesture
+// that begins while the list is still scrolled just scrolls it (`startY` keeps re-anchoring until the top).
+const attachTouchDismiss = (popup, close) => {
+    let drag = null;
+
+    const handleStart = event => {
+        if (event.touches.length !== 1 || event.target.closest('[data-slot=drawer-handle]')) {
+            drag = null;
+            return;
+        }
+        const y = event.touches[0].clientY;
+        drag = { startY: y, lastY: y, lastT: event.timeStamp, velocity: 0, dragging: false, scrollable: findScrollableAncestor(event.target, popup) };
+    };
+
+    const handleMove = event => {
+        if (!drag) return;
+        const y = event.touches[0].clientY;
+
+        if (!drag.dragging) {
+            if ((drag.scrollable && drag.scrollable.scrollTop > 0) || y <= drag.startY) {
+                drag.startY = y;
+                return;
+            }
+            if (!event.cancelable) return;
+            event.preventDefault();
+            if (y - drag.startY < TOUCH_DRAG_START) return;
+            drag.dragging = true;
+            popup.style.transition = 'none';
+        }
+
+        event.preventDefault();
+        const dt = event.timeStamp - drag.lastT;
+        if (dt > 0) drag.velocity = (y - drag.lastY) / dt;
+        drag.lastY = y;
+        drag.lastT = event.timeStamp;
+        popup.style.setProperty('--drawer-drag-y', `${Math.max(0, y - drag.startY)}px`);
+    };
+
+    const handleEnd = () => {
+        const current = drag;
+        drag = null;
+        if (!current?.dragging) return;
+        settleDrag(popup, Math.max(0, current.lastY - current.startY), current.velocity, close);
+    };
+
+    popup.addEventListener('touchstart', handleStart, { passive: true });
+    popup.addEventListener('touchmove', handleMove, { passive: false });
+    popup.addEventListener('touchend', handleEnd);
+    popup.addEventListener('touchcancel', handleEnd);
+    return () => {
+        popup.removeEventListener('touchstart', handleStart);
+        popup.removeEventListener('touchmove', handleMove);
+        popup.removeEventListener('touchend', handleEnd);
+        popup.removeEventListener('touchcancel', handleEnd);
+    };
+};
+
+const useTouchDismiss = (close, enabled) => {
+    const $popup = React.useRef(null);
+    const $close = React.useRef(close);
+    const $cleanup = React.useRef(null);
+    $close.current = close;
+
+    const popupRef = React.useCallback(
+        node => {
+            $cleanup.current?.();
+            $cleanup.current = null;
+            $popup.current = node;
+            if (node && enabled) $cleanup.current = attachTouchDismiss(node, () => $close.current());
+        },
+        [enabled],
+    );
+
+    return [$popup, popupRef];
+};
+
 // Owns the drag-to-dismiss gesture. --drawer-drag-y is a CSS custom
 // property (this project's convention for runtime values, e.g. photo-crop-
 // dialog.jsx's --photo-flip-x/y) written imperatively during the drag so
@@ -93,10 +181,13 @@ const useDrawerDrag = ($popup, close, threshold = 0) => {
 
     const handlePointerDown = event => {
         if (!$popup.current) return;
+        // Touch on the content is handled by the native touch listeners (see attachTouchDismiss).
+        if (threshold > 0 && event.pointerType === 'touch') return;
         $drag.current = {
             startY: event.clientY,
             lastY: event.clientY,
             lastT: event.timeStamp,
+            velocity: 0,
             dragging: threshold === 0,
             scrollable:
                 threshold === 0 ? null : findScrollableAncestor(event.target, $popup.current),
@@ -126,6 +217,8 @@ const useDrawerDrag = ($popup, close, threshold = 0) => {
 
         event.preventDefault();
         $popup.current.style.setProperty('--drawer-drag-y', `${Math.max(0, deltaY)}px`);
+        const dt = event.timeStamp - drag.lastT;
+        if (dt > 0) drag.velocity = (event.clientY - drag.lastY) / dt;
         drag.lastY = event.clientY;
         drag.lastT = event.timeStamp;
     };
@@ -136,17 +229,7 @@ const useDrawerDrag = ($popup, close, threshold = 0) => {
         $drag.current = null;
         if (!drag.dragging) return;
 
-        const deltaY = Math.max(0, event.clientY - drag.startY);
-        const velocity = (event.clientY - drag.lastY) / Math.max(1, event.timeStamp - drag.lastT);
-
-        const popup = $popup.current;
-        popup.style.transition = '';
-        popup.style.setProperty('--drawer-drag-y', '0px');
-
-        const height = popup.getBoundingClientRect().height;
-        if (deltaY > height * DRAG_CLOSE_DISTANCE_RATIO || velocity > DRAG_CLOSE_VELOCITY) {
-            close();
-        }
+        settleDrag($popup.current, Math.max(0, event.clientY - drag.startY), drag.velocity, close);
     };
 
     return {
@@ -164,6 +247,7 @@ function DrawerHandle({ $popup }) {
     return (
         <div
             role='presentation'
+            data-slot='drawer-handle'
             {...dragHandlers}
             className='flex shrink-0 cursor-grab touch-none justify-center py-2 active:cursor-grabbing'
         >
@@ -181,15 +265,15 @@ function DrawerHandle({ $popup }) {
 // PhotoCropDialog's react-easy-crop pan/zoom + zoom slider) — the handle
 // still works to dismiss even when this is set.
 function DrawerContent({ className, children, disableContentDrag = false, ...props }) {
-    const $popup = React.useRef(null);
     const close = React.useContext(DrawerCloseContext);
+    const [$popup, popupRef] = useTouchDismiss(close, !disableContentDrag);
     const contentDragHandlers = useDrawerDrag($popup, close, 10);
 
     return (
         <DrawerPortal data-slot='drawer-portal'>
             <DrawerOverlay />
             <DialogPrimitive.Popup
-                ref={$popup}
+                ref={popupRef}
                 data-slot='drawer-content'
                 style={{ '--drawer-drag-y': '0px' }}
                 className={cn(
