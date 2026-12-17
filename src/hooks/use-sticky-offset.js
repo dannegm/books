@@ -7,7 +7,8 @@ const bars = new Set();
 const publish = () => {
     const root = document.documentElement;
     if (bars.size === 0) return root.style.removeProperty('--sticky-below');
-    const bottoms = [...bars].map(node => (parseFloat(getComputedStyle(node).top) || 0) + node.offsetHeight);
+    const bottoms = [...bars].filter(node => getComputedStyle(node).position === 'sticky').map(node => (parseFloat(getComputedStyle(node).top) || 0) + node.offsetHeight);
+    if (bottoms.length === 0) return root.style.removeProperty('--sticky-below');
     root.style.setProperty('--sticky-below', `${Math.max(...bottoms)}px`);
 };
 

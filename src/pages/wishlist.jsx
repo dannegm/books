@@ -28,7 +28,7 @@ export const WishlistPage = () => {
     const markOwned = async book => {
         await update.mutateAsync({ id: book.id, patch: { status: 'owned' } });
         await queryClient.invalidateQueries({ queryKey: ['books', workspaceId] });
-        toast.success(`“${book.title}” ya está en tu biblioteca`);
+        toast.success(`“${book.title}” pasó a tu biblioteca`);
     };
 
     return (
@@ -65,7 +65,7 @@ export const WishlistPage = () => {
                     mode={mode}
                     renderExtra={book => (
                         <Button variant='outline' size='xs' className='w-full' onClick={() => markOwned(book)}>
-                            <ShoppingCartIcon /> Ya lo tengo
+                            <ShoppingCartIcon /> Adquirido
                         </Button>
                     )}
                 />

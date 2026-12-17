@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import {
     ArrowsHorizontalIcon,
     ArrowsVerticalIcon,
+    BarcodeIcon,
     BookOpenTextIcon,
     BookmarkSimpleIcon,
     BookIcon,
@@ -187,7 +188,7 @@ const SizePicker = ({ value, onChange }) => (
 // The editable form: ISBN first (scan or type, then "Autocompletar" fills the rest), cover + identity, edition, my copy, extras.
 // Used as a full page (add/edit) and as the scan review sheet. `initial` = existing book (with id) or prefilled metadata;
 // `candidates` = cover options [{ source, ref }]; `suggestedTags` = Open Library subjects (suggestions only).
-export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, trail, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved }) => {
+export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, trail, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved, scanMode = false }) => {
     const { workspaceId, books, readingByBook, publishers, translators, translatorsById, authors: authorEntries, seriesList } = useLibraryData();
     const { user } = useAuth();
     const queryClient = useQueryClient();
@@ -411,7 +412,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const handleRevertAi = () =>
         setCover(current => ({ ...current, cover_r2_key: current.cover_original_r2_key, cover_crop: null, ...NO_TREATMENT }));
 
-    const handleSave = async () => {
+    const handleSave = async (action = 'finish') => {
         if (!form.title.trim()) return toast.error('El título es obligatorio');
         const parsedIsbn = form.isbn13 ? parseIsbn(form.isbn13) : null;
         if (form.isbn13 && !parsedIsbn) return toast.error('El ISBN no es válido');
@@ -510,7 +511,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             ]);
             toast.success(isEdit ? 'Libro actualizado' : 'Libro guardado');
             if (!page) onOpenChange(false);
-            onSaved?.({ id, shelf_id: book.shelf_id, isNew: !isEdit });
+            onSaved?.({ id, shelf_id: book.shelf_id, isNew: !isEdit, action });
         } catch (error) {
             toast.error(error.message ?? 'No se pudo guardar');
         }
@@ -669,11 +670,10 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             </FieldRow>
                         )}
                         <SizePicker value={shape.size_class} onChange={value => setShapeKey('size_class', value)} />
-                        <FieldGrid cols={3}>
+                        <FieldGrid cols={2}>
                             {[
                                 ['height_mm', 'Alto (mm)', 450, 5],
                                 ['width_mm', 'Ancho (mm)', 350, 5],
-                                ['depth_mm', 'Grosor (mm)', 120, 1],
                             ].map(([key, label, max, sens]) => (
                                 <FieldRow key={key} label={label} as='div'>
                                     <NumberScrubber wrapperClassName='w-full' className='w-full' min={0} max={max} step={1} scrubSensitivity={sens > 1 ? 1 : 0.5} value={shape[key] ?? ''} onChange={value => setShapeKey(key, value)} />
@@ -683,7 +683,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                     </FormCard>
 
                     <FormCard icon={BookIcon} title='Lomo'>
-                        <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
+                        <SpineDesigner book={spineBook} spine={spine} onSpine={setSpine} depth={shape.depth_mm ?? ''} onDepth={value => setShapeKey('depth_mm', value)} spineColor={spineColor} spineAuto={spineAuto} onSpineColor={setSpineColor} onSpineAuto={setSpineAuto} />
                     </FormCard>
             </>
         ),
@@ -709,7 +709,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const formBody = (
         <div data-block='BookFormBody' aria-busy={isBusy} className={cn('flex flex-col gap-4 transition-opacity', { 'pointer-events-none opacity-60 select-none': isBusy })}>
             <div className='grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start'>
-                <div className={cn('flex justify-center lg:sticky', stickyTop)}>
+                <div className={cn('flex justify-center lg:sticky', page ? 'lg:top-[calc(var(--sticky-below,var(--app-header-h))+2rem)]' : 'lg:top-8')}>
                     <div ref={setCoverEl} className='w-32 sm:w-40 lg:w-full lg:max-w-56'>
                         <CoverPreview book={spineBook} coverBook={coverBook} isUploading={isUploading} />
                     </div>
@@ -755,12 +755,26 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
 
     const heading = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
     const cancel = onCancel ?? (() => onOpenChange(false));
-    const saveButton = (
-        <Button type='button' onClick={handleSave} disabled={isBusy}>
-            {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-            {isBusy ? 'Guardando…' : 'Guardar'}
-        </Button>
-    );
+    // In the scan flow the form ends with two choices: finish, or save and go back to the scanner.
+    const saveButtons = className =>
+        scanMode ? (
+            <>
+                <Button type='button' variant='outline' className={className} onClick={() => handleSave('scan')} disabled={isBusy}>
+                    <BarcodeIcon data-icon='inline-start' />
+                    Guardar y escanear otro
+                </Button>
+                <Button type='button' className={className} onClick={() => handleSave('finish')} disabled={isBusy}>
+                    {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
+                    {isBusy ? 'Guardando…' : 'Guardar y terminar'}
+                </Button>
+            </>
+        ) : (
+            <Button type='button' className={className} onClick={() => handleSave()} disabled={isBusy}>
+                {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
+                {isBusy ? 'Guardando…' : 'Guardar'}
+            </Button>
+        );
+    const saveButton = saveButtons();
 
     return (
         <>
@@ -783,10 +797,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         <Button type='button' variant='outline' onClick={cancel}>
                             Cancelar
                         </Button>
-                        <Button type='button' className='flex-1' onClick={handleSave} disabled={isBusy}>
-                            {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-                            {isBusy ? 'Guardando…' : 'Guardar'}
-                        </Button>
+                        {saveButtons('flex-1')}
                     </div>
                 </div>
             )}
@@ -803,10 +814,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             <Button type='button' variant='outline' onClick={cancel}>
                                 Cancelar
                             </Button>
-                            <Button type='button' className='flex-1 sm:flex-none' onClick={handleSave} disabled={isBusy}>
-                                {isBusy ? <Spinner data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-                                {isBusy ? 'Guardando…' : 'Guardar'}
-                            </Button>
+                            {saveButtons('flex-1 sm:flex-none')}
                         </ResponsiveDialogFooter>
                     </ResponsiveDialogContent>
                 </ResponsiveDialog>

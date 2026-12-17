@@ -1,0 +1,146 @@
+import { ArrowsMergeIcon, HeartIcon, ShoppingCartIcon, BarcodeIcon, FloppyDiskIcon, MapPinIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from '@phosphor-icons/react';
+import { Button } from '@/ui/button';
+import { BookCover } from '@/components/books/book-cover';
+import { QuantityBadge } from '@/components/books/book-item';
+import { shelfLabel } from '@/components/stands/stand-sections';
+import { useLibraryData } from '@/providers/library-provider';
+import { formatIsbn } from '@/helpers/isbn';
+
+// Read-only "ficha" of a book: cover + the facts that tell two editions apart. Never a form.
+const Ficha = ({ book, location, badge, children }) => (
+    <article data-block='ScanFicha' className='flex gap-3 rounded-2xl bg-muted/25 p-3'>
+        <div className='relative w-20 shrink-0 self-start'>
+            <BookCover book={book} />
+        </div>
+        <div className='flex min-w-0 flex-1 flex-col gap-1'>
+            {badge}
+            <h3 className='font-merriweather text-sm leading-snug font-bold text-balance'>{book.title}</h3>
+            {book.subtitle && <p className='line-clamp-1 text-xs text-muted-foreground'>{book.subtitle}</p>}
+            {(book.authors ?? []).length > 0 && <p className='line-clamp-1 text-xs text-brand'>{book.authors.join(', ')}</p>}
+            <p className='line-clamp-1 text-xs text-muted-foreground'>
+                {[book.publisher, book.edition_year ?? book.published_year, book.pages && `${book.pages} págs.`].filter(Boolean).join(' · ')}
+            </p>
+            {book.isbn13 && <p className='text-[0.7rem] text-muted-foreground tabular-nums'>ISBN {formatIsbn(book.isbn13)}</p>}
+            {location !== undefined && (
+                <p className='flex items-center gap-1 text-xs text-muted-foreground [&>svg]:size-3.5'>
+                    <MapPinIcon />
+                    {location ?? 'Sin ubicación'}
+                    <QuantityBadge quantity={book.quantity} className='ml-1' />
+                </p>
+            )}
+            {children && <div className='mt-1.5 flex flex-wrap gap-2'>{children}</div>}
+        </div>
+    </article>
+);
+
+const Heading = ({ children }) => <h2 className='text-xs font-semibold tracking-wide text-muted-foreground uppercase'>{children}</h2>;
+
+// What the scan found: my copies of that ISBN, similar books of mine (merge suggestion) and the Open Library record.
+export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNew, onReset }) => {
+    const { shelves, shelvesById, standsById } = useLibraryData();
+    const { isbn13, meta, exact, similar } = result;
+
+    const locationOf = book => {
+        const shelf = book.shelf_id ? shelvesById.get(book.shelf_id) : null;
+        if (!shelf) return null;
+        const siblings = shelves.filter(item => item.stand_id === shelf.stand_id).sort((a, b) => a.sort_order - b.sort_order);
+        return `${standsById.get(shelf.stand_id)?.name ?? 'Librero'} · ${shelfLabel(shelf, siblings.findIndex(item => item.id === shelf.id))}`;
+    };
+
+    const scanned = meta ? { ...meta, isbn13, cover_source: 'openlibrary', cover_ref: meta.cover_id ? `id/${meta.cover_id}` : `isbn/${isbn13}` } : null;
+    const hasExact = exact.length > 0;
+
+    return (
+        <div data-block='ScanResult' className='flex flex-col gap-4'>
+            <div className='flex items-center justify-between gap-2 rounded-xl border border-border/60 px-3 py-2 text-sm'>
+                <span className='flex items-center gap-2 text-muted-foreground tabular-nums [&>svg]:size-4'>
+                    <BarcodeIcon />
+                    {formatIsbn(isbn13)}
+                </span>
+                <Button variant='ghost' size='sm' onClick={onReset}>
+                    Escanear otro
+                </Button>
+            </div>
+
+            {hasExact && (
+                <section className='flex flex-col gap-2'>
+                    <Heading>Ya está en tu biblioteca</Heading>
+                    {exact.map(book => (
+                        <Ficha key={book.id} book={book} location={locationOf(book)}>
+                            {book.status === 'wishlist' && (
+                                <Button size='sm' onClick={() => onEdit(book, { status: 'owned' })}>
+                                    <ShoppingCartIcon data-icon='inline-start' />
+                                    Adquirido
+                                </Button>
+                            )}
+                            <Button size='sm' variant={book.status === 'wishlist' ? 'outline' : 'default'} onClick={() => onEdit(book)}>
+                                <PencilSimpleIcon data-icon='inline-start' />
+                                Editar
+                            </Button>
+                            <Button size='sm' variant='outline' disabled={busy} onClick={() => onAddCopy(book)}>
+                                <PlusIcon data-icon='inline-start' />
+                                Sumar una copia
+                            </Button>
+                        </Ficha>
+                    ))}
+                </section>
+            )}
+
+            {!hasExact && scanned && (
+                <section className='flex flex-col gap-2'>
+                    <Heading>Encontrado en Open Library</Heading>
+                    <Ficha book={scanned} badge={<span className='flex w-fit items-center gap-1 text-[0.7rem] font-medium text-brand [&>svg]:size-3'><SparkleIcon weight='fill' />Aún no lo tienes</span>}>
+                        {wishlist ? (
+                            <Button size='sm' disabled={busy} onClick={() => onSaveNew('wishlist')}>
+                                <HeartIcon data-icon='inline-start' />
+                                Guardar en deseos
+                            </Button>
+                        ) : (
+                            <>
+                                <Button size='sm' disabled={busy} onClick={() => onSaveNew('owned')}>
+                                    <FloppyDiskIcon data-icon='inline-start' />
+                                    Guardar en mi biblioteca
+                                </Button>
+                                <Button size='sm' variant='outline' disabled={busy} onClick={() => onSaveNew('wishlist')}>
+                                    <HeartIcon data-icon='inline-start' />
+                                    Guardar como deseo
+                                </Button>
+                            </>
+                        )}
+                    </Ficha>
+                </section>
+            )}
+
+            {similar.length > 0 && (
+                <section className='flex flex-col gap-2'>
+                    <Heading>{hasExact ? 'Otros parecidos' : '¿Es alguno de estos?'}</Heading>
+                    {!hasExact && <p className='text-xs text-muted-foreground'>Si es el mismo libro, fusiónalo: se completa con los datos nuevos y conservas tu ficha.</p>}
+                    {similar.map(book => (
+                        <Ficha key={book.id} book={book} location={locationOf(book)}>
+                            <Button size='sm' variant={hasExact ? 'outline' : 'default'} onClick={() => onEdit(book)}>
+                                <ArrowsMergeIcon data-icon='inline-start' />
+                                Fusionar con este
+                            </Button>
+                        </Ficha>
+                    ))}
+                </section>
+            )}
+
+            {!scanned && !hasExact && (
+                <section className='flex flex-col gap-2 rounded-2xl border border-dashed border-border p-4 text-center'>
+                    <p className='text-sm text-muted-foreground'>No encontramos datos de este ISBN.</p>
+                    <Button size='sm' className='self-center' onClick={() => onSaveNew(wishlist ? 'wishlist' : 'owned')}>
+                        <PencilSimpleIcon data-icon='inline-start' />
+                        Crear a mano
+                    </Button>
+                </section>
+            )}
+
+            {hasExact && (
+                <Button variant='ghost' size='sm' className='self-start' disabled={busy} onClick={() => onSaveNew(wishlist ? 'wishlist' : 'owned')}>
+                    Es otra edición: guardar como nueva entrada
+                </Button>
+            )}
+        </div>
+    );
+};

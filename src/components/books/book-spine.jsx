@@ -126,11 +126,12 @@ export const BookSpine = ({ book, className, fill = false }) => {
     const color = book.spine_color ?? fallbackSpineColor(book.title);
     const textColor = design.text_color ?? getSpineTextColor(color);
     const author = design.show_author ? book.authors?.[0] : null;
+    const inline = design.author_inline && !!author;
 
     // Width follows the pages/thickness, but never narrower than the text block needs.
     const titleRem = 0.65 * design.font_scale;
     const authorRem = 0.55 * design.font_scale;
-    const needed = Math.ceil((design.lines * titleRem * 1.25 + (author ? authorRem * 1.3 : 0)) * 16 + 10);
+    const needed = Math.ceil((design.lines * titleRem * 1.25 + (author && !design.author_inline ? authorRem * 1.3 : 0)) * 16 + 10);
     const base = book.depth_mm ? Math.round(Math.min(90, Math.max(14, book.depth_mm * 1.6))) : getSpineWidth(book.pages);
     const width = Math.max(base, needed);
     const height = Math.round(SPINE_HEIGHT * getBookScale(book) * (book.height_mm ? 1 : getSpineHeightFactor(book.id)));
@@ -158,17 +159,35 @@ export const BookSpine = ({ book, className, fill = false }) => {
             )}
         >
             <Decor id={design.decor} />
-            <div className='absolute top-1/2 left-1/2 flex h-(--spine-w) w-(--spine-h) -translate-x-1/2 -translate-y-1/2 rotate-(--spine-rot) flex-col items-center justify-center px-[14%] text-center'>
+            <div
+                style={{
+                    paddingLeft: design.margin_start ? `calc(var(--spine-h) * ${design.margin_start / 100})` : undefined,
+                    paddingRight: design.margin_end ? `calc(var(--spine-h) * ${design.margin_end / 100})` : undefined,
+                }}
+                className={cn('absolute top-1/2 left-1/2 flex h-(--spine-w) w-(--spine-h) -translate-x-1/2 -translate-y-1/2 rotate-(--spine-rot) px-[14%]', {
+                    'flex-row items-center gap-[0.4em]': inline,
+                    'flex-col justify-center': !inline,
+                    'justify-start': inline && design.align === 'start',
+                    'justify-center': inline && (design.align === 'center' || (design.align === 'between' && !author)),
+                    'justify-end': inline && design.align === 'end',
+                    'justify-between': inline && design.align === 'between' && author,
+                    'items-start text-left': !inline && design.align === 'start',
+                    'items-center text-center': !inline && (design.align === 'center' || design.align === 'between'),
+                    'items-end text-right': !inline && design.align === 'end',
+                    uppercase: design.uppercase,
+                })}
+            >
                 <span
                     style={{ fontWeight: font.weight, WebkitLineClamp: design.lines }}
                     className={cn('max-w-full overflow-hidden text-(length:--spine-title) leading-tight text-ellipsis', {
                         'whitespace-nowrap': design.lines === 1,
                         '[display:-webkit-box] [-webkit-box-orient:vertical] text-balance': design.lines === 2,
+                        'min-w-0': inline,
                     })}
                 >
                     {book.title}
                 </span>
-                {author && <span className='max-w-full truncate text-(length:--spine-author) leading-tight opacity-70'>{author}</span>}
+                {author && <span className='min-w-0 max-w-full truncate text-(length:--spine-author) leading-tight opacity-70'>{author}</span>}
             </div>
         </div>
     );
