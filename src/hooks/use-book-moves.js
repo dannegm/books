@@ -57,8 +57,15 @@ export const useBookMoves = byContainer => {
             // book's left edge puts it before; its right edge past the hovered book's right edge puts it after.
             // If it sits inside the hovered book (neither edge passes), the side its centre is on decides.
             const dragged = active.rect.current.translated;
+            const full = byContainer.get(containerId) ?? [];
+            const fromIndex = movedIds.length === 1 ? full.findIndex(book => book.id === String(active.id)) : -1;
             let isAfter = false;
-            if (dragged) {
+            if (fromIndex !== -1) {
+                // Same repisa: the animation (dnd-kit sortable) puts the book exactly where the hovered one is
+                // (arrayMove), so the drop must do the same or it lands somewhere other than what was shown.
+                // Moving right it ends after the hovered book, moving left before it.
+                isAfter = full.findIndex(book => book.id === overId) > fromIndex;
+            } else if (dragged) {
                 const draggedRight = dragged.left + dragged.width;
                 const overRight = over.rect.left + over.rect.width;
                 if (dragged.left <= over.rect.left) isAfter = false;

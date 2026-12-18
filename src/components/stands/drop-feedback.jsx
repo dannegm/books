@@ -80,7 +80,15 @@ export const bookDropCollision = args => {
     if (hits.length === 0) return closestCorners(args);
     const byId = new Map(args.droppableContainers.map(container => [container.id, container]));
     const books = hits.filter(hit => byId.get(hit.id)?.data.current?.type === 'book');
-    if (books.length > 0) return closestCenter({ ...args, droppableContainers: books.map(hit => byId.get(hit.id)) });
+    if (books.length > 0) {
+        // The pointer only picks the repisa. Inside it, the book closest to the dragged card itself (not to the
+        // pointer, which can sit anywhere on the card) is the one the drop is relative to, so the result matches
+        // what you see under the card.
+        const shelfOf = id => byId.get(id)?.data.current?.sortable?.containerId;
+        const shelf = shelfOf(books[0].id);
+        const siblings = args.droppableContainers.filter(container => container.data.current?.type === 'book' && (!shelf || shelfOf(container.id) === shelf));
+        return closestCenter({ ...args, droppableContainers: siblings });
+    }
     return [hits[0]];
 };
 
