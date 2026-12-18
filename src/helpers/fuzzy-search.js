@@ -5,14 +5,18 @@ import { normalizeText } from '@/helpers/strings';
 // shadow copy (same normalization as the query) and only those are searched.
 export const FUZZY_THRESHOLD = 0.35;
 
+// Punctuation must not break matching: "J.R.R. Tolkien" is found by "jrr tolkien", "j.r.r." and "j r r".
+// Each text is indexed twice: punctuation as spaces ("j r r tolkien") and dots/apostrophes dropped ("jrr tolkien").
+const spaced = text => normalizeText(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const joined = text => normalizeText(text).replace(/[.'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const variants = text => [...new Set([spaced(text), joined(text)])];
+
 export const buildFuse = (list, keys, options = {}) => {
     const shadows = list.map(item => {
         const shadow = { __ref: item };
         keys.forEach(({ name, get }) => {
             const value = get ? get(item) : item[name];
-            shadow[name] = Array.isArray(value)
-                ? value.map(entry => normalizeText(String(entry)))
-                : normalizeText(String(value ?? ''));
+            shadow[name] = Array.isArray(value) ? value.flatMap(entry => variants(String(entry))) : variants(String(value ?? ''));
         });
         return shadow;
     });
@@ -25,7 +29,7 @@ export const buildFuse = (list, keys, options = {}) => {
 };
 
 export const searchFuse = (fuse, query) => {
-    const q = normalizeText(query ?? '').trim();
+    const q = spaced(query ?? '');
     if (!q) return null;
     return fuse.search(q).map(result => result.item.__ref);
 };
