@@ -401,10 +401,13 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         if (autofill.status !== 'idle') setAutofill({ status: 'idle', summary: null });
     };
 
-    const handleUpload = async event => {
+    const handleUpload = event => {
         const file = event.target.files?.[0];
         event.target.value = '';
-        if (!file) return;
+        if (file) uploadCoverFile(file);
+    };
+
+    const uploadCoverFile = async file => {
         setIsUploading(true);
         try {
             const r2Key = await uploadCover({ workspaceId, file });
@@ -710,6 +713,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             isUploading={isUploading}
                             onPick={pickCover}
                             onUpload={handleUpload}
+                            onDropFile={uploadCoverFile}
                             onSearch={() => setOlSearchOpen(true)}
                             onExtract={() => setExtractorOpen(true)}
                             onCrop={() => setCropOpen(true)}

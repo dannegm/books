@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeftIcon, CameraIcon, CheckIcon, FrameCornersIcon, ImageIcon, ImagesIcon, MagicWandIcon, SparkleIcon, SplitHorizontalIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CameraIcon, CheckIcon, FolderOpenIcon, FrameCornersIcon, ImageIcon, ImagesIcon, MagicWandIcon, SparkleIcon, SplitHorizontalIcon, WarningIcon } from '@phosphor-icons/react';
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { Button } from '@/ui/button';
 import { Slider } from '@/ui/slider';
@@ -23,8 +23,14 @@ import {
     warpQuad,
 } from '@/helpers/cover-image';
 import { cn } from '@/helpers/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useFileDrop } from '@/hooks/use-file-drop';
 
 const DEFAULT_CORNERS = [[0.18, 0.1], [0.82, 0.1], [0.82, 0.9], [0.18, 0.9]];
+// Each corner has a handle pushed diagonally outward (so the finger never hides the corner), joined by a line.
+const HANDLE_REACH = 16;
+const HANDLE_DIRS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+const MAGNIFIER_ZOOM = 4;
 const clamp01 = value => Math.min(1, Math.max(0, value));
 
 const VERSIONS = { original: 'Original', enhanced: 'Mejora fiel', ai: 'Redibujada con IA' };
@@ -44,6 +50,8 @@ const toUrl = canvas => canvas.toDataURL('image/jpeg', 0.85);
 export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceUrl }) => {
     const $file = useRef(null);
     const $gallery = useRef(null);
+    const $files = useRef(null);
+    const isMobile = useIsMobile();
     const $stage = useRef(null);
     const [step, setStep] = useState('pick');
     const [source, setSource] = useState(null); // canvas, up to 3000 px
@@ -51,6 +59,9 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
     const [corners, setCorners] = useState(DEFAULT_CORNERS);
     const [isDetecting, setIsDetecting] = useState(false);
     const [versions, setVersions] = useState({});
+    const [activeCorner, setActiveCorner] = useState(0);
+    const [dragRect, setDragRect] = useState(null); // stage size while a corner is being dragged (null = not dragging)
+    const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
     const [aspect, setAspect] = useState(2 / 3);
     const [choice, setChoice] = useState('enhanced');
     const [compare, setCompare] = useState(50);
@@ -63,15 +74,19 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
         setSource(null);
         setPreview(null);
         setCorners(DEFAULT_CORNERS);
+        setActiveCorner(0);
         setVersions({});
         setAi({ loading: false, similarity: null, model: null });
         setChoice('enhanced');
     }, [open]);
 
-    const handleFile = async event => {
+    const handleFile = event => {
         const file = event.target.files?.[0];
         event.target.value = '';
-        if (!file) return;
+        if (file) processFile(file);
+    };
+
+    const processFile = async file => {
         setIsDetecting(true);
         try {
             const canvas = bitmapToCanvas(await toBitmap(file));
@@ -92,11 +107,34 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
         }
     };
 
+    const { isOver, dropProps } = useFileDrop({ onFile: processFile, disabled: isDetecting || step !== 'pick' });
+
+    useEffect(() => {
+        if (step !== 'corners' || !$stage.current) return;
+        const measure = () => {
+            const rect = $stage.current?.getBoundingClientRect();
+            if (rect) setStageSize({ width: rect.width, height: rect.height });
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe($stage.current);
+        return () => observer.disconnect();
+    }, [step, preview]);
+
+    // The handle sits HANDLE_REACH away from its corner; dragging it moves the corner by the same delta.
     const dragCorner = (index, event) => {
         const rect = $stage.current.getBoundingClientRect();
+        const [startX, startY] = corners[index];
+        const originX = event.clientX;
+        const originY = event.clientY;
+        setActiveCorner(index);
+        setDragRect({ width: rect.width, height: rect.height });
         const move = moveEvent =>
-            setCorners(current => current.map((point, i) => (i === index ? [clamp01((moveEvent.clientX - rect.left) / rect.width), clamp01((moveEvent.clientY - rect.top) / rect.height)] : point)));
+            setCorners(current =>
+                current.map((point, i) => (i === index ? [clamp01(startX + (moveEvent.clientX - originX) / rect.width), clamp01(startY + (moveEvent.clientY - originY) / rect.height)] : point)),
+            );
         const stop = () => {
+            setDragRect(null);
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', stop);
         };
@@ -201,45 +239,102 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
 
                 <div className='flex max-h-[62dvh] flex-col gap-4 overflow-y-auto px-4 pb-2 sm:px-0'>
                     {step === 'pick' && (
-                        <div className='flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-muted/25 px-6 py-10'>
+                        <div {...dropProps} className={cn('flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-muted/25 px-6 py-10 transition-colors', { 'border-brand bg-brand/10': isOver })}>
                             <span className='flex-center size-16 rounded-2xl bg-brand/10 text-brand shadow-inner shadow-black/10 [&>svg]:size-8'>
                                 {isDetecting ? <Spinner /> : <CameraIcon />}
                             </span>
-                            <div className='flex gap-2'>
-                                <Button type='button' disabled={isDetecting} onClick={() => $file.current?.click()}>
-                                    <CameraIcon /> Cámara
-                                </Button>
-                                <Button type='button' variant='outline' disabled={isDetecting} onClick={() => $gallery.current?.click()}>
-                                    <ImagesIcon /> Galería
-                                </Button>
+                            {isOver && <p className='text-sm font-medium text-brand'>Suelta la foto aquí</p>}
+                            <div className='flex flex-wrap justify-center gap-2'>
+                                {isMobile ? (
+                                    <>
+                                        <Button type='button' disabled={isDetecting} onClick={() => $file.current?.click()}>
+                                            <CameraIcon /> Cámara
+                                        </Button>
+                                        <Button type='button' variant='outline' disabled={isDetecting} onClick={() => $gallery.current?.click()}>
+                                            <ImagesIcon /> Galería
+                                        </Button>
+                                        <Button type='button' variant='outline' disabled={isDetecting} onClick={() => $files.current?.click()}>
+                                            <FolderOpenIcon /> Archivos
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <Button type='button' disabled={isDetecting} onClick={() => $files.current?.click()}>
+                                        <FolderOpenIcon /> Explorar
+                                    </Button>
+                                )}
                             </div>
                             <input ref={$file} type='file' accept='image/*' capture='environment' hidden onChange={handleFile} />
                             <input ref={$gallery} type='file' accept='image/*' hidden onChange={handleFile} />
+                            <input ref={$files} type='file' accept='image/*,.heic,.heif,.webp,.avif' hidden onChange={handleFile} />
                         </div>
                     )}
 
                     {step === 'corners' && (
-                        <div ref={$stage} className='relative mx-auto inline-block max-w-full touch-none select-none'>
-                            <img src={preview} alt='' className='block max-h-[50dvh] w-auto max-w-full rounded-xl' draggable={false} />
-                            <svg viewBox='0 0 1 1' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 size-full'>
-                                <path d={dim} fillRule='evenodd' fill='rgb(0 0 0 / 0.5)' />
-                                <polygon points={polygon} fill='none' stroke='white' strokeWidth='2' vectorEffect='non-scaling-stroke' />
-                            </svg>
-                            {corners.map(([x, y], index) => (
-                                <span
-                                    key={index}
-                                    role='slider'
-                                    aria-label={`Esquina ${index + 1}`}
-                                    onPointerDown={event => dragCorner(index, event)}
-                                    style={{ '--x': `${x * 100}%`, '--y': `${y * 100}%` }}
-                                    className='absolute top-(--y) left-(--x) size-8 -translate-1/2 cursor-grab rounded-full border-2 border-brand bg-white/90 active:cursor-grabbing active:scale-110'
-                                />
-                            ))}
-                            {isDetecting && (
-                                <span className='flex-center absolute inset-0 bg-black/35 text-white'>
-                                    <Spinner className='size-6' />
-                                </span>
-                            )}
+                        <div className='flex flex-col items-center gap-3'>
+                            <div className='p-6'>
+                                <div ref={$stage} className='relative inline-block max-w-full touch-none select-none'>
+                                    <img src={preview} alt='' className='block max-h-[40dvh] w-auto max-w-full rounded-xl' draggable={false} />
+                                    <svg viewBox='0 0 1 1' preserveAspectRatio='none' className='pointer-events-none absolute inset-0 size-full'>
+                                        <path d={dim} fillRule='evenodd' fill='rgb(0 0 0 / 0.5)' />
+                                        <polygon points={polygon} fill='none' stroke='white' strokeWidth='2' vectorEffect='non-scaling-stroke' />
+                                    </svg>
+                                    <svg width={stageSize.width} height={stageSize.height} className='pointer-events-none absolute top-0 left-0 overflow-visible'>
+                                        {corners.map(([x, y], index) => {
+                                            const px = x * stageSize.width;
+                                            const py = y * stageSize.height;
+                                            const [dirX, dirY] = HANDLE_DIRS[index];
+                                            return (
+                                                <g key={index}>
+                                                    <line x1={px} y1={py} x2={px + dirX * HANDLE_REACH} y2={py + dirY * HANDLE_REACH} stroke='white' strokeWidth='1.5' />
+                                                    <circle cx={px} cy={py} r={3.5} fill='var(--color-brand)' stroke='white' strokeWidth='1.5' />
+                                                </g>
+                                            );
+                                        })}
+                                    </svg>
+                                    {corners.map(([x, y], index) => (
+                                        <span
+                                            key={index}
+                                            role='slider'
+                                            aria-label={`Esquina ${index + 1}`}
+                                            onPointerDown={event => dragCorner(index, event)}
+                                            style={{ '--x': `calc(${x * 100}% + ${HANDLE_DIRS[index][0] * HANDLE_REACH}px)`, '--y': `calc(${y * 100}% + ${HANDLE_DIRS[index][1] * HANDLE_REACH}px)` }}
+                                            className={cn('absolute top-(--y) left-(--x) size-4 -translate-1/2 cursor-grab rounded-full border-2 border-brand bg-white/90 shadow-md shadow-black/40 active:scale-125 active:cursor-grabbing', {
+                                                'ring-2 ring-brand/30': index === activeCorner,
+                                            })}
+                                        />
+                                    ))}
+                                    {dragRect && (
+                                        <div
+                                            data-block='CornerMagnifier'
+                                            className={cn('pointer-events-none absolute left-1/2 z-10 size-28 -translate-x-1/2 overflow-hidden rounded-xl bg-black shadow-lg ring-2 shadow-black/50 ring-brand', {
+                                                'bottom-2': corners[activeCorner][1] < 0.5,
+                                                'top-2': corners[activeCorner][1] >= 0.5,
+                                            })}
+                                        >
+                                            <img
+                                                src={preview}
+                                                alt=''
+                                                draggable={false}
+                                                style={{
+                                                    width: dragRect.width * MAGNIFIER_ZOOM,
+                                                    height: dragRect.height * MAGNIFIER_ZOOM,
+                                                    left: `calc(50% - ${corners[activeCorner][0] * dragRect.width * MAGNIFIER_ZOOM}px)`,
+                                                    top: `calc(50% - ${corners[activeCorner][1] * dragRect.height * MAGNIFIER_ZOOM}px)`,
+                                                }}
+                                                className='absolute max-w-none'
+                                            />
+                                            <span className='absolute inset-x-0 top-1/2 h-px bg-white mix-blend-difference' />
+                                            <span className='absolute inset-y-0 left-1/2 w-px bg-white mix-blend-difference' />
+                                            <span className='absolute right-1 bottom-1 rounded bg-black/60 px-1 text-[0.6rem] leading-4 font-semibold text-white'>×{MAGNIFIER_ZOOM}</span>
+                                        </div>
+                                    )}
+                                    {isDetecting && (
+                                        <span className='flex-center absolute inset-0 bg-black/35 text-white'>
+                                            <Spinner className='size-6' />
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     )}
 
