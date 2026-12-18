@@ -2,7 +2,9 @@
 // enhancement and a structural comparison used to flag AI results that changed too much.
 
 const MAX_SOURCE = 3000;
-const OUTPUT_LONG_SIDE = 1400;
+// Straightened covers are at least Full HD on their long side (1920 px); 2000 leaves room for the sharpening pass.
+const OUTPUT_LONG_SIDE = 2000;
+export const MIN_COVER_LONG_SIDE = 1920;
 
 export const canvasOf = (width, height) => {
     const canvas = document.createElement('canvas');
@@ -218,6 +220,51 @@ export const enhanceFaithful = source => {
         ctx.putImageData(base, 0, 0);
     }
     return out;
+};
+
+// ---- Upscale + edge-aware sharpening (for AI results that come back smaller than Full HD) -------
+
+// Unsharp mask that only boosts real edges: tiny differences (noise, JPEG blocks) are left alone, so shapes
+// and lettering get crisp without grain.
+export const sharpenEdges = (canvas, { radius = 1.4, amount = 0.9, threshold = 6 } = {}) => {
+    const { width, height } = canvas;
+    const ctx = canvas.getContext('2d');
+    const blurred = canvasOf(width, height);
+    const blurCtx = blurred.getContext('2d');
+    blurCtx.filter = `blur(${radius}px)`;
+    blurCtx.drawImage(canvas, 0, 0);
+    if (blurCtx.filter === 'none') return canvas; // canvas filters unsupported (older Safari)
+    const base = ctx.getImageData(0, 0, width, height);
+    const soft = blurCtx.getImageData(0, 0, width, height).data;
+    const data = base.data;
+    for (let i = 0; i < data.length; i += 4) {
+        const edge = luma(data[i], data[i + 1], data[i + 2]) - luma(soft[i], soft[i + 1], soft[i + 2]);
+        const magnitude = Math.abs(edge);
+        if (magnitude < threshold) continue;
+        const gain = amount * Math.min(1, (magnitude - threshold) / threshold) * edge;
+        data[i] += gain;
+        data[i + 1] += gain;
+        data[i + 2] += gain;
+    }
+    ctx.putImageData(base, 0, 0);
+    return canvas;
+};
+
+// Resize to exactly width x height with the best browser resampling (in 2x-or-less steps), then sharpen edges.
+export const resizeSharp = (source, width, height) => {
+    let current = source;
+    while (current.width < width || current.height < height) {
+        const next = canvasOf(Math.min(width, Math.round(current.width * 1.5)), Math.min(height, Math.round(current.height * 1.5)));
+        const nextCtx = next.getContext('2d');
+        nextCtx.imageSmoothingQuality = 'high';
+        nextCtx.drawImage(current, 0, 0, next.width, next.height);
+        current = next;
+    }
+    const out = canvasOf(width, height);
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(current, 0, 0, width, height);
+    return sharpenEdges(out);
 };
 
 // ---- Structural similarity (edge correlation) ---------------------------------------------------

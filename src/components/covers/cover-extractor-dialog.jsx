@@ -17,6 +17,7 @@ import {
     dataUrlToCanvas,
     enhanceFaithful,
     measureAspect,
+    resizeSharp,
     snapAspect,
     structuralSimilarity,
     toBitmap,
@@ -170,13 +171,11 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                     reference = null; // CORS or missing: redraw without a reference
                 }
             }
-            const result = await restoreCoverWithAi({ image: canvasToDataUrl(versions.original, 1280, 0.88), reference });
+            const result = await restoreCoverWithAi({ image: canvasToDataUrl(versions.original, 1920, 0.9), reference });
             const redrawn = await dataUrlToCanvas(result.image);
-            // The model may return another size: fit it to the straightened proportion.
-            const fitted = document.createElement('canvas');
-            fitted.width = versions.original.width;
-            fitted.height = versions.original.height;
-            fitted.getContext('2d').drawImage(redrawn, 0, 0, fitted.width, fitted.height);
+            // The model usually returns less than Full HD: upscale to the straightened size (>= 1920 px long side)
+            // with edge-aware sharpening so shapes and lettering stay crisp.
+            const fitted = resizeSharp(redrawn, versions.original.width, versions.original.height);
             const similarity = structuralSimilarity(versions.original, fitted);
             setVersions(current => ({ ...current, ai: fitted }));
             setAi({ loading: false, similarity, model: result.model });

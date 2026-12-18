@@ -5,6 +5,7 @@ const MODEL = process.env.OPENROUTER_IMAGE_MODEL || 'google/gemini-2.5-flash-ima
 
 const PROMPT = `Restore this photo of a book cover. Output ONLY the corrected cover image, same framing and same aspect ratio.
 Be strictly faithful: do NOT change, add, remove or re-spell any text, logo, illustration or layout; keep the original colors and design.
+Output at the highest resolution you can (at least 1920 px on the long side), with crisp, clean, well-defined edges on every shape, letter and illustration outline; never soft or blurry.
 Only fix: uneven lighting, shadows, glare/reflections, color cast, noise, blur and sharpness. If a detail is unreadable, leave it as it is instead of inventing it.`;
 
 export default async function handler(req, res) {
