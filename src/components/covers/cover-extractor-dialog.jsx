@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeftIcon, CameraIcon, CheckIcon, FolderOpenIcon, FrameCornersIcon, ImageIcon, ImagesIcon, MagicWandIcon, SparkleIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowsOutIcon, CameraIcon, CheckIcon, FolderOpenIcon, FrameCornersIcon, ImageIcon, ImagesIcon, MagicWandIcon, SparkleIcon, WarningIcon } from '@phosphor-icons/react';
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { Button } from '@/ui/button';
 import { Comparison, ComparisonHandle, ComparisonItem } from '@/ui/comparison';
 import { Spinner } from '@/ui/spinner';
 import { IconAction, IconSegments } from '@/components/books/form-primitives';
-import { detectCoverCorners, restoreCoverWithAi } from '@/services/ai-cover';
+import { detectCoverCorners, restoreCoverWithAi, upscaleCoverImage } from '@/services/ai-cover';
 import { SHAPES, shapeFromAspect } from '@/helpers/book-shape';
 import {
     AI_SIMILARITY_WARNING,
@@ -17,6 +17,7 @@ import {
     dataUrlToCanvas,
     enhanceFaithful,
     measureAspect,
+    quadLongSide,
     resizeSharp,
     snapAspect,
     structuralSimilarity,
@@ -34,8 +35,11 @@ const HANDLE_DIRS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const MAGNIFIER_ZOOM = 4;
 const clamp01 = value => Math.min(1, Math.max(0, value));
 
-const VERSIONS = { original: 'Original', enhanced: 'Mejora fiel', ai: 'Redibujada con IA' };
-const VERSION_ICONS = { original: ImageIcon, enhanced: SparkleIcon, ai: MagicWandIcon };
+const VERSIONS = { original: 'Original', enhanced: 'Mejora fiel', sr: 'Súper resolución', ai: 'Redibujada con IA' };
+const VERSION_ICONS = { original: ImageIcon, enhanced: SparkleIcon, sr: ArrowsOutIcon, ai: MagicWandIcon };
+// Under this many real pixels on the long side the cover is considered low resolution.
+const LOW_RES = 1000;
+const SR_MAX_OUTPUT = 2800;
 const STEPS = [
     { id: 'pick', label: 'Foto', icon: CameraIcon },
     { id: 'corners', label: 'Esquinas', icon: FrameCornersIcon },
@@ -65,6 +69,8 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
     const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
     const [aspect, setAspect] = useState(2 / 3);
     const [choice, setChoice] = useState('enhanced');
+    const [native, setNative] = useState(null); // the cover at the photo's real resolution (no stretching)
+    const [isUpscaling, setIsUpscaling] = useState(false);
     const [ai, setAi] = useState({ loading: false, similarity: null, model: null });
     const [isWorking, setIsWorking] = useState(false);
 
@@ -76,6 +82,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
         setCorners(DEFAULT_CORNERS);
         setActiveCorner(0);
         setVersions({});
+        setNative(null);
         setAi({ loading: false, similarity: null, model: null });
         setChoice('enhanced');
     }, [open]);
@@ -151,12 +158,37 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
             const nextAspect = snapAspect(measureAspect(pixels));
             const original = warpQuad(source, pixels, nextAspect);
             const enhanced = enhanceFaithful(original);
+            // Same crop at the photo's real size: this is what super-resolution should start from.
+            setNative(warpQuad(source, pixels, nextAspect, Math.max(64, Math.min(2000, quadLongSide(pixels)))));
             setAspect(nextAspect);
             setVersions({ original, enhanced });
             setChoice('enhanced');
             setStep('treat');
         } finally {
             setIsWorking(false);
+        }
+    };
+
+    const nativeLong = native ? Math.max(native.width, native.height) : 0;
+    const isLowRes = nativeLong > 0 && nativeLong < LOW_RES;
+
+    const handleUpscale = async () => {
+        const scale = [4, 2].find(factor => nativeLong * factor <= SR_MAX_OUTPUT);
+        if (!scale) {
+            toast.info('La portada ya tiene buena resolución real.');
+            return;
+        }
+        setIsUpscaling(true);
+        try {
+            const result = await upscaleCoverImage({ image: canvasToDataUrl(native, 2000, 0.95), scale });
+            const upscaled = await dataUrlToCanvas(result.image);
+            const sr = resizeSharp(upscaled, versions.original.width, versions.original.height);
+            setVersions(current => ({ ...current, sr }));
+            setChoice('sr');
+        } catch (error) {
+            toast.error(error.message);
+        } finally {
+            setIsUpscaling(false);
         }
     };
 
@@ -171,7 +203,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                     reference = null; // CORS or missing: redraw without a reference
                 }
             }
-            const result = await restoreCoverWithAi({ image: canvasToDataUrl(versions.original, 1920, 0.9), reference });
+            const result = await restoreCoverWithAi({ image: canvasToDataUrl(versions.sr ?? versions.original, 1920, 0.9), reference });
             const redrawn = await dataUrlToCanvas(result.image);
             // The model usually returns less than Full HD: upscale to the straightened size (>= 1920 px long side)
             // with edge-aware sharpening so shapes and lettering stay crisp.
@@ -190,7 +222,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
         setIsWorking(true);
         try {
             const blob = await canvasToBlob(versions[choice]);
-            const treatment = choice === 'original' ? 'none' : choice;
+            const treatment = choice === 'original' ? 'none' : choice === 'sr' ? 'enhanced' : choice;
             onConfirm({
                 blob,
                 originalBlob: choice === 'ai' ? await canvasToBlob(versions.original) : null,
@@ -212,7 +244,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
     const shownUrl = useMemo(() => (shown ? toUrl(shown) : null), [shown]);
     const suspicious = choice === 'ai' && ai.similarity !== null && ai.similarity < AI_SIMILARITY_WARNING;
     const stepIndex = STEPS.findIndex(item => item.id === step);
-    const versionOptions = Object.entries(VERSIONS).map(([id, label]) => ({ id, label, icon: VERSION_ICONS[id], disabled: id === 'ai' && !versions.ai }));
+    const versionOptions = Object.entries(VERSIONS).map(([id, label]) => ({ id, label, icon: VERSION_ICONS[id], disabled: (id === 'ai' || id === 'sr') && !versions[id] }));
 
     return (
         <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -370,9 +402,17 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                                 </p>
                             )}
 
-                            <Button type='button' variant='outline' size='sm' className='self-center' onClick={handleRedraw} disabled={ai.loading}>
-                                {ai.loading ? <Spinner /> : <MagicWandIcon />} {versions.ai ? 'Redibujar de nuevo' : 'Redibujar con IA'}
-                            </Button>
+                            <p className={cn('text-center text-xs', { 'text-amber-600 dark:text-amber-400': isLowRes, 'text-muted-foreground': !isLowRes })}>
+                                Resolución real de la foto: {native?.width}×{native?.height} px{isLowRes ? ' · baja: usa Súper resolución antes de redibujar' : ''}
+                            </p>
+                            <div className='flex flex-wrap justify-center gap-2'>
+                                <Button type='button' variant={isLowRes && !versions.sr ? 'default' : 'outline'} size='sm' onClick={handleUpscale} disabled={isUpscaling || ai.loading}>
+                                    {isUpscaling ? <Spinner /> : <ArrowsOutIcon />} {versions.sr ? 'Súper resolución de nuevo' : 'Súper resolución'}
+                                </Button>
+                                <Button type='button' variant='outline' size='sm' onClick={handleRedraw} disabled={ai.loading || isUpscaling}>
+                                    {ai.loading ? <Spinner /> : <MagicWandIcon />} {versions.ai ? 'Redibujar de nuevo' : 'Redibujar con IA'}
+                                </Button>
+                            </div>
                         </>
                     )}
                 </div>

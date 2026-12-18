@@ -17,3 +17,6 @@ export const detectCoverCorners = image => post('/api/ai/cover-corners', { image
 
 // -> { image: dataUrl, model }
 export const restoreCoverWithAi = ({ image, reference }) => post('/api/ai/restore-cover', { image, reference });
+
+// -> { image: dataUrl, scale } (real super-resolution, scale 2 or 4)
+export const upscaleCoverImage = ({ image, scale }) => post('/api/ai/upscale', { image, scale });

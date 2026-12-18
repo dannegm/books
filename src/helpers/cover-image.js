@@ -1,7 +1,7 @@
 // Canvas toolkit for the cover extractor: perspective straightening, faithful (non-generative)
 // enhancement and a structural comparison used to flag AI results that changed too much.
 
-const MAX_SOURCE = 3000;
+const MAX_SOURCE = 5000; // keep (almost) every real pixel of the photo: the crop is where resolution is scarce
 // Straightened covers are at least Full HD on their long side (1920 px); 2000 leaves room for the sharpening pass.
 const OUTPUT_LONG_SIDE = 2000;
 export const MIN_COVER_LONG_SIDE = 1920;
@@ -65,6 +65,12 @@ export const measureAspect = corners => {
     return (distance(tl, tr) + distance(bl, br)) / 2 / ((distance(tl, bl) + distance(tr, br)) / 2);
 };
 
+// Real pixels the cover covers in the photo (long side of the quad): the true resolution we have to work with.
+export const quadLongSide = corners => {
+    const [tl, tr, br, bl] = corners;
+    return Math.round(Math.max(distance(tl, tr), distance(bl, br), distance(tl, bl), distance(tr, br)));
+};
+
 // Snap common ratios so slightly skewed photos still give a clean standard cover.
 export const snapAspect = aspect => {
     if (Math.abs(aspect - 2 / 3) < 0.04) return 2 / 3;
@@ -96,9 +102,9 @@ const solveHomography = (dest, src) => {
 };
 
 // Straightens the quad into a front-facing rectangle of the given aspect (bilinear sampling).
-export const warpQuad = (sourceCanvas, corners, aspect) => {
-    const width = aspect >= 1 ? OUTPUT_LONG_SIDE : Math.round(OUTPUT_LONG_SIDE * aspect);
-    const height = aspect >= 1 ? Math.round(OUTPUT_LONG_SIDE / aspect) : OUTPUT_LONG_SIDE;
+export const warpQuad = (sourceCanvas, corners, aspect, longSide = OUTPUT_LONG_SIDE) => {
+    const width = aspect >= 1 ? longSide : Math.round(longSide * aspect);
+    const height = aspect >= 1 ? Math.round(longSide / aspect) : longSide;
     const [a, b, c, d, e, f, g, h] = solveHomography(
         [[0, 0], [width, 0], [width, height], [0, height]],
         corners,
