@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { DotsThreeVerticalIcon, PaletteIcon, PencilSimpleIcon, SlidersHorizontalIcon, TrashIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
+import { BookItem } from '@/components/books/book-item';
+import { DropFeedbackProvider, PlacedProvider, bookDropCollision, dragClickGuard, useDropFeedbackState, usePlacedState } from '@/components/stands/drop-feedback';
+import { useEdgeAutoScroll } from '@/hooks/use-edge-autoscroll';
+import { TRAY, useBookMoves } from '@/hooks/use-book-moves';
+import { sortByShelfOrder } from '@/helpers/library';
 import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuSeparator, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
 import { homeTab } from '@/components/layout/breadcrumbs';
 import { PageHeader } from '@/components/layout/page-header';
@@ -27,6 +33,33 @@ export const StandPage = () => {
     const [mode, setMode] = useSettings('libraryDisplay', 'cover');
     const [renameOpen, setRenameOpen] = useState(false);
     const remove = useMutation(deleteStandMutation());
+    const [activeId, setActiveId] = useState(null);
+
+    // Reordering here works like the home's Stands tab: drag a book within or between this stand's repisas.
+    const owned = useMemo(() => books.filter(book => book.status === 'owned' || book.status === 'lent'), [books]);
+    const byContainer = useMemo(() => {
+        const map = new Map([[TRAY, []], ...shelves.map(shelf => [shelf.id, []])]);
+        owned.forEach(book => map.get(book.shelf_id ?? TRAY)?.push(book));
+        map.forEach((list, key) => map.set(key, sortByShelfOrder(list)));
+        return map;
+    }, [owned, shelves]);
+    const { moveTo, resolveDrop } = useBookMoves(byContainer);
+    useEdgeAutoScroll(Boolean(activeId));
+    const { placedId, markPlaced } = usePlacedState();
+    const { feedback, track, clear } = useDropFeedbackState({ resolveDrop, owned, mode });
+    const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }));
+
+    const handleDragEnd = ({ active, over }) => {
+        dragClickGuard.end();
+        setActiveId(null);
+        clear();
+        if (!over) return;
+        const drop = resolveDrop(active, over, [active.id], owned);
+        if (!drop) return;
+        markPlaced(String(active.id));
+        moveTo([active.id], drop.containerId, drop.index);
+    };
+    const activeBook = activeId ? owned.find(book => book.id === activeId) : null;
 
     const stand = standsById.get(id);
     usePageTitle(stand?.name);
@@ -40,7 +73,6 @@ export const StandPage = () => {
     }
 
     const standShelves = shelves.filter(shelf => shelf.stand_id === id).sort((a, b) => a.sort_order - b.sort_order);
-    const owned = books.filter(book => book.status === 'owned' || book.status === 'lent');
     const shelfIds = new Set(standShelves.map(shelf => shelf.id));
     const bookCount = owned.filter(book => shelfIds.has(book.shelf_id)).length;
     const summary = `${bookCount} ${bookCount === 1 ? 'libro' : 'libros'} · ${standShelves.length} ${standShelves.length === 1 ? 'repisa' : 'repisas'}`;
@@ -92,7 +124,37 @@ export const StandPage = () => {
                     </>
                 }
             />
-            <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showHeader={false} />
+            <DndContext
+                autoScroll={false}
+                sensors={sensors}
+                collisionDetection={bookDropCollision}
+                onDragStart={({ active }) => {
+                    dragClickGuard.start();
+                    setActiveId(String(active.id));
+                }}
+                onDragMove={track}
+                onDragEnd={handleDragEnd}
+                onDragCancel={() => {
+                    dragClickGuard.end();
+                    setActiveId(null);
+                    clear();
+                }}
+            >
+                <DropFeedbackProvider value={feedback}>
+                    <PlacedProvider value={placedId}>
+                        <div data-dragging={Boolean(activeId)} className='group/dnd'>
+                            <StandSection stand={stand} shelves={standShelves} booksByShelf={groupBooksByShelf(owned)} mode={mode} showHeader={false} draggable />
+                        </div>
+                        <DragOverlay dropAnimation={placedId ? null : undefined}>
+                            {activeBook && (
+                                <div className={mode === 'spine' ? '-rotate-3 [--cover-radius:0.125rem]' : 'w-20 -rotate-3 scale-110 [--cover-radius:0.125rem]'}>
+                                    <BookItem book={activeBook} mode={mode === 'spine' ? 'spine' : 'cover'} className='pointer-events-none shadow-2xl shadow-black/40' />
+                                </div>
+                            )}
+                        </DragOverlay>
+                    </PlacedProvider>
+                </DropFeedbackProvider>
+            </DndContext>
             <StandFormDialog open={renameOpen} onOpenChange={setRenameOpen} stand={stand} />
         </div>
     );
