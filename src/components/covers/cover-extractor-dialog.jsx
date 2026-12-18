@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeftIcon, CameraIcon, CheckIcon, FolderOpenIcon, FrameCornersIcon, ImageIcon, ImagesIcon, MagicWandIcon, SparkleIcon, SplitHorizontalIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, CameraIcon, CheckIcon, FolderOpenIcon, FrameCornersIcon, ImageIcon, ImagesIcon, MagicWandIcon, SparkleIcon, WarningIcon } from '@phosphor-icons/react';
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { Button } from '@/ui/button';
-import { Slider } from '@/ui/slider';
+import { Comparison, ComparisonHandle, ComparisonItem } from '@/ui/comparison';
 import { Spinner } from '@/ui/spinner';
 import { IconAction, IconSegments } from '@/components/books/form-primitives';
 import { detectCoverCorners, restoreCoverWithAi } from '@/services/ai-cover';
@@ -64,7 +64,6 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
     const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
     const [aspect, setAspect] = useState(2 / 3);
     const [choice, setChoice] = useState('enhanced');
-    const [compare, setCompare] = useState(50);
     const [ai, setAi] = useState({ loading: false, similarity: null, model: null });
     const [isWorking, setIsWorking] = useState(false);
 
@@ -210,6 +209,8 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
     const polygon = corners.map(([x, y]) => `${x},${y}`).join(' ');
     const dim = `M0,0H1V1H0Z M${corners.map(([x, y]) => `${x},${y}`).join(' L')}Z`;
     const shown = versions[choice] ?? versions.original;
+    const originalUrl = useMemo(() => (versions.original ? toUrl(versions.original) : null), [versions.original]);
+    const shownUrl = useMemo(() => (shown ? toUrl(shown) : null), [shown]);
     const suspicious = choice === 'ai' && ai.similarity !== null && ai.similarity < AI_SIMILARITY_WARNING;
     const stepIndex = STEPS.findIndex(item => item.id === step);
     const versionOptions = Object.entries(VERSIONS).map(([id, label]) => ({ id, label, icon: VERSION_ICONS[id], disabled: id === 'ai' && !versions.ai }));
@@ -347,19 +348,23 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                                 </span>
                             </div>
 
-                            <div style={{ '--cover-aspect': aspect, '--clip': `${compare}%` }} className='relative mx-auto aspect-(--cover-aspect) w-[min(100%,calc(40dvh*var(--cover-aspect)))] shrink-0 overflow-hidden rounded-lg bg-muted ring-1 shadow-black/25 ring-black/10'>
-                                <img src={toUrl(shown)} alt='' className='absolute inset-0 size-full object-cover' />
-                                {choice !== 'original' && <img src={toUrl(versions.original)} alt='' className='absolute inset-0 size-full [clip-path:inset(0_calc(100%-var(--clip))_0_0)] object-cover' />}
-                                {choice === 'ai' && <span className='absolute top-1 right-1 rounded bg-black/65 px-1 text-[0.6rem] leading-4 font-semibold text-white'>IA</span>}
-                            </div>
-                            {choice !== 'original' && (
-                                <div className='flex items-center gap-3 text-muted-foreground [&>svg]:size-4'>
-                                    <ImageIcon />
-                                    <Slider value={compare} min={0} max={100} step={1} onValueChange={value => setCompare(Array.isArray(value) ? value[0] : value)} />
-                                    <SplitHorizontalIcon />
-                                </div>
-                            )}
-
+                            <Comparison
+                                lens
+                                defaultValue={50}
+                                style={{ '--cover-aspect': aspect }}
+                                className='mx-auto aspect-(--cover-aspect) w-[min(100%,calc(40dvh*var(--cover-aspect)))] shrink-0 rounded-lg bg-muted ring-1 shadow-black/25 ring-black/10'
+                            >
+                                <ComparisonItem position='start'>
+                                    <img src={originalUrl} alt='Original' draggable={false} className='size-full object-cover' />
+                                    {choice !== 'original' && <span className='absolute top-1 left-1 rounded bg-black/65 px-1.5 text-[0.65rem] leading-5 font-semibold text-white'>Original</span>}
+                                </ComparisonItem>
+                                <ComparisonItem position='end'>
+                                    <img src={shownUrl} alt={VERSIONS[choice]} draggable={false} className='size-full object-cover' />
+                                    {choice !== 'original' && <span className='absolute top-1 right-1 rounded bg-black/65 px-1.5 text-[0.65rem] leading-5 font-semibold text-white'>{choice === 'ai' ? 'IA' : VERSIONS[choice]}</span>}
+                                </ComparisonItem>
+                                {choice !== 'original' && <ComparisonHandle />}
+                            </Comparison>
+                            {choice !== 'original' && <p className='text-center text-xs text-muted-foreground'>Arrastra la línea para comparar · pasa el cursor sobre la imagen para ampliar</p>}
                             {suspicious && (
                                 <p className='flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/15 p-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0'>
                                     <WarningIcon /> La IA cambió mucho esta portada. Compárala con el original.
