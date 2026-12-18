@@ -1,4 +1,3 @@
-import { useFileDrop } from '@/hooks/use-file-drop';
 import { useRef } from 'react';
 import { CameraIcon, CropIcon, MagnifyingGlassIcon, ProhibitIcon, UploadSimpleIcon, ArrowUUpLeftIcon } from '@phosphor-icons/react';
 import { BookCover } from '@/components/books/book-cover';
@@ -28,16 +27,12 @@ export const CoverPreview = ({ book, coverBook, isUploading, className }) => (
 
 // The sources to pick the cover from + the cover tools (upload, Open Library, from a photo, crop).
 // `choices`: [{ source, ref, key }]; the tool callbacks are wired by the form, this is presentation only.
-export const CoverPanel = ({ cover, choices, title, bookId, onPick, onUpload, onDropFile, onSearch, onExtract, onCrop, onReviewed, onRevert, isUploading, className }) => {
+export const CoverPanel = ({ cover, choices, title, bookId, onPick, onUpload, onSearch, onExtract, onCrop, onReviewed, onRevert, isUploading, className }) => {
     const $file = useRef(null);
     const showChoices = choices.length > 1;
-    const { isOver, dropProps } = useFileDrop({ onFile: onDropFile, disabled: isUploading || !onDropFile });
 
     return (
-        <div data-block='CoverPanel' {...dropProps} className={cn('relative flex flex-col gap-4', className)}>
-            {isOver && (
-                <div className='flex-center pointer-events-none absolute -inset-2 z-10 rounded-2xl border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-[1px]'>Suelta la imagen para subirla</div>
-            )}
+        <div data-block='CoverPanel' className={cn('flex flex-col gap-4', className)}>
             <div className='flex min-w-0 flex-1 flex-col gap-3'>
             <div className='flex flex-wrap items-center gap-2'>
                 <Button type='button' variant='outline' size='sm' disabled={isUploading} onClick={() => $file.current?.click()}>

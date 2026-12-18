@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFloatingBar } from '@/hooks/use-floating-bar';
 import { useSettings } from '@/hooks/use-settings';
+import { useFileDrop } from '@/hooks/use-file-drop';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -450,6 +451,8 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const handleRevertAi = () =>
         setCover(current => ({ ...current, cover_r2_key: current.cover_original_r2_key, cover_crop: null, ...NO_TREATMENT }));
 
+    const coverDrop = useFileDrop({ onFile: uploadCoverFile, disabled: isUploading });
+
     // Copiar / pegar valores between books (clipboard lives on this device, see helpers/book-clipboard.js).
     const [clipboard, setClipboard] = useSettings('bookClipboard', null);
     const [pasteOpen, setPasteOpen] = useState(false);
@@ -704,7 +707,10 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         ),
         diseno: (
             <>
-                    <FormCard icon={ImageSquareIcon} title='Portada'>
+                    <FormCard icon={ImageSquareIcon} title='Portada' className='relative' {...coverDrop.dropProps}>
+                        {coverDrop.isOver && (
+                            <div className='flex-center pointer-events-none absolute -inset-px z-10 rounded-2xl border-2 border-dashed border-brand bg-brand/10 text-sm font-medium text-brand backdrop-blur-md'>Suelta la imagen para subirla</div>
+                        )}
                         <CoverPanel
                             cover={cover}
                             choices={coverChoices}
@@ -713,7 +719,6 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                             isUploading={isUploading}
                             onPick={pickCover}
                             onUpload={handleUpload}
-                            onDropFile={uploadCoverFile}
                             onSearch={() => setOlSearchOpen(true)}
                             onExtract={() => setExtractorOpen(true)}
                             onCrop={() => setCropOpen(true)}
