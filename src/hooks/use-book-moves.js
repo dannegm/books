@@ -48,11 +48,23 @@ export const useBookMoves = byContainer => {
         } else {
             const overBook = allBooks.find(book => book.id === overId);
             if (!overBook) return null;
+            // Dropping a book on itself is a cancel, not "move to the start".
+            if (movedIds.includes(overId)) return null;
             containerId = containerOf(overBook);
             const list = (byContainer.get(containerId) ?? []).filter(book => !movedIds.includes(book.id));
             const overIndex = list.findIndex(book => book.id === overId);
-            const translated = active.rect.current.translated;
-            const isAfter = translated && translated.left + translated.width / 2 > over.rect.left + over.rect.width / 2;
+            // Decide by the dragged book's corners against the hovered book's: its left edge past the hovered
+            // book's left edge puts it before; its right edge past the hovered book's right edge puts it after.
+            // If it sits inside the hovered book (neither edge passes), the side its centre is on decides.
+            const dragged = active.rect.current.translated;
+            let isAfter = false;
+            if (dragged) {
+                const draggedRight = dragged.left + dragged.width;
+                const overRight = over.rect.left + over.rect.width;
+                if (dragged.left <= over.rect.left) isAfter = false;
+                else if (draggedRight >= overRight) isAfter = true;
+                else isAfter = dragged.left + dragged.width / 2 > over.rect.left + over.rect.width / 2;
+            }
             index = overIndex + (isAfter ? 1 : 0);
         }
         if (!byContainer.has(containerId)) return null;
