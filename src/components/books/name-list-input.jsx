@@ -3,6 +3,7 @@ import { PlusIcon, XIcon } from '@phosphor-icons/react';
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from '@/ui/responsive-popover';
 import { SearchList } from '@/ui/search-list';
 import { normalizeText } from '@/helpers/strings';
+import { fuzzyFilter } from '@/helpers/fuzzy-search';
 import { cn } from '@/helpers/utils';
 
 const splitNames = text => text.split(/[,;]/).map(name => name.trim()).filter(Boolean);
@@ -19,9 +20,11 @@ export const NameListInput = ({ value, onChange, icon: Icon, entries = [], place
     const items = useMemo(() => {
         const q = normalizeText(query).trim();
         const chosen = new Set(names.map(normalizeText));
-        const list = entries
-            .filter(item => !chosen.has(normalizeText(item.name)) && (!q || normalizeText(item.name).includes(q)))
-            .map(item => ({ key: item.id, label: item.name }));
+        const list = fuzzyFilter(
+            entries.filter(item => !chosen.has(normalizeText(item.name))),
+            query,
+            item => item.name,
+        ).map(item => ({ key: item.id, label: item.name }));
         const typed = query.trim();
         if (typed && !chosen.has(q) && !entries.some(item => normalizeText(item.name) === q)) {
             list.push({ key: '__create', label: typed, dashed: true, node: (

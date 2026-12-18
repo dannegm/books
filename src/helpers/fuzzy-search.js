@@ -34,3 +34,6 @@ export const fuzzySearch = (list, query, keys) => {
     const fuse = buildFuse(list, keys.map(name => ({ name, weight: 1 })));
     return searchFuse(fuse, query) ?? list;
 };
+
+// Fuzzy-filter a list by one label (accent/case-insensitive, typo tolerant), best match first. Empty query = whole list.
+export const fuzzyFilter = (list, query, getLabel) => searchFuse(buildFuse(list, [{ name: 'label', get: getLabel, weight: 1 }]), query) ?? list;

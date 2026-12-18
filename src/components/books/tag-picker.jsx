@@ -6,6 +6,7 @@ import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger }
 import { createTagMutation } from '@/queries/tags';
 import { useLibraryData } from '@/providers/library-provider';
 import { normalizeText } from '@/helpers/strings';
+import { fuzzyFilter } from '@/helpers/fuzzy-search';
 import { cn } from '@/helpers/utils';
 
 const KIND_LABEL = { genre: 'Género', type: 'Tipo', other: 'Otra' };
@@ -58,9 +59,7 @@ export const TagPicker = ({ value, onChange, suggestions = [] }) => {
     const canCreate = text.trim() && !tags.some(tag => normalizeText(tag.name) === q);
 
     const items = [
-        ...tags
-            .filter(tag => !q || normalizeText(tag.name).includes(q))
-            .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+        ...(q ? fuzzyFilter(tags, text, tag => tag.name) : [...tags].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)))
             .map(tag => ({
                 key: tag.id,
                 label: tag.name,

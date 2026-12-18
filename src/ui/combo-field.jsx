@@ -4,6 +4,7 @@ import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger }
 import { SearchList } from '@/ui/search-list';
 import { Button } from '@/ui/button';
 import { normalizeText } from '@/helpers/strings';
+import { fuzzyFilter } from '@/helpers/fuzzy-search';
 import { cn } from '@/helpers/utils';
 
 // Free-text value with suggestions (series, publisher): same trigger + searchable list as SelectSearch, plus a
@@ -14,7 +15,7 @@ export const ComboField = ({ value, onChange, options, icon: Icon, placeholder =
 
     const items = useMemo(() => {
         const q = normalizeText(query).trim();
-        const list = options.filter(name => !q || normalizeText(name).includes(q)).map(name => ({ key: name, label: name, selected: normalizeText(name) === normalizeText(value ?? '') }));
+        const list = fuzzyFilter(options, query, name => name).map(name => ({ key: name, label: name, selected: normalizeText(name) === normalizeText(value ?? '') }));
         const typed = query.trim();
         const exists = options.some(name => normalizeText(name) === q);
         if (typed && !exists) list.push({ key: '__create', label: typed, dashed: true, node: (

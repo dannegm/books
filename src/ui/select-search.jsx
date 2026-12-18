@@ -3,7 +3,7 @@ import { CaretDownIcon } from '@phosphor-icons/react';
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from '@/ui/responsive-popover';
 import { SearchList } from '@/ui/search-list';
 import { Button } from '@/ui/button';
-import { normalizeText } from '@/helpers/strings';
+import { fuzzyFilter } from '@/helpers/fuzzy-search';
 import { cn } from '@/helpers/utils';
 
 // "Pick one from a list": a trigger button that opens a searchable, arrow-navigable list — Popover on desktop, Drawer
@@ -30,9 +30,7 @@ export const SelectSearch = ({
     const selected = options.find(option => getKey(option) === value);
 
     const items = useMemo(() => {
-        const q = normalizeText(query).trim();
-        return options
-            .filter(option => !q || normalizeText(getLabel(option)).includes(q))
+        return fuzzyFilter(options, query, getLabel)
             .map(option => ({
                 key: getKey(option),
                 option,
