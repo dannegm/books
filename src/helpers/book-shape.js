@@ -27,11 +27,11 @@ const REFERENCE_HEIGHT_MM = 230;
 export const getBookAspect = book => book?.cover_aspect ?? DEFAULT_ASPECT;
 export const isStandardAspect = aspect => Math.abs(aspect - DEFAULT_ASPECT) < 0.01;
 
+// The preset a proportion matches (vertical 2:3, horizontal 4:3, square 1:1) within a hair (rounding only); anything else is "free".
+const SHAPE_TOLERANCE = 0.005;
 export const shapeFromAspect = aspect => {
-    if (Math.abs(aspect - DEFAULT_ASPECT) < 0.08) return 'portrait';
-    if (aspect > 1.12) return 'landscape';
-    if (aspect > 0.9) return 'square';
-    return aspect < 0.58 || aspect > 0.75 ? 'free' : 'portrait';
+    const preset = Object.entries(SHAPES).find(([, shape]) => shape.aspect && Math.abs(aspect - shape.aspect) <= SHAPE_TOLERANCE);
+    return preset ? preset[0] : 'free';
 };
 
 // Real height in mm when known, otherwise the size class.

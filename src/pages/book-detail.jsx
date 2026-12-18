@@ -334,6 +334,7 @@ export const BookDetailPage = () => {
                         </Link>
                     )}
                     {stateChips}
+                    <TraitList book={book} />
                     {(book.book_tags?.length ?? 0) > 0 && (
                         <div className='flex flex-wrap gap-1.5'>
                             {book.book_tags.map(row => (
@@ -426,7 +427,6 @@ export const BookDetailPage = () => {
                                 <span className='text-sm text-muted-foreground tabular-nums'>${book.purchase_price}</span>
                             </div>
                         )}
-                        {(book.traits ?? []).length > 0 && <TraitList book={book} />}
                         <div className='flex flex-col gap-2'>
                             <h3 className='text-xs font-medium text-muted-foreground'>Préstamo</h3>
                             <LoanSection book={book} workspaceId={workspaceId} />

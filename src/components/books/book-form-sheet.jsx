@@ -7,6 +7,9 @@ import {
     ArrowsHorizontalIcon,
     ArrowsVerticalIcon,
     BarcodeIcon,
+    ClipboardTextIcon,
+    DotsThreeVerticalIcon,
+    CopyIcon,
     MagicWandIcon,
     BookOpenTextIcon,
     BookmarkSimpleIcon,
@@ -41,6 +44,9 @@ import {
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, ResponsiveDialogTitle } from '@/ui/responsive-dialog';
 import { LANGUAGES, normalizeLanguage } from '@/helpers/languages';
 import { Button } from '@/ui/button';
+import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
+import { BookPasteDialog } from '@/components/books/book-paste-dialog';
+import { COPY_KEYS, COVER_KEYS, DATA_KEYS, makeSnapshot } from '@/helpers/book-clipboard';
 import { Input } from '@/ui/input';
 import { Textarea } from '@/ui/textarea';
 import { Spinner } from '@/ui/spinner';
@@ -441,6 +447,37 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const handleRevertAi = () =>
         setCover(current => ({ ...current, cover_r2_key: current.cover_original_r2_key, cover_crop: null, ...NO_TREATMENT }));
 
+    // Copiar / pegar valores between books (clipboard lives on this device, see helpers/book-clipboard.js).
+    const [clipboard, setClipboard] = useSettings('bookClipboard', null);
+    const [pasteOpen, setPasteOpen] = useState(false);
+
+    const handleCopyValues = () => {
+        setClipboard(makeSnapshot({ form, cover, coverDesign, shape, spine, spineColor, spineAuto, tagIds }));
+        toast.success(`Valores copiados de “${form.title || 'Sin título'}”`);
+    };
+
+    const handlePasteValues = groups => {
+        const snap = clipboard;
+        if (!snap) return;
+        if (groups.has('data')) setForm(current => ({ ...current, ...Object.fromEntries(DATA_KEYS.map(key => [key, snap.data[key]])) }));
+        if (groups.has('copy')) setForm(current => ({ ...current, ...Object.fromEntries(COPY_KEYS.map(key => [key, snap.copy[key]])) }));
+        if (groups.has('cover')) {
+            const nextCover = Object.fromEntries(COVER_KEYS.map(key => [key, snap.cover[key] ?? null]));
+            setCover(current => ({ ...current, ...nextCover }));
+            setCoverDesign(snap.cover.cover_design ?? null);
+            if (!groups.has('spine') && spineAuto) deriveFromCover({ ...nextCover, cover_design: snap.cover.cover_design }, { aspect: false });
+        }
+        if (groups.has('shape')) setShape({ ...snap.shape });
+        if (groups.has('spine')) {
+            setSpine(snap.spine.spine ?? {});
+            setSpineColor(snap.spine.spine_color ?? null);
+            setSpineAuto(snap.spine.spine_auto ?? true);
+        }
+        if (groups.has('tags')) setTagIds(snap.tags ?? []);
+        setPasteOpen(false);
+        toast.success('Valores pegados. Guarda el libro para conservarlos.');
+    };
+
     const handleSave = async (action = 'finish') => {
         if (!form.title.trim()) return toast.error('El título es obligatorio');
         const parsedIsbn = form.isbn13 ? parseIsbn(form.isbn13) : null;
@@ -790,6 +827,23 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         </div>
     );
 
+    // Copiar / pegar valores: one menu (dropdown on desktop, drawer on mobile) on the title's line.
+    const valuesControls = (
+        <ResponsiveDropdownMenu>
+            <ResponsiveDropdownMenuTrigger render={<Button type='button' variant='outline' size='icon' aria-label='Copiar y pegar valores' />}>
+                <DotsThreeVerticalIcon weight='bold' />
+            </ResponsiveDropdownMenuTrigger>
+            <ResponsiveDropdownMenuContent align='end'>
+                <ResponsiveDropdownMenuItem onClick={handleCopyValues}>
+                    <CopyIcon /> Copiar valores
+                </ResponsiveDropdownMenuItem>
+                <ResponsiveDropdownMenuItem disabled={!clipboard} onClick={() => setPasteOpen(true)}>
+                    <ClipboardTextIcon /> Pegar valores
+                </ResponsiveDropdownMenuItem>
+            </ResponsiveDropdownMenuContent>
+        </ResponsiveDropdownMenu>
+    );
+
     const heading = isEdit ? 'Editar libro' : page ? 'Nuevo libro' : 'Revisar y guardar';
     const cancel = onCancel ?? (() => onOpenChange(false));
     // In the scan flow there is ONE save button; what it does afterwards (scan another / finish) is a device setting.
@@ -816,12 +870,15 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                         trail={trail}
                         title={heading}
                         actions={
-                            <div className='hidden items-center gap-2 md:flex'>
-                                <Button type='button' variant='ghost' onClick={cancel}>
-                                    Cancelar
-                                </Button>
-                                {saveButton}
-                            </div>
+                            <>
+                                <div className='hidden items-center gap-2 md:flex'>
+                                    <Button type='button' variant='ghost' onClick={cancel}>
+                                        Cancelar
+                                    </Button>
+                                    {saveButton}
+                                </div>
+                                {valuesControls}
+                            </>
                         }
                     />
                     {formBody}
@@ -837,7 +894,10 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                 <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
                     <ResponsiveDialogContent data-block='BookFormSheet' className='max-h-[92dvh] sm:max-w-3xl'>
                         <ResponsiveDialogHeader>
-                            <ResponsiveDialogTitle className='font-merriweather'>{heading}</ResponsiveDialogTitle>
+                            <div className='flex items-center justify-between gap-2'>
+                                <ResponsiveDialogTitle className='font-merriweather'>{heading}</ResponsiveDialogTitle>
+                                {valuesControls}
+                            </div>
                         </ResponsiveDialogHeader>
 
                         <div className='flex max-h-[68dvh] flex-col gap-4 overflow-y-auto px-4 pb-2 sm:px-0'>{formBody}</div>
@@ -854,6 +914,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
                 </ResponsiveDialog>
             )}
 
+            <BookPasteDialog open={pasteOpen} onOpenChange={setPasteOpen} snapshot={clipboard} onApply={handlePasteValues} />
             <OpenLibraryCoverSearchDialog
                 open={olSearchOpen}
                 onOpenChange={setOlSearchOpen}

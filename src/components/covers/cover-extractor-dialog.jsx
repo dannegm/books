@@ -252,7 +252,7 @@ export const CoverExtractorDialog = ({ open, onOpenChange, onConfirm, referenceU
                                 </span>
                             </div>
 
-                            <div style={{ '--cover-aspect': aspect, '--clip': `${compare}%` }} className='relative mx-auto aspect-(--cover-aspect) max-h-[40dvh] overflow-hidden rounded-lg bg-muted ring-1 shadow-black/25 ring-black/10'>
+                            <div style={{ '--cover-aspect': aspect, '--clip': `${compare}%` }} className='relative mx-auto aspect-(--cover-aspect) w-[min(100%,calc(40dvh*var(--cover-aspect)))] shrink-0 overflow-hidden rounded-lg bg-muted ring-1 shadow-black/25 ring-black/10'>
                                 <img src={toUrl(shown)} alt='' className='absolute inset-0 size-full object-cover' />
                                 {choice !== 'original' && <img src={toUrl(versions.original)} alt='' className='absolute inset-0 size-full [clip-path:inset(0_calc(100%-var(--clip))_0_0)] object-cover' />}
                                 {choice === 'ai' && <span className='absolute top-1 right-1 rounded bg-black/65 px-1 text-[0.6rem] leading-4 font-semibold text-white'>IA</span>}
