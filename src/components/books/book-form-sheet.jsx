@@ -197,7 +197,7 @@ const SizePicker = ({ value, onChange }) => (
 // The editable form: ISBN first (scan or type, then "Autocompletar" fills the rest), cover + identity, edition, my copy, extras.
 // Used as a full page (add/edit) and as the scan review sheet. `initial` = existing book (with id) or prefilled metadata;
 // `candidates` = cover options [{ source, ref }]; `suggestedTags` = Open Library subjects (suggestions only).
-export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, trail, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], bookworms, onSaved, scanMode = false }) => {
+export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = false, onCancel, trail, initial = {}, initialTagIds = [], candidates = [], suggestedTags = [], onSaved, scanMode = false }) => {
     const { workspaceId, books, readingByBook, publishers, translators, translatorsById, authors: authorEntries, seriesList } = useLibraryData();
     const { user } = useAuth();
     const queryClient = useQueryClient();
@@ -224,7 +224,6 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
     const [autoCandidates, setAutoCandidates] = useState([]);
     const [autoTags, setAutoTags] = useState([]);
     const [olKey, setOlKey] = useState(initial.openlibrary_key ?? null);
-    const [bookwormsMatch, setBookwormsMatch] = useState(null);
     const [autofill, setAutofill] = useState({ status: 'idle', summary: null });
     const [spine, setSpine] = useState(() => initial.spine ?? {});
     const [coverDesign, setCoverDesign] = useState(() => initial.cover_design ?? null);
@@ -254,7 +253,6 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         setAutofill({ status: 'idle', summary: null });
         setAutoCandidates([]);
         setAutoTags([]);
-        setBookwormsMatch(null);
         setOlKey(initial.openlibrary_key ?? null);
         const preferred = initial.cover_source
             ? { source: initial.cover_source, ref: initial.cover_ref }
@@ -330,7 +328,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
 
     // Fills the form from an ISBN lookup. Without `replace`, only empty fields are filled; whatever differs from what
     // is already there is counted as `skipped` so the hero can offer "Reemplazar todo".
-    const applyMeta = ({ meta, bookworms: bookwormsResult, candidates: found }, replace) => {
+    const applyMeta = ({ meta, candidates: found }, replace) => {
         const filled = [];
         let skipped = 0;
         const patch = {};
@@ -369,7 +367,6 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             }
         }
 
-        if (bookwormsResult?.match) setBookwormsMatch(bookwormsResult.match);
         if (meta.openlibrary_key && (replace || !olKey)) setOlKey(meta.openlibrary_key);
         if (meta.subjects?.length > 0) {
             setAutoTags(meta.subjects);
@@ -517,7 +514,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
             return toast.error(error.message ?? 'No se pudo guardar la editorial o los traductores');
         }
 
-        const linkedLibid = bookwormsMatch?.libid ?? bookworms?.libid ?? initial.bookworms_libid ?? null;
+        const linkedLibid = initial.bookworms_libid ?? null;
         const book = {
             ...(isEdit ? { id: initial.id } : {}),
             title: form.title.trim(),

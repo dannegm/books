@@ -33,6 +33,16 @@ export const getBookwormsSprite = coverId => {
     };
 };
 
+// bookworms covers are CSS backgrounds (no onError), so existence is checked by loading the sprite sheet once.
+export const bookwormsCoverExists = coverId =>
+    new Promise(resolve => {
+        if (coverId == null || coverId === '') return resolve(false);
+        const image = new Image();
+        image.onload = () => resolve(true);
+        image.onerror = () => resolve(false);
+        image.src = getBookwormsSprite(coverId).url;
+    });
+
 export const getBookwormsCoverStyle = coverId => {
     const { url, x, y } = getBookwormsSprite(coverId);
     return {

@@ -34,7 +34,7 @@ export const searchBookworms = async query => {
 
 export const getBookwormsBook = async libid => unwrap(await request(`/book/${libid}`));
 
-const authorNames = book => (book.authors ?? []).map(author => (typeof author === 'string' ? author : author?.name)).filter(Boolean);
+export const authorNames = book => (book.authors ?? []).map(author => (typeof author === 'string' ? author : author?.name)).filter(Boolean);
 
 const tokens = text => new Set(normalizeText(text).split(/[^a-z0-9]+/).filter(word => word.length > 1));
 
@@ -45,25 +45,27 @@ const jaccard = (a, b) => {
     return shared / (setA.size + setB.size - shared);
 };
 
-const surnameOf = name => normalizeText(name).split(/[^a-z]+/).filter(Boolean).at(-1);
+const QUERY_MAX_CHARS = 30;
 
-// Conservative: high title similarity AND at least one matching author, else
-// the candidates are offered for a manual pick — never an automatic weak link.
-export const matchBookworms = async ({ title, authors = [] }) => {
-    if (!isBookwormsEnabled() || !title) return { match: null, candidates: [] };
-    const results = await searchBookworms(title); // title only: the server's fuzzy search returns nothing for "title + author" strings
+// The server runs a fuzzy index over the whole catalog and long patterns are what makes it slow, so the query is only
+// the main title: no subtitle (":", dashes, parentheses) and capped at a word boundary. No author is sent either.
+export const shortenQuery = (title = '') => {
+    const main = String(title).split(/\s*[:(\[–—]\s*|\s+-\s+/)[0].trim();
+    if (main.length <= QUERY_MAX_CHARS) return main;
+    const cut = main.slice(0, QUERY_MAX_CHARS);
+    const lastSpace = cut.lastIndexOf(' ');
+    return (lastSpace > 8 ? cut.slice(0, lastSpace) : cut).trim();
+};
 
-    const scored = results.map(book => {
-        const similarity = jaccard(title, book.title ?? '');
-        const bookSurnames = authorNames(book).map(surnameOf);
-        const authorMatch = authors.some(name => bookSurnames.includes(surnameOf(name)));
-        return { book, similarity, authorMatch };
-    });
-    const best = scored.filter(item => item.similarity >= 0.8 && item.authorMatch).sort((a, b) => b.similarity - a.similarity)[0];
-    return {
-        match: best?.book ?? null,
-        candidates: scored.sort((a, b) => b.similarity - a.similarity).slice(0, 5).map(item => item.book),
-    };
+// Catalog candidates for a title, best title match first. Results are not matched against authors: the user picks.
+export const findBookwormsCandidates = async title => {
+    const query = shortenQuery(title);
+    if (!isBookwormsEnabled() || !query) return [];
+    const results = await searchBookworms(query);
+    return results
+        .map(book => ({ book, similarity: jaccard(title, book.title ?? '') }))
+        .sort((a, b) => b.similarity - a.similarity)
+        .map(item => item.book);
 };
 
 export const requestBookFile = async (filename, format = 'epub') => {
@@ -89,5 +91,14 @@ export const sendBookToKindle = async ({ filename, email }) =>
             body: JSON.stringify({ filename, email }),
         })
     ).json();
+
+// Public URL of the file (the reader streams it); only valid after the file was requested and validated.
+export const getBookFileUrl = async filename => {
+    try {
+        return (await unwrap(await request(`/file?filename=${encodeURIComponent(filename)}`)))?.publicUrl ?? null;
+    } catch {
+        return null;
+    }
+};
 
 export const getBookwormsSettings = async () => unwrap(await request('/settings'));

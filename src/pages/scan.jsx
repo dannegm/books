@@ -50,7 +50,7 @@ export const ScanPage = () => {
         const plain = code.toLowerCase();
         setIsResolving(true);
         try {
-            // Quick look (Open Library only) for the ficha; the slow full pipeline (bookworms match) runs behind it.
+            // Quick look (Open Library only) for the ficha; the full pipeline (cache + Open Library) runs behind it.
             const meta = isbn ? await lookupIsbn(isbn.isbn13).catch(() => null) : null;
             const found = isbn ? findLibraryMatches(books, { isbn13: isbn.isbn13, meta }) : { exact: [], similar: [] };
             const byCode = books.filter(book => book.id.toLowerCase() === plain || (isbn && book.isbn10 && book.isbn10 === isbn.isbn10));
@@ -67,12 +67,31 @@ export const ScanPage = () => {
         }
     };
 
+    // Cover options from what the quick lookup already knows (Open Library), so the form never waits for them.
+    const coverCandidates = (meta, isbn13) => (isbn13 ? [{ source: 'openlibrary', ref: meta?.cover_id ? `id/${meta.cover_id}` : `isbn/${isbn13}` }] : []);
+
     // Opens the form: `book` = an existing one to edit (merged with what the scan found), none = a new entry.
+    // It only waits when it truly has nothing to show yet (the quick lookup failed, so the full one is the retry); the
+    // spinner covers exactly that wait. Otherwise it opens at once and the full lookup completes covers/tags later.
     const openForm = async (book, overrides = {}) => {
         setIsResolving(true);
         try {
-            const full = await $full.current;
-            const meta = full?.meta ?? result.meta;
+            const key = `${result.code}:${book?.id ?? 'new'}:${Date.now()}`;
+            let full = null;
+            const pending = $full.current;
+            if (pending) {
+                // Never awaited unless needed; when it lands it is merged into the open form.
+                pending.then(found => {
+                    if (!found) return;
+                    full = found;
+                    setDraft(current => (current?.key === key ? { ...current, candidates: found.candidates ?? current.candidates, suggestedTags: found.meta?.subjects ?? current.suggestedTags } : current));
+                });
+            }
+            let meta = result.meta;
+            if (!meta && pending) {
+                full = await pending;
+                meta = full?.meta ?? null;
+            }
             const base = book
                 ? { ...mergeScanned(book, meta, result.isbn13), ...overrides }
                 : {
@@ -91,12 +110,11 @@ export const ScanPage = () => {
                       shelf_id: null,
                   };
             setDraft({
-                key: `${result.code}:${book?.id ?? 'new'}:${Date.now()}`,
+                key,
                 initial: base,
                 initialTagIds: (book?.book_tags ?? []).map(row => row.tag_id),
-                candidates: full?.candidates ?? [],
-                suggestedTags: meta?.subjects ?? [],
-                bookworms: full?.bookworms?.match,
+                candidates: full?.candidates ?? coverCandidates(meta, result.isbn13),
+                suggestedTags: full?.meta?.subjects ?? meta?.subjects ?? [],
             });
         } finally {
             setIsResolving(false);
@@ -167,7 +185,6 @@ export const ScanPage = () => {
                     initialTagIds={draft.initialTagIds}
                     candidates={draft.candidates}
                     suggestedTags={draft.suggestedTags}
-                    bookworms={draft.bookworms}
                     onSaved={handleSaved}
                 />
             )}

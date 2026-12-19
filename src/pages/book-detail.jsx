@@ -14,13 +14,13 @@ import { SelectSearch } from '@/ui/select-search';
 import { ResponsiveDropdownMenu, ResponsiveDropdownMenuContent, ResponsiveDropdownMenuItem, ResponsiveDropdownMenuSeparator, ResponsiveDropdownMenuTrigger } from '@/ui/responsive-dropdown-menu';
 import { BookCover } from '@/components/books/book-cover';
 import { LocationPicker } from '@/components/books/location-picker';
-import { EditionQualityCallout } from '@/components/books/edition-quality-callout';
 import { Book3D } from '@/components/books/book-3d';
 import { ContentsSection } from '@/components/books/contents-section';
 import { LoanSection } from '@/components/books/loan-section';
 import { READING_STATUS } from '@/components/books/book-item';
 import { shelfLabel } from '@/components/stands/stand-sections';
 import { DigitalSection } from '@/components/digital/digital-section';
+import { AiReviewButton } from '@/components/books/ai-review-button';
 import { BookwormsLinker } from '@/components/digital/bookworms-linker';
 import { PhotoGallery } from '@/components/photos/photo-gallery';
 import { PageHeader } from '@/components/layout/page-header';
@@ -71,10 +71,10 @@ const ExpandableText = ({ text }) => {
     const [expanded, setExpanded] = useState(false);
     const isLong = text.length > 320;
     return (
-        <div className='flex flex-col items-start gap-1.5'>
-            <p className={cn('text-sm leading-relaxed whitespace-pre-line text-foreground/80', { 'line-clamp-5': isLong && !expanded })}>{text}</p>
+        <div className='flex w-full min-w-0 flex-col gap-1.5'>
+            <p className={cn('w-full max-w-full min-w-0 text-sm leading-relaxed break-words whitespace-pre-line text-foreground/80', { 'line-clamp-5': isLong && !expanded })}>{text}</p>
             {isLong && (
-                <button type='button' className='text-xs font-medium text-brand hover:underline' aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+                <button type='button' className='self-start text-xs font-medium text-brand hover:underline' aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
                     {expanded ? 'Ver menos' : 'Ver más'}
                 </button>
             )}
@@ -152,13 +152,9 @@ export const BookDetailPage = () => {
         navigate({ to: '/book/$id', params: { id: newId } });
     };
 
+    // Linking only enables the digital copy (read/download); no other field, cover included, is touched.
     const handleLinkBookworms = async candidate => {
-        const values = { bookworms_libid: String(candidate.libid), digital_available: true };
-        if ((book.cover_source === 'none' || book.cover_source === 'openlibrary') && candidate.cover_id) {
-            values.cover_source = 'bookworms';
-            values.cover_ref = String(candidate.cover_id);
-        }
-        await patch(values);
+        await patch({ bookworms_libid: String(candidate.libid), digital_available: true });
         toast.success('Vinculado con bookworms');
     };
 
@@ -385,7 +381,6 @@ export const BookDetailPage = () => {
                             </span>
                         </div>
                     )}
-                    <EditionQualityCallout book={book} reading={reading} translatorNames={translatorNames} onReading={handleReading} />
                 </Section>
 
                 <aside data-block='BookAside' className='flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1'>
@@ -433,10 +428,12 @@ export const BookDetailPage = () => {
                         </div>
                     </Section>
 
-                    {book.bookworms_libid ? <DigitalSection book={book} /> : <BookwormsLinker book={book} onLink={handleLinkBookworms} />}
+                    {!book.bookworms_libid && <BookwormsLinker book={book} onLink={handleLinkBookworms} />}
+                    <AiReviewButton book={book} reading={reading} translatorNames={translatorNames} onReading={handleReading} />
                 </aside>
 
                 <div className='flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2'>
+                    {book.bookworms_libid && <DigitalSection book={book} />}
                     {facts.length > 0 && (
                         <Section title='Ficha' icon={FileTextIcon}>
                             <dl className='grid grid-cols-2 gap-x-4 gap-y-3.5 sm:grid-cols-3'>
