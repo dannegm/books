@@ -27,8 +27,9 @@ const SortableCell = ({ id, className, style, shift, children }) => {
         <div
             ref={setNodeRef}
             style={{ ...style, ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
-            className={cn(className, 'cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'opacity-40': isDragging, 'animate-book-place': placed })}
+            className={cn(className, 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing [&_a]:[-webkit-touch-callout:none] [&_img]:pointer-events-none [&_img]:[-webkit-touch-callout:none]', { 'opacity-40': isDragging, 'animate-book-place': placed })}
             onDragStart={preventNativeDrag}
+            onContextMenu={event => event.preventDefault()}
             {...listeners}
         >
             {children}

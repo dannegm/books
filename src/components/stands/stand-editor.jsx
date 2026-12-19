@@ -80,7 +80,8 @@ const SortableBook = ({ book, mode, selected, onToggle, shift, dimmed }) => {
         <div
             ref={setNodeRef}
             style={{ ...shift, ...(transform ? { transform: CSS.Translate.toString(transform), transition } : {}) }}
-            className={cn('shrink-0 cursor-grab touch-manipulation select-none active:cursor-grabbing', { 'animate-book-place': placed })}
+            className={cn('shrink-0 cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing [&_img]:pointer-events-none [&_img]:[-webkit-touch-callout:none]', { 'animate-book-place': placed })}
+            onContextMenu={event => event.preventDefault()}
             onClick={() => onToggle(book.id)}
             {...attributes}
             {...listeners}
