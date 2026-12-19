@@ -22,6 +22,12 @@ export const SearchList = ({ items, onSelect, query, onQueryChange, placeholder 
     const focusRef = useFocusWithoutScroll();
     const isMobile = useIsMobile();
     const $list = useRef(null);
+    const $input = useRef(null);
+    // Mobile: the field starts read-only (focus on it can't open the keyboard) and only becomes typeable once you tap it.
+    const [armed, setArmed] = useState(false);
+    useEffect(() => {
+        if (isMobile && document.activeElement === $input.current) $input.current.blur();
+    }, [isMobile]);
     const [activeKey, setActiveKey] = useState(initialKey);
 
     const rows = [...(clear ? [{ key: '__clear', label: clear.label, clear: true, onSelect: clear.onClear }] : []), ...items];
@@ -56,7 +62,12 @@ export const SearchList = ({ items, onSelect, query, onQueryChange, placeholder 
                     <MagnifyingGlassIcon />
                 </InputGroupAddon>
                 <InputGroupInput
-                    ref={focusRef}
+                    ref={node => {
+                        $input.current = node;
+                        focusRef(node);
+                    }}
+                    readOnly={isMobile && !armed}
+                    onPointerDown={() => setArmed(true)}
                     value={query}
                     onChange={event => {
                         onQueryChange(event.target.value);
