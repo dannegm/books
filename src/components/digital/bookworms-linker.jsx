@@ -123,7 +123,7 @@ export const BookwormsLinker = ({ book, onLink }) => {
                         }}
                         className='flex gap-2 px-4 sm:px-0'
                     >
-                        <Input value={draft} onChange={event => setDraft(event.target.value)} placeholder='Título del libro' />
+                        <Input value={draft} onChange={event => setDraft(event.target.value)} placeholder='Título o ID de bookworms' />
                         <Button type='submit' variant='outline' size='icon' aria-label='Buscar' className='transition-colors hover:border-brand/40 hover:text-brand'>
                             <MagnifyingGlassIcon />
                         </Button>

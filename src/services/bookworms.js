@@ -58,9 +58,20 @@ export const shortenQuery = (title = '') => {
 };
 
 // Catalog candidates for a title, best title match first. Results are not matched against authors: the user picks.
+// bookworms ids (libid) are long numbers (e.g. 40022726): a query made only of 5+ digits is looked up as an id first.
+const LIBID_PATTERN = /^\d{5,}$/;
+
 export const findBookwormsCandidates = async title => {
     const query = shortenQuery(title);
     if (!isBookwormsEnabled() || !query) return [];
+    if (LIBID_PATTERN.test(query)) {
+        try {
+            const book = await getBookwormsBook(query);
+            if (book?.libid != null) return [book];
+        } catch {
+            // not an id after all (or it does not exist): fall back to the title search below
+        }
+    }
     const results = await searchBookworms(query);
     return results
         .map(book => ({ book, similarity: jaccard(title, book.title ?? '') }))
