@@ -280,6 +280,8 @@ function DrawerContent({ className, children, disableContentDrag = false, ...pro
                     'fixed inset-x-0 bottom-0 z-50 flex h-auto max-h-[80vh] min-h-0 flex-col overflow-hidden surface-float rounded-t-2xl border-b-0 text-sm text-popover-foreground outline-none translate-y-(--drawer-drag-y) data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom',
                     className,
                 )}
+                // Nothing takes focus when a sheet opens (no keyboard popping up): only tapping a field focuses it.
+                initialFocus={false}
                 {...(disableContentDrag ? null : contentDragHandlers)}
                 {...props}
             >

@@ -12,6 +12,20 @@ import { cn } from '@/helpers/utils';
 // Clicking the value itself swaps it for a real number input (mask/label
 // text hidden while editing) — nudging works for small adjustments, but a
 // value far from the current one shouldn't require dozens of clicks.
+// Holding +/- repeats and speeds up with the time held: 1 by 1, then 5, 10, 50, 100, 500, 1000. Letting go resets it.
+const HOLD_DELAY_MS = 400;
+const HOLD_TICK_MS = 110;
+const HOLD_TIERS = [
+    [0, 1],
+    [1200, 5],
+    [2400, 10],
+    [3600, 50],
+    [4800, 100],
+    [6000, 500],
+    [7500, 1000],
+];
+const holdMultiplier = elapsed => HOLD_TIERS.reduce((acc, [from, factor]) => (elapsed >= from ? factor : acc), 1);
+
 export const StepperInput = ({
     value,
     onChange,
@@ -39,9 +53,50 @@ export const StepperInput = ({
     };
 
     // From an empty value, `initial` (e.g. the current year) is the first value either button lands on.
-    const stepBy = delta => onChange(clamp(value == null && initial != null ? initial : (value ?? 0) + delta));
-    const handleDecrement = () => stepBy(-step);
-    const handleIncrement = () => stepBy(step);
+    const $latest = useRef({ value, onChange, clamp, initial });
+    $latest.current = { value, onChange, clamp, initial };
+    const $hold = useRef({ delay: null, tick: null });
+
+    const stopHold = () => {
+        clearTimeout($hold.current.delay);
+        clearInterval($hold.current.tick);
+        $hold.current = { delay: null, tick: null };
+    };
+    useEffect(() => stopHold, []);
+
+    // One nudge from the latest value (so a held button keeps going from where it is). Returns false when a limit stops it.
+    const nudge = delta => {
+        const { value: current, onChange: emit, clamp: fit, initial: start } = $latest.current;
+        const next = fit(current == null && start != null ? start : (current ?? 0) + delta);
+        if (next === current) return false;
+        emit(next);
+        $latest.current.value = next;
+        return true;
+    };
+
+    const startHold = (direction, event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        stopHold();
+        nudge(direction * step);
+        const startedAt = Date.now() + HOLD_DELAY_MS;
+        $hold.current.delay = setTimeout(() => {
+            $hold.current.tick = setInterval(() => {
+                if (!nudge(direction * step * holdMultiplier(Date.now() - startedAt))) stopHold();
+            }, HOLD_TICK_MS);
+        }, HOLD_DELAY_MS);
+    };
+
+    // Keyboard activation (Enter/Space) arrives as a click with no pointer; pointer presses are handled on press.
+    const holdProps = direction => ({
+        onPointerDown: event => startHold(direction, event),
+        onPointerUp: stopHold,
+        onPointerLeave: stopHold,
+        onPointerCancel: stopHold,
+        onContextMenu: event => event.preventDefault(),
+        onClick: event => {
+            if (event.detail === 0) nudge(direction * step);
+        },
+    });
 
     const isDecrementDisabled = value != null && min != null && value <= min;
     const isIncrementDisabled = value != null && max != null && value >= max;
@@ -101,8 +156,8 @@ export const StepperInput = ({
                 type='button'
                 aria-label='Disminuir'
                 disabled={isDecrementDisabled}
-                onClick={handleDecrement}
-                className='flex w-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5'
+                {...holdProps(-1)}
+                className='flex w-9 shrink-0 touch-manipulation items-center justify-center text-muted-foreground select-none transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5'
             >
                 <MinusIcon />
             </button>
@@ -131,8 +186,8 @@ export const StepperInput = ({
                 type='button'
                 aria-label='Aumentar'
                 disabled={isIncrementDisabled}
-                onClick={handleIncrement}
-                className='flex w-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5'
+                {...holdProps(1)}
+                className='flex w-9 shrink-0 touch-manipulation items-center justify-center text-muted-foreground select-none transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5'
             >
                 <PlusIcon />
             </button>

@@ -861,7 +861,7 @@ export const BookFormSheet = ({ open = true, onOpenChange = () => {}, page = fal
         scanMode ? (
             <Button type='button' className={className} onClick={() => handleSave(scanSaveMode)} disabled={isBusy}>
                 {isBusy ? <Spinner data-icon='inline-start' /> : scanSaveMode === 'scan' ? <BarcodeIcon data-icon='inline-start' /> : <FloppyDiskIcon data-icon='inline-start' />}
-                {isBusy ? 'Guardando…' : scanSaveMode === 'scan' ? 'Guardar y escanear otro' : 'Guardar y terminar'}
+                {isBusy ? 'Guardando…' : 'Guardar'}
             </Button>
         ) : (
             <Button type='button' className={className} onClick={() => handleSave()} disabled={isBusy}>

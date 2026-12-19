@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Spinner } from '@/ui/spinner';
 import { ArrowsMergeIcon, BarcodeIcon, MagnifyingGlassIcon, HeartIcon, ShoppingCartIcon, FloppyDiskIcon, MapPinIcon, PencilSimpleIcon, PlusIcon, SparkleIcon } from '@phosphor-icons/react';
 import { Button } from '@/ui/button';
 import { BookCover } from '@/components/books/book-cover';
@@ -40,6 +42,18 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
     const { shelves, shelvesById, standsById } = useLibraryData();
     const { isbn13, meta, exact, similar } = result;
 
+    // Opening the form waits for the full lookup: show which button is working and lock the rest, so it never feels stuck.
+    const [pendingKey, setPendingKey] = useState(null);
+    const run = (key, action) => async () => {
+        setPendingKey(key);
+        try {
+            await action();
+        } finally {
+            setPendingKey(null);
+        }
+    };
+    const locked = busy || pendingKey !== null;
+
     const locationOf = book => {
         const shelf = book.shelf_id ? shelvesById.get(book.shelf_id) : null;
         if (!shelf) return null;
@@ -58,13 +72,13 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
                     {exact.map(book => (
                         <Ficha key={book.id} book={book} location={locationOf(book)}>
                             {book.status === 'wishlist' && (
-                                <Button size='sm' onClick={() => onEdit(book, { status: 'owned' })}>
-                                    <ShoppingCartIcon data-icon='inline-start' />
+                                <Button size='sm' disabled={locked} onClick={run(`own:${book.id}`, () => onEdit(book, { status: 'owned' }))}>
+                                    {pendingKey === `own:${book.id}` ? <Spinner data-icon='inline-start' /> : <ShoppingCartIcon data-icon='inline-start' />}
                                     Adquirido
                                 </Button>
                             )}
-                            <Button size='sm' variant={book.status === 'wishlist' ? 'outline' : 'default'} onClick={() => onEdit(book)}>
-                                <PencilSimpleIcon data-icon='inline-start' />
+                            <Button size='sm' variant={book.status === 'wishlist' ? 'outline' : 'default'} disabled={locked} onClick={run(`edit:${book.id}`, () => onEdit(book))}>
+                                {pendingKey === `edit:${book.id}` ? <Spinner data-icon='inline-start' /> : <PencilSimpleIcon data-icon='inline-start' />}
                                 Editar
                             </Button>
                             <Button size='sm' variant='outline' disabled={busy} onClick={() => onAddCopy(book)}>
@@ -107,9 +121,9 @@ export const ScanResult = ({ result, wishlist, busy, onEdit, onAddCopy, onSaveNe
                     {!hasExact && <p className='text-xs text-muted-foreground'>Si es el mismo libro, fusiónalo: se completa con los datos nuevos y conservas tu ficha.</p>}
                     {similar.map(book => (
                         <Ficha key={book.id} book={book} location={locationOf(book)}>
-                            <Button size='sm' variant={hasExact ? 'outline' : 'default'} onClick={() => onEdit(book)}>
-                                <ArrowsMergeIcon data-icon='inline-start' />
-                                Fusionar con este
+                            <Button size='sm' variant={hasExact ? 'outline' : 'default'} disabled={locked} onClick={run(`merge:${book.id}`, () => onEdit(book))}>
+                                {pendingKey === `merge:${book.id}` ? <Spinner data-icon='inline-start' /> : <ArrowsMergeIcon data-icon='inline-start' />}
+                                {pendingKey === `merge:${book.id}` ? 'Fusionando…' : 'Fusionar con este'}
                             </Button>
                         </Ficha>
                     ))}
