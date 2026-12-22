@@ -133,7 +133,7 @@ Photos are extras: proof of the physical copy (condition, dedication, damage, th
 
 | `cover_source` | `cover_ref` | rendering |
 | --- | --- | --- |
-| `bookworms` | bookworms `cover_id` | **sprite sheet**: `${VITE_BUCKET_URL}/bucket/${floor(cover_id/12)}.webp` is a 4×3 sheet of 12 covers; CSS `background-size: 400% 300%`, `background-position: -{x·100}% -{y·100}%`, `x = cover_id % 4`, `y = floor(cover_id/4) % 3`; image-exists check + skeleton exactly like the original |
+| `bookworms` | bookworms `cover_id` | **sprite sheet**: `${VITE_BUCKET_URL}/covers/${floor(cover_id/12)}.webp` is a 4×3 sheet of 12 covers; CSS `background-size: 400% 300%`, `background-position: -{x·100}% -{y·100}%`, `x = cover_id % 4`, `y = floor(cover_id/4) % 3`; image-exists check + skeleton exactly like the original |
 | `openlibrary` | `id:{cover_i}` or `isbn:{isbn13}` | `https://covers.openlibrary.org/b/{id\|isbn}/{ref}-L.jpg?default=false` as `<img class="object-cover">` in the 2:3 box; 404/1×1 (`checkPixel`) ⇒ placeholder |
 | `upload` | — (`cover_r2_key`) | my own photo via the proxy (`photoUrl`) inside the 2:3 mask with `cover_crop`; same math and crop dialog as evidence photos, aspect locked to 2:3 |
 | `none` / load failure | — | gradient placeholder: bookworms' 10 gradients picked by `hash(book.id)`, title in Merriweather bottom-left (as `BookCoverTunnel`) |

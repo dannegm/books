@@ -35,7 +35,7 @@ export default defineConfig({
                     {
                         // Covers/photos: hotlinked Open Library covers, bookworms sprite sheets, R2 photo proxy.
                         urlPattern: ({ url }) =>
-                            url.hostname === 'covers.openlibrary.org' || url.pathname.includes('/bucket/') || url.pathname.includes('/stuffbox/photo/'),
+                            url.hostname === 'covers.openlibrary.org' || url.pathname.startsWith('/covers/') || url.pathname.includes('/stuffbox/photo/'),
                         handler: 'CacheFirst',
                         options: { cacheName: 'books-images', expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
                     },

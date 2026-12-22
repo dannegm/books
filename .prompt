@@ -1,0 +1,4 @@
+# pinia: React + Vite 8, pnpm, Vercel
+# Line 1: root in the project teal + path, branch (Jira key if any), git status, rebase/merge state, stashes, git user
+<c:#0fe1c2>[root]</c>[sub-path][_][git-branch] [exit] [node-version] [npm-manager] [vite-version] [vercel] [duration]
+[prompt]

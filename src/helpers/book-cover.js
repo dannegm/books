@@ -27,7 +27,7 @@ export const getBookwormsSprite = coverId => {
     const id = Number(coverId);
     const sheet = Math.floor(id / (SPRITE_COLUMNS * SPRITE_ROWS));
     return {
-        url: `${BUCKET_URL}/bucket/${sheet}.webp`,
+        url: `${BUCKET_URL}/covers/${sheet}.webp`,
         x: id % SPRITE_COLUMNS,
         y: Math.floor(id / SPRITE_COLUMNS) % SPRITE_ROWS,
     };
